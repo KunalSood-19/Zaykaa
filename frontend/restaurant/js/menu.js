@@ -135,11 +135,11 @@ export class MenuManager {
 
     container.innerHTML = filtered.map((item) => {
       const isAvailable = item.isAvailable !== false;
-      const imageUrl = item.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400';
+      const imageUrl = item.imageUrl || '/assets/images/hero-dish.jpg';
 
       return `
         <article class="menu-card" data-id="${item.id}">
-          <img class="menu-card-img" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name)}" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400';" />
+          <img class="menu-card-img" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='/assets/images/hero-dish.jpg';" />
           <div class="menu-card-content">
             <div class="menu-card-header">
               <div>

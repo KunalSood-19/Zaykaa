@@ -133,13 +133,13 @@ export class ProfileManager {
     const r = this.restaurant;
     const cuisines = Array.isArray(r.cuisineTypes) ? r.cuisineTypes.join(', ') : '';
     const addr = r.address || {};
-    const bannerUrl = r.imageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800';
+    const bannerUrl = r.imageUrl || '/assets/images/khazana-palace.jpg';
     const isOpen = r.isOpen !== false;
     const savedTheme = getSavedTheme();
 
     container.innerHTML = `
       <div class="profile-container">
-        <img class="profile-banner" src="${escapeHtml(bannerUrl)}" alt="${escapeHtml(r.name)}" onerror="this.src='https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800';" />
+        <img class="profile-banner" src="${escapeHtml(bannerUrl)}" alt="${escapeHtml(r.name)}" onerror="this.onerror=null;this.src='/assets/images/khazana-palace.jpg';" />
 
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
           <div>

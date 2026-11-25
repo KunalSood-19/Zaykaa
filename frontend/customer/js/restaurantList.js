@@ -76,7 +76,7 @@ export class RestaurantList {
       <div class="state-container" style="grid-column: 1 / -1;">
         <div class="state-icon" aria-hidden="true">⚠️</div>
         <h3 class="state-title">Unable to Load Restaurants</h3>
-        <p class="state-message">${error?.message || 'Something went wrong while connecting to Zaykaa API.'}</p>
+        <p class="state-message">${escapeHtml(error?.message || 'Something went wrong while connecting to Zaykaa API.')}</p>
         <button id="retry-fetch-btn" class="btn-primary" type="button">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/>
@@ -193,7 +193,8 @@ export class RestaurantList {
    * Generates single restaurant card markup matching reference image
    */
   createCardHtml(restaurant) {
-    const cuisinesText = Array.isArray(restaurant.cuisines) ? restaurant.cuisines.join(', ') : 'North Indian';
+    const name = escapeHtml(restaurant.name);
+    const cuisinesText = escapeHtml(Array.isArray(restaurant.cuisines) ? restaurant.cuisines.join(', ') : 'North Indian');
     const isOpen = Boolean(restaurant.isOpen);
     const isFav = this.isFavourite(restaurant.id);
     const imageUrl = this.resolveRestaurantImage(restaurant);
@@ -216,12 +217,12 @@ export class RestaurantList {
         data-id="${restaurant.id}"
         tabindex="0"
         role="button"
-        aria-label="View menu for ${restaurant.name}, rating ${ratingVal}"
+        aria-label="View menu for ${name}, rating ${ratingVal}"
       >
         <div class="card-media">
           <img
-            src="${imageUrl}"
-            alt="${restaurant.name}"
+            src="${escapeHtml(imageUrl)}"
+            alt="${name}"
             class="restaurant-cover-img"
             loading="lazy"
             onerror="this.onerror=null;this.src='/assets/images/hero-dish.jpg';"
@@ -238,7 +239,7 @@ export class RestaurantList {
               type="button"
               class="btn-card-favourite ${isFav ? 'active' : ''}"
               data-fav-id="${restaurant.id}"
-              aria-label="Save ${restaurant.name} to favourites"
+              aria-label="Save ${name} to favourites"
               aria-pressed="${isFav ? 'true' : 'false'}"
               title="${isFav ? 'Remove from favourites' : 'Save to favourites'}"
             >
@@ -252,7 +253,7 @@ export class RestaurantList {
 
         <div class="card-content">
           <div class="card-title-row">
-            <h3 class="restaurant-name" title="${restaurant.name}">${restaurant.name}</h3>
+            <h3 class="restaurant-name" title="${name}">${name}</h3>
           </div>
           <p class="restaurant-cuisines" title="${cuisinesText}">${cuisinesText}</p>
 
@@ -278,3 +279,4 @@ export class RestaurantList {
   }
 }
 
+import { escapeHtml } from '../../shared/js/utils.js';

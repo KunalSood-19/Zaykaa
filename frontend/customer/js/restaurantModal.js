@@ -105,7 +105,7 @@ export class RestaurantModal {
           <div class="state-container">
             <div class="state-icon">⚠️</div>
             <h3 class="state-title">Failed to Load Menu</h3>
-            <p class="state-message">${err?.message || 'Unable to retrieve menu details.'}</p>
+            <p class="state-message">${escapeHtml(err?.message || 'Unable to retrieve menu details.')}</p>
             <button class="btn-outline" id="modal-retry-btn" type="button">Retry</button>
           </div>
         `;
@@ -139,7 +139,7 @@ export class RestaurantModal {
         <span class="modal-info-pill" style="color: #b45309; font-weight: 700;">★ ${rating}</span>
         <span class="modal-info-pill">⏱ ${deliveryTime}</span>
         <span class="modal-info-pill">${costForTwo}</span>
-        ${address ? `<span class="modal-info-pill">📍 ${address}</span>` : ''}
+        ${address ? `<span class="modal-info-pill">📍 ${escapeHtml(address)}</span>` : ''}
         ${phone ? `<span class="modal-info-pill">📞 ${phone}</span>` : ''}
       `;
     }
@@ -182,7 +182,7 @@ export class RestaurantModal {
     const tabsHtml = [
       `<button class="menu-tab-btn ${this.activeCategory === 'All' ? 'active' : ''}" data-cat="All" type="button">All Items</button>`,
       ...categories.map(
-        (c) => `<button class="menu-tab-btn ${this.activeCategory === c.name ? 'active' : ''}" data-cat="${c.name}" type="button">${c.name} (${c.items.length})</button>`
+        (c) => `<button class="menu-tab-btn ${this.activeCategory === c.name ? 'active' : ''}" data-cat="${escapeHtml(c.name)}" type="button">${escapeHtml(c.name)} (${c.items.length})</button>`
       )
     ].join('');
 
@@ -208,7 +208,7 @@ export class RestaurantModal {
       html += `
         <section class="menu-category-section" id="cat-${encodeURIComponent(cat.name)}">
           <h4 class="menu-category-heading">
-            ${cat.name}
+            ${escapeHtml(cat.name)}
             <span class="category-count-badge">${cat.items.length}</span>
           </h4>
           <div class="menu-items-grid">
@@ -257,14 +257,14 @@ export class RestaurantModal {
 
   createMenuItemHtml(item) {
     const isVeg = Boolean(item.isVeg);
-    const isAvailable = item.isAvailable !== false;
+    const isAvailable = item.isAvailable !== false && this.currentRestaurant?.isOpen !== false;
     const vegIconClass = isVeg ? 'veg' : 'non-veg';
     const vegLabel = isVeg ? 'Vegetarian' : 'Non-Vegetarian';
     const currentQty = this.cart ? this.cart.getItemQuantity(item.itemId) : 0;
 
     let actionMarkup = '';
     if (!isAvailable) {
-      actionMarkup = '<span class="item-status-badge">Sold Out</span>';
+      actionMarkup = `<span class="item-status-badge">${this.currentRestaurant?.isOpen === false ? 'Kitchen closed' : 'Sold Out'}</span>`;
     } else if (currentQty > 0) {
       actionMarkup = `
         <div class="cart-stepper">
@@ -275,7 +275,7 @@ export class RestaurantModal {
       `;
     } else {
       actionMarkup = `
-        <button class="btn-add-item" data-item-id="${item.itemId}" type="button" aria-label="Add ${item.name} to cart">
+        <button class="btn-add-item" data-item-id="${item.itemId}" type="button" aria-label="Add ${escapeHtml(item.name)} to cart">
           + ADD
         </button>
       `;
@@ -285,9 +285,9 @@ export class RestaurantModal {
       <div class="menu-item-card ${!isAvailable ? 'out-of-stock' : ''}">
         <div class="item-info">
           <span class="veg-icon ${vegIconClass}" title="${vegLabel}" aria-label="${vegLabel}"></span>
-          <h5 class="item-name">${item.name}</h5>
+          <h5 class="item-name">${escapeHtml(item.name)}</h5>
           <div class="item-price">₹${item.price}</div>
-          ${item.description ? `<p class="item-desc">${item.description}</p>` : ''}
+          ${item.description ? `<p class="item-desc">${escapeHtml(item.description)}</p>` : ''}
         </div>
         <div class="item-action-wrapper">
           ${actionMarkup}
@@ -296,3 +296,4 @@ export class RestaurantModal {
     `;
   }
 }
+import { escapeHtml } from '../../shared/js/utils.js';

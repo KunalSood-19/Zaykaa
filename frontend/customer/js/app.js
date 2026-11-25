@@ -389,27 +389,6 @@ class CustomerApp {
       });
     }
 
-    // User Avatar & Dropdown Menu
-    if (this.userProfileBadge && this.userDropdownMenu) {
-      this.userProfileBadge.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = this.userDropdownMenu.style.display === 'block';
-        this.userDropdownMenu.style.display = isOpen ? 'none' : 'block';
-      });
-
-      document.addEventListener('click', () => {
-        this.userDropdownMenu.style.display = 'none';
-      });
-    }
-
-    if (this.dropdownLogoutBtn) {
-      this.dropdownLogoutBtn.addEventListener('click', () => {
-        if (this.authModal) {
-          this.authModal.handleLogout();
-        }
-      });
-    }
-
     // Cart Button Triggers
     if (this.navCartBtn) {
       this.navCartBtn.addEventListener('click', () => {
@@ -730,6 +709,7 @@ class CustomerApp {
   }
 
   async loadCustomerProfile() {
+    if (!api.getToken() || api.getCurrentUser()?.role !== 'customer') return;
     try {
       const response = await api.getCustomerProfile();
       if (response && response.data) {

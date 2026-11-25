@@ -222,15 +222,17 @@ export class OrderDetailsModal {
   }
 
   async fetchAndRenderOrder(orderId) {
+    const requestId = this.pollRequestId;
     this.showOverlay('loading');
     try {
       const response = await this.api.getOrderById(orderId);
+      if (this.pollRequestId !== requestId) return false;
       this.currentOrder = response.data;
       this.render();
       this.showOverlay('none');
       return true;
     } catch (err) {
-      console.error('Failed to load order details:', err);
+      if (this.pollRequestId !== requestId) return false;
       let msg = err.message || 'Unable to retrieve order details.';
       if (err.status === 403 || err.code === 'FORBIDDEN_ORDER_ACCESS') {
         msg = 'Access Denied: You do not have authorization to view this customer order.';
@@ -246,7 +248,8 @@ export class OrderDetailsModal {
   }
 
   async refreshStatus() {
-    if (!this.currentOrder?.id) return;
+    if (!this.currentOrder?.id || this.pollInFlight) return;
+    this.pollInFlight = true;
     if (this.refreshBtn) {
       this.refreshBtn.classList.add('rotating');
     }
@@ -266,6 +269,7 @@ export class OrderDetailsModal {
     } catch (err) {
       console.error('Failed to refresh order status:', err);
     } finally {
+      if (requestId === this.pollRequestId) this.pollInFlight = false;
       if (this.refreshBtn) {
         this.refreshBtn.classList.remove('rotating');
       }

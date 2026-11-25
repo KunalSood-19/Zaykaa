@@ -152,3 +152,20 @@ Once the server is running:
 - **Prompt 1.5:** Delivery Partner Workflow (M2).
 - **CE-2 Milestone:** React.js frontend migration and MongoDB/Mongoose persistence integration.
 - **Final Evaluation:** Real-time Socket.io updates, live map tracking, and deployment.
+### Verify the three-portal journey
+
+With Google Chrome installed, run `cd backend && npm ci && npm run test:journey`.
+The test starts its own server on an ephemeral loopback port, uses an empty temporary
+JSON directory, and opens separate Chrome contexts for the restaurant, courier, and
+customer. It leaves the normal demo database untouched.
+
+| Portal | Actions verified through the UI |
+| --- | --- |
+| Restaurant | Register, onboard, create a dish, receive the incoming order by polling, accept, prepare, mark ready |
+| Customer | Register, discover the new kitchen, add a dish, check out, open tracking, see status changes through delivery |
+| Delivery | Register, onboard, go online, discover and claim the order, pick up, depart, confirm handover |
+
+The test also reads the final JSON records to verify a single delivered order,
+the total in paise, and the courier's completed count and released assignment.
+It covers the successful desktop journey; it is not a production load test or
+a mobile-device compatibility certification.
