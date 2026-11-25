@@ -349,7 +349,7 @@ export class ProfileManager {
         pincode: form.elements['pincode'].value.trim(),
       },
       phone: form.elements['phone'].value.trim(),
-      imageUrl: rawImageUrl,
+      imageUrl: rawImageUrl || null,
     };
 
     if (submitBtn) {

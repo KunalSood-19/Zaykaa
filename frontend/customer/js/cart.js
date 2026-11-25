@@ -95,16 +95,23 @@ export class Cart {
   }
 
   getTotals() {
-    const subtotal = this.cart.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const deliveryFee = subtotal > 0 ? 40 : 0; // Flat ₹40 delivery fee for Phase CE-1
-    const tax = Math.round(subtotal * 0.05); // 5% GST
-    const total = subtotal + deliveryFee + tax;
+    // Mirror the backend exactly: convert the rupee display price to integer
+    // paise, compute GST on the paise subtotal, then convert back for display.
+    // This keeps the cart summary in sync with the authoritative order total.
+    const subtotalPaise = this.cart.items.reduce((sum, item) => {
+      const pricePaise = Math.round((Number(item.price) || 0) * 100);
+      return sum + pricePaise * (item.quantity || 0);
+    }, 0);
+    const deliveryFeePaise = subtotalPaise > 0 ? 4000 : 0; // Flat ₹40 delivery fee for Phase CE-1
+    const taxPaise = Math.round(subtotalPaise * 0.05); // 5% GST
+    const totalPaise = subtotalPaise + deliveryFeePaise + taxPaise;
+    const toRupees = (paise) => paise / 100;
 
     return {
-      subtotal,
-      deliveryFee,
-      tax,
-      total
+      subtotal: toRupees(subtotalPaise),
+      deliveryFee: toRupees(deliveryFeePaise),
+      tax: toRupees(taxPaise),
+      total: toRupees(totalPaise)
     };
   }
 

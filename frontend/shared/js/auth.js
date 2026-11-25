@@ -49,6 +49,7 @@ export function setSession(token, user) {
 export function clearSession() {
   try {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem('zaykaa_token');
     localStorage.removeItem(USER_KEY);
     notifyListeners();
   } catch (err) {

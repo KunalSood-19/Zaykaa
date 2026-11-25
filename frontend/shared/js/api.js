@@ -16,6 +16,7 @@ function adaptRestaurantForCustomer(r) {
   if (!r || typeof r !== 'object') return r;
   return {
     ...r,
+    isOpen: r.unmanaged ? false : r.isOpen,
     cuisines: Array.isArray(r.cuisines)
       ? r.cuisines
       : Array.isArray(r.cuisineTypes)

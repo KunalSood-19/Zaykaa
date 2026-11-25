@@ -13,8 +13,87 @@ export class OrderDetailsModal {
     this.currentOrder = null;
     this.isLoading = false;
 
+    // Live tracking polling state
+    this.pollTimer = null;
+    this.pollInFlight = false;
+    this.pollRequestId = 0;
+    this.pollIntervalMs = 8000;
+    this.onVisibilityChange = () => {
+      if (!this.isTracking()) return;
+      if (document.hidden) return;
+      this.pollStatus();
+    };
+
     this.initElements();
     this.bindEvents();
+  }
+
+  isTracking() {
+    return Boolean(this.currentOrder?.id && this.modalEl?.classList.contains('open'));
+  }
+
+  isTerminal(status) {
+    return ['delivered', 'cancelled', 'rejected'].includes(
+      String(status || '').toLowerCase().trim()
+    );
+  }
+
+  startPolling() {
+    this.stopPolling();
+    this.pollTimer = setInterval(() => this.pollStatus(), this.pollIntervalMs);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  stopPolling() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.pollInFlight = false;
+    this.pollRequestId += 1;
+  }
+
+  /**
+   * Fetches the latest status without disturbing the current UI on failure.
+   * Guards against overlapping requests and stale responses.
+   */
+  async pollStatus() {
+    if (!this.isTracking() || this.pollInFlight || document.hidden) return;
+
+    if (this.isTerminal(this.currentOrder.status)) {
+      this.stopPolling();
+      return;
+    }
+
+    const orderId = this.currentOrder.id;
+    const requestId = ++this.pollRequestId;
+    this.pollInFlight = true;
+
+    try {
+      const response = await this.api.getOrderById(orderId);
+
+      // Ignore the response if it is stale or the modal moved to another order.
+      if (requestId !== this.pollRequestId) return;
+      if (!this.isTracking() || this.currentOrder?.id !== orderId) return;
+
+      this.currentOrder = response.data;
+      this.render();
+
+      if (this.isTerminal(this.currentOrder.status)) {
+        this.stopPolling();
+      }
+    } catch (err) {
+      // Network hiccups are expected while polling: keep the last known state.
+      // A hard access/not-found error will not recover, so stop polling.
+      if (err.status === 403 || err.status === 404) {
+        this.stopPolling();
+      }
+    } finally {
+      if (requestId === this.pollRequestId) {
+        this.pollInFlight = false;
+      }
+    }
   }
 
   initElements() {
@@ -120,15 +199,22 @@ export class OrderDetailsModal {
   async open(orderId) {
     if (!this.modalEl || !orderId) return;
 
+    this.stopPolling();
+    this.currentOrder = null;
     this.modalEl.setAttribute('aria-hidden', 'false');
     this.modalEl.classList.add('open');
     document.body.style.overflow = 'hidden';
 
-    await this.fetchAndRenderOrder(orderId);
+    const loaded = await this.fetchAndRenderOrder(orderId);
+
+    if (loaded && !this.isTerminal(this.currentOrder?.status)) {
+      this.startPolling();
+    }
   }
 
   close() {
     if (!this.modalEl) return;
+    this.stopPolling();
     this.modalEl.setAttribute('aria-hidden', 'true');
     this.modalEl.classList.remove('open');
     document.body.style.overflow = '';
@@ -142,6 +228,7 @@ export class OrderDetailsModal {
       this.currentOrder = response.data;
       this.render();
       this.showOverlay('none');
+      return true;
     } catch (err) {
       console.error('Failed to load order details:', err);
       let msg = err.message || 'Unable to retrieve order details.';
@@ -154,6 +241,7 @@ export class OrderDetailsModal {
         this.errorMessageEl.textContent = msg;
       }
       this.showOverlay('error');
+      return false;
     }
   }
 
@@ -163,10 +251,18 @@ export class OrderDetailsModal {
       this.refreshBtn.classList.add('rotating');
     }
 
+    const orderId = this.currentOrder.id;
+    const requestId = ++this.pollRequestId;
+
     try {
-      const response = await this.api.getOrderById(this.currentOrder.id);
+      const response = await this.api.getOrderById(orderId);
+      if (requestId !== this.pollRequestId) return;
+      if (!this.currentOrder || this.currentOrder.id !== orderId) return;
       this.currentOrder = response.data;
       this.render();
+      if (this.isTerminal(this.currentOrder.status)) {
+        this.stopPolling();
+      }
     } catch (err) {
       console.error('Failed to refresh order status:', err);
     } finally {
@@ -262,7 +358,7 @@ export class OrderDetailsModal {
           <div>
             <h4 class="terminal-alert-title">${isCancelled ? 'Order Cancelled' : 'Order Rejected by Restaurant'}</h4>
             <p class="terminal-alert-desc">
-              ${order.cancellationReason || (isCancelled ? 'This order was cancelled before cooking started.' : 'The restaurant could not fulfill this order.')}
+              ${this.escapeHtml(order.cancellationReason || (isCancelled ? 'This order was cancelled before cooking started.' : 'The restaurant could not fulfill this order.'))}
             </p>
             <span class="terminal-alert-time">Updated on ${this.formatFullDate(order.timestamps?.updatedAt || order.updatedAt)}</span>
           </div>
@@ -349,6 +445,10 @@ export class OrderDetailsModal {
       this.currentOrder = response.data;
       this.closeCancelDialog();
       this.render();
+
+      if (this.isTerminal(this.currentOrder.status)) {
+        this.stopPolling();
+      }
 
       if (typeof this.onOrderCancelled === 'function') {
         this.onOrderCancelled(this.currentOrder.id);

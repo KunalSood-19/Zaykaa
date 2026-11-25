@@ -19,6 +19,8 @@ export class OrderManager {
     this.orders = [];
     this.selectedFilter = 'All';
     this.activeModalOrderId = null;
+    this.isLoading = false;
+    this.requestSeq = 0;
 
     this.bindEvents();
   }
@@ -63,6 +65,11 @@ export class OrderManager {
       return;
     }
 
+    // Never overlap polling requests; the next tick picks up fresh data.
+    if (this.isLoading) return;
+
+    this.isLoading = true;
+    const requestSeq = ++this.requestSeq;
     const container = document.getElementById('orders-container');
     if (!this.orders.length && container) {
       container.innerHTML = `
@@ -75,6 +82,10 @@ export class OrderManager {
 
     try {
       const orders = await api.get(`/api/orders/restaurant/${restaurant.id}`);
+
+      // Ignore stale responses if a newer request was started or the app logged out.
+      if (requestSeq !== this.requestSeq || !this.getRestaurant()?.id) return;
+
       this.orders = Array.isArray(orders) ? orders : [];
       this.render();
       if (typeof this.onOrdersLoaded === 'function') {
@@ -84,6 +95,7 @@ export class OrderManager {
         showToast('Orders queue refreshed', 'info');
       }
     } catch (err) {
+      if (requestSeq !== this.requestSeq) return;
       if (showFeedback) {
         showToast(err.message || 'Failed to refresh orders', 'error');
       }
@@ -97,6 +109,10 @@ export class OrderManager {
           </div>
         `;
         document.getElementById('btn-retry-orders')?.addEventListener('click', () => this.loadOrders(true));
+      }
+    } finally {
+      if (requestSeq === this.requestSeq) {
+        this.isLoading = false;
       }
     }
   }

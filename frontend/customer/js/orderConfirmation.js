@@ -3,6 +3,8 @@
  * Displays confirmation details, canonical order ID, items list, and delivery summary
  */
 
+import { escapeHtml } from '../../shared/js/utils.js';
+
 export class OrderConfirmation {
   constructor({ modalElement, onClose, onTrackOrder }) {
     this.modal = modalElement;
@@ -112,7 +114,7 @@ export class OrderConfirmation {
         <div class="confirmation-item-row">
           <div class="item-name-col">
             <span class="item-qty-tag">${i.quantity || 1}×</span>
-            <span class="item-name-text">${i.name}</span>
+            <span class="item-name-text">${escapeHtml(i.name || 'Dish')}</span>
           </div>
           <span class="item-price-text">₹${(i.price || 0) * (i.quantity || 1)}</span>
         </div>

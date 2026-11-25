@@ -144,6 +144,7 @@ export class MenuManager {
             <div class="menu-card-header">
               <div>
                 <span class="dish-category">${escapeHtml(item.category)}</span>
+                ${item.isVeg ? '<span class="badge badge-accepted" style="margin-left:0.4rem;">Veg</span>' : ''}
                 <h3 class="dish-name">${escapeHtml(item.name)}</h3>
               </div>
               <span class="dish-price">${formatPaise(item.price)}</span>
@@ -207,10 +208,12 @@ export class MenuManager {
       form.elements['description'].value = item.description || '';
       form.elements['imageUrl'].value = item.imageUrl || '';
       form.elements['isAvailable'].checked = item.isAvailable !== false;
+      if (form.elements['isVeg']) form.elements['isVeg'].checked = Boolean(item.isVeg);
     } else {
       title.textContent = 'Add New Dish';
       form.reset();
       form.elements['isAvailable'].checked = true;
+      if (form.elements['isVeg']) form.elements['isVeg'].checked = false;
     }
 
     modal.classList.add('active');
@@ -243,6 +246,7 @@ export class MenuManager {
     const description = form.elements['description'].value.trim();
     const imageUrl = form.elements['imageUrl'].value.trim();
     const isAvailable = form.elements['isAvailable'].checked;
+    const isVeg = form.elements['isVeg'] ? form.elements['isVeg'].checked : false;
 
     // Validation
     if (!name || name.length < 2 || name.length > 80) {
@@ -262,6 +266,7 @@ export class MenuManager {
       price: priceInPaise, // strictly integer paise to backend
       description,
       ...(imageUrl ? { imageUrl } : {}),
+      isVeg,
       isAvailable,
     };
 

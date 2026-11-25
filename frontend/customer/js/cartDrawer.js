@@ -3,6 +3,8 @@
  * Displays current cart items, quantities, bill details, and navigation to checkout
  */
 
+import { escapeHtml } from '../../shared/js/utils.js';
+
 export class CartDrawer {
   constructor({ drawerElement, cart, onProceedToCheckout }) {
     this.drawer = drawerElement;
@@ -130,22 +132,23 @@ export class CartDrawer {
       this.itemsContainer.innerHTML = cartState.items.map((item) => {
         const isVeg = Boolean(item.isVeg);
         const vegClass = isVeg ? 'veg' : 'non-veg';
-        const lineTotal = item.price * item.quantity;
+        const lineTotal = (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
+        const safeItemId = escapeHtml(String(item.itemId));
 
         return `
-          <div class="cart-item-row" data-item-id="${item.itemId}">
+          <div class="cart-item-row" data-item-id="${safeItemId}">
             <div class="cart-item-info">
               <div style="display: flex; align-items: center; gap: 0.4rem;">
                 <span class="veg-icon ${vegClass}" style="margin-bottom: 0;"></span>
-                <span class="cart-item-name">${item.name}</span>
+                <span class="cart-item-name">${escapeHtml(item.name)}</span>
               </div>
               <span class="cart-item-price">₹${item.price} each</span>
             </div>
 
             <div class="cart-stepper">
-              <button class="stepper-btn cart-minus-btn" data-item-id="${item.itemId}" type="button" aria-label="Decrease quantity">−</button>
+              <button class="stepper-btn cart-minus-btn" data-item-id="${safeItemId}" type="button" aria-label="Decrease quantity">−</button>
               <span class="stepper-count">${item.quantity}</span>
-              <button class="stepper-btn cart-plus-btn" data-item-id="${item.itemId}" type="button" aria-label="Increase quantity">+</button>
+              <button class="stepper-btn cart-plus-btn" data-item-id="${safeItemId}" type="button" aria-label="Increase quantity">+</button>
             </div>
 
             <div class="cart-item-total">₹${lineTotal}</div>

@@ -62,6 +62,14 @@ class RestaurantApp {
   }
 
   bindGlobalEvents() {
+    // Stop polling when the page is hidden/unloaded and refresh once on return.
+    window.addEventListener('pagehide', () => this.stopPolling());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isAuthenticated() && this.currentRestaurant) {
+        this.orderManager.loadOrders(false);
+      }
+    });
+
     // Navigation items
     const navButtons = document.querySelectorAll('.nav-btn');
     navButtons.forEach((btn) => {
@@ -196,6 +204,7 @@ class RestaurantApp {
    */
   onRestaurantUpdated(restaurant) {
     this.currentRestaurant = restaurant;
+    if (restaurant && !this.refreshInterval) this.startPolling();
 
     // Update header restaurant status badge
     const headerBadge = document.getElementById('header-rest-status');
@@ -249,8 +258,9 @@ class RestaurantApp {
 
   startPolling() {
     this.stopPolling();
-    // Poll orders every 15 seconds
+    // Poll orders every 15 seconds; skip hidden tabs and in-flight requests.
     this.refreshInterval = setInterval(() => {
+      if (document.hidden) return;
       if (isAuthenticated() && this.currentRestaurant) {
         this.orderManager.loadOrders(false);
       }
@@ -368,6 +378,9 @@ class RestaurantApp {
 
   handleLogout() {
     this.stopPolling();
+    // Invalidate any in-flight orders request so it cannot repopulate the UI.
+    this.orderManager.requestSeq += 1;
+    this.orderManager.isLoading = false;
     clearSession();
     this.currentRestaurant = null;
     this.ordersList = [];

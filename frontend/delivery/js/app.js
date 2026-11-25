@@ -21,6 +21,7 @@ export class DeliveryApp {
     this.dashboardData = null;
     this.pollingTimer = null;
     this.isFetching = false;
+    this.requestSeq = 0;
 
     // Sub-module managers
     this.profileManager = new ProfileManager((partner) => this.onPartnerLoaded(partner));
@@ -66,6 +67,14 @@ export class DeliveryApp {
   }
 
   bindGlobalEvents() {
+    // Stop polling when the page is hidden/unloaded and refresh once on return.
+    window.addEventListener('pagehide', () => this.stopPolling());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isAuthenticated() && this.currentPartner) {
+        this.refreshAllData(false);
+      }
+    });
+
     // Navigation items (Sidebar + Mobile Bottom Nav)
     const navButtons = document.querySelectorAll('.delivery-nav-btn, .mobile-nav-item');
     navButtons.forEach((btn) => {
@@ -205,6 +214,7 @@ export class DeliveryApp {
    */
   onPartnerLoaded(partner) {
     this.currentPartner = partner;
+    if (partner && !this.pollingTimer) this.startPolling();
     this.updateHeaderDutyState();
 
     if (!partner) {
@@ -271,6 +281,7 @@ export class DeliveryApp {
   async refreshAllData(showToastFeedback = false) {
     if (this.isFetching) return;
     this.isFetching = true;
+    const requestSeq = ++this.requestSeq;
 
     try {
       const [dashboard, activeOrder, availableOrders, history] = await Promise.all([
@@ -279,6 +290,9 @@ export class DeliveryApp {
         api.get('/api/partners/orders/available').catch(() => []),
         api.get('/api/partners/orders/history').catch(() => []),
       ]);
+
+      // Ignore stale responses after logout or a newer refresh cycle.
+      if (requestSeq !== this.requestSeq || !isAuthenticated()) return;
 
       this.dashboardData = dashboard;
       if (dashboard.partner) {
@@ -323,11 +337,14 @@ export class DeliveryApp {
         showToast('Dashboard refreshed with latest orders', 'info');
       }
     } catch (err) {
+      if (requestSeq !== this.requestSeq) return;
       if (showToastFeedback) {
         showToast(err.message || 'Failed to refresh dashboard', 'error');
       }
     } finally {
-      this.isFetching = false;
+      if (requestSeq === this.requestSeq) {
+        this.isFetching = false;
+      }
     }
   }
 
@@ -348,6 +365,7 @@ export class DeliveryApp {
   startPolling() {
     this.stopPolling();
     this.pollingTimer = setInterval(() => {
+      if (document.hidden) return;
       if (isAuthenticated() && this.currentPartner) {
         this.refreshAllData(false);
       }
@@ -459,6 +477,9 @@ export class DeliveryApp {
 
   handleLogout() {
     this.stopPolling();
+    // Invalidate any in-flight refresh so it cannot repopulate the UI.
+    this.requestSeq += 1;
+    this.isFetching = false;
     clearSession();
     this.currentPartner = null;
     this.dashboardData = null;

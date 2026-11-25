@@ -3,6 +3,8 @@
  * Collects delivery details, provides order summary, and posts order to the backend
  */
 
+import { escapeHtml } from '../../shared/js/utils.js';
+
 export class CheckoutModal {
   constructor({ modalElement, api, cart, onOrderSuccess }) {
     this.modal = modalElement;
@@ -138,14 +140,17 @@ export class CheckoutModal {
     }
 
     if (this.summaryItemsList) {
-      this.summaryItemsList.innerHTML = cartState.items.map((item) => `
+      this.summaryItemsList.innerHTML = cartState.items.map((item) => {
+        const lineTotal = (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
+        return `
         <div style="display: flex; justify-content: space-between; font-size: var(--font-size-sm); margin-bottom: 0.35rem;">
           <span style="color: var(--color-text-main); font-weight: 500;">
-            ${item.quantity} × ${item.name}
+            ${item.quantity} × ${escapeHtml(item.name)}
           </span>
-          <span style="font-weight: 600;">₹${item.price * item.quantity}</span>
+          <span style="font-weight: 600;">₹${lineTotal}</span>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     if (this.summarySubtotal) this.summarySubtotal.textContent = `₹${totals.subtotal}`;

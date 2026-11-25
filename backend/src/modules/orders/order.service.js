@@ -112,7 +112,7 @@ export class OrderService {
       throw err;
     }
 
-    if (!restaurant.isOpen) {
+    if (restaurant.unmanaged === true || !restaurant.isOpen) {
       const err = new Error('Restaurant is currently closed and not accepting orders');
       err.statusCode = 400;
       err.code = 'RESTAURANT_CLOSED';
