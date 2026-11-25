@@ -14,6 +14,14 @@ const __dirname = path.dirname(__filename);
 const frontendDir = path.resolve(__dirname, '../../frontend');
 
 const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('X-Frame-Options', 'SAMEORIGIN');
+  if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // Middleware: JSON and URL-encoded body parsing
 app.use(express.json());

@@ -1,11 +1,12 @@
 import express from 'express';
 import { getProfile, updateProfile, getCustomerOrders } from './customer.controller.js';
 import { resolveCustomerIdentity } from '../../middleware/identity.middleware.js';
+import { authorizeRoles } from '../../middleware/auth.middleware.js';
 
 const router = express.Router();
 
 // All customer routes require resolved customer identity
-router.use(resolveCustomerIdentity);
+router.use(resolveCustomerIdentity, authorizeRoles('customer'));
 
 router.get('/profile', getProfile);
 router.put('/profile', updateProfile);

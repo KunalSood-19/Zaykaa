@@ -40,7 +40,7 @@ export function createAuthMiddleware(repository = defaultAuthRepository) {
     let decoded;
     try {
       const secret = getJwtSecret();
-      decoded = jwt.verify(token, secret);
+      decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
     } catch (err) {
       const isExpired = err.name === 'TokenExpiredError';
       return res.status(401).json({
