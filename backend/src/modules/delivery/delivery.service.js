@@ -1,6 +1,8 @@
 import defaultDeliveryRepository from './delivery.repository.js';
 import defaultOrderRepository from '../orders/order.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
+import defaultAuthRepository, { AuthRepository } from '../auth/auth.repository.js';
+import { generateId } from '../../utils/jsonStore.js';
 import {
   validateDeliveryPartnerCreate,
   validateDeliveryPartnerUpdate,
@@ -11,15 +13,20 @@ export class DeliveryService {
    * @param {import('./delivery.repository.js').DeliveryRepository} [deliveryRepository]
    * @param {import('../orders/order.repository.js').OrderRepository} [orderRepository]
    * @param {import('../restaurants/restaurant.repository.js').RestaurantRepository} [restaurantRepository]
+   * @param {import('../auth/auth.repository.js').AuthRepository} [authRepository]
    */
   constructor(
     deliveryRepository = defaultDeliveryRepository,
     orderRepository = defaultOrderRepository,
-    restaurantRepository = defaultRestaurantRepository
+    restaurantRepository = defaultRestaurantRepository,
+    authRepository = null
   ) {
     this.deliveryRepository = deliveryRepository;
     this.orderRepository = orderRepository;
     this.restaurantRepository = restaurantRepository;
+    this.authRepository =
+      authRepository ||
+      (deliveryRepository?.store ? new AuthRepository(deliveryRepository.store) : defaultAuthRepository);
   }
 
   /**
@@ -56,11 +63,190 @@ export class DeliveryService {
       throw err;
     }
 
-    // 3. Concurrency-safe creation inside repository serialization
-    return this.deliveryRepository.createPartnerWithUniqueUser({
+    // 3. Concurrency-safe, atomic profile creation plus user linkage when the
+    //    delivery and auth repositories share the same JsonStore.
+    const store = this.deliveryRepository?.store;
+    const canCoordinateAtomically =
+      store &&
+      this.authRepository?.store === store &&
+      typeof store._serializeMulti === 'function';
+
+    if (canCoordinateAtomically) {
+      return this._createProfileAtomically(userId, data);
+    }
+
+    // 4. Fallback path for external / injected repositories
+    if (this.authRepository && typeof this.authRepository.findById === 'function') {
+      const user = await this.authRepository.findById(userId);
+      if (!user) {
+        const err = new Error('User account not found');
+        err.statusCode = 404;
+        err.code = 'NOT_FOUND';
+        throw err;
+      }
+      if (user.role !== 'delivery') {
+        const err = new Error('Forbidden: User does not have delivery role');
+        err.statusCode = 403;
+        err.code = 'FORBIDDEN';
+        throw err;
+      }
+    }
+
+    const created = await this.deliveryRepository.createPartnerWithUniqueUser({
       userId,
       vehicleType: data.vehicleType,
       isAvailable: data.isAvailable,
+    });
+
+    if (this.authRepository && typeof this.authRepository.update === 'function') {
+      try {
+        const updated = await this.authRepository.update(userId, { partnerId: created.id });
+        if (!updated) {
+          throw new Error('User account could not be updated with delivery partner link');
+        }
+      } catch (linkErr) {
+        let rollbackSucceeded = false;
+        let rollbackErr = null;
+        try {
+          if (typeof this.deliveryRepository.delete === 'function') {
+            await this.deliveryRepository.delete(created.id);
+            rollbackSucceeded = true;
+          }
+        } catch (rbErr) {
+          rollbackErr = rbErr;
+        }
+
+        if (!rollbackSucceeded) {
+          const err = new Error(
+            `Delivery partner profile '${created.id}' was created, but user update failed (${linkErr.message}) and rollback also failed (${rollbackErr?.message || 'unknown error'})`
+          );
+          err.statusCode = 500;
+          err.code = 'ROLLBACK_FAILED';
+          err.rollbackSucceeded = false;
+          err.partnerId = created.id;
+          err.cause = linkErr;
+          throw err;
+        }
+
+        const err = new Error(
+          `Delivery partner profile creation rolled back after user update failure: ${linkErr.message}`
+        );
+        err.statusCode = linkErr.statusCode || 500;
+        err.code = 'DELIVERY_PROFILE_CREATION_FAILED';
+        err.rollbackSucceeded = true;
+        err.cause = linkErr;
+        throw err;
+      }
+    }
+
+    return created;
+  }
+
+  /**
+   * Concurrency-safe atomic delivery partner creation and user link update
+   * protected by a multi-collection mutex over ['delivery_partners', 'users'].
+   * @private
+   * @param {string} userId
+   * @param {object} data
+   * @returns {Promise<object>}
+   */
+  async _createProfileAtomically(userId, data) {
+    const store = this.deliveryRepository.store;
+    const partnersCol = this.deliveryRepository.collection;
+    const usersCol = this.authRepository.collection;
+
+    return store._serializeMulti([partnersCol, usersCol], async () => {
+      // 1. Read users and verify existence & role under lock
+      const users = await store.readCollection(usersCol);
+      const userIndex = users.findIndex((u) => u.id === userId);
+      if (userIndex === -1) {
+        const err = new Error('User account not found');
+        err.statusCode = 404;
+        err.code = 'NOT_FOUND';
+        throw err;
+      }
+
+      const user = users[userIndex];
+      if (user.role !== 'delivery') {
+        const err = new Error('Forbidden: User does not have delivery role');
+        err.statusCode = 403;
+        err.code = 'FORBIDDEN';
+        throw err;
+      }
+
+      // 2. Read partners and verify uniqueness under lock
+      const partners = await store.readCollection(partnersCol);
+      const existing = partners.find((p) => p.userId === userId);
+      if (existing) {
+        const err = new Error('Delivery partner profile already exists for this user');
+        err.statusCode = 409;
+        err.code = 'CONFLICT';
+        throw err;
+      }
+
+      // 3. Construct records directly without calling repository methods that re-lock
+      const now = new Date().toISOString();
+      const newPartner = {
+        id: generateId('del'),
+        userId,
+        vehicleType: data.vehicleType.trim(),
+        isAvailable:
+          typeof data.isAvailable === 'boolean' ? data.isAvailable : false,
+        activeOrderId: null,
+        totalDeliveries: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const updatedUser = {
+        ...user,
+        partnerId: newPartner.id,
+        updatedAt: now,
+      };
+
+      const nextPartners = [...partners, newPartner];
+      const nextUsers = [...users];
+      nextUsers[userIndex] = updatedUser;
+
+      // 4. Two-phase write: partner profile first, then the user reference.
+      await store._writeAtomic(partnersCol, nextPartners);
+
+      try {
+        await store._writeAtomic(usersCol, nextUsers);
+      } catch (userWriteErr) {
+        let rollbackSucceeded = false;
+        let rollbackErr = null;
+        try {
+          await store._writeAtomic(partnersCol, partners);
+          rollbackSucceeded = true;
+        } catch (rbErr) {
+          rollbackErr = rbErr;
+        }
+
+        if (!rollbackSucceeded) {
+          const err = new Error(
+            `Delivery partner profile '${newPartner.id}' created, but user update failed (${userWriteErr.message}) and rollback also failed (${rollbackErr?.message || 'unknown error'})`
+          );
+          err.statusCode = 500;
+          err.code = 'ROLLBACK_FAILED';
+          err.rollbackSucceeded = false;
+          err.partnerId = newPartner.id;
+          err.cause = userWriteErr;
+          err.rollbackError = rollbackErr;
+          throw err;
+        }
+
+        const err = new Error(
+          `Delivery partner profile creation rolled back after user update failure: ${userWriteErr.message}`
+        );
+        err.statusCode = userWriteErr.statusCode || 500;
+        err.code = 'DELIVERY_PROFILE_CREATION_FAILED';
+        err.rollbackSucceeded = true;
+        err.cause = userWriteErr;
+        throw err;
+      }
+
+      return JSON.parse(JSON.stringify(newPartner));
     });
   }
 

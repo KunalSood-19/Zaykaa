@@ -13,6 +13,7 @@ const ALLOWED_FIELDS = [
     'price',
     'imageUrl',
     'isAvailable',
+    'isVeg',
 ];
 
 /**
@@ -153,6 +154,13 @@ export function validateMenuItemCreate(data) {
         }
     }
 
+    // 10. Validate 'isVeg' (Optional on create, must be boolean if supplied)
+    if ('isVeg' in data) {
+        if (typeof data.isVeg !== 'boolean') {
+            errors.push({ field: 'isVeg', message: 'isVeg must be a boolean value' });
+        }
+    }
+
     return {
         valid: errors.length === 0,
         errors,
@@ -274,6 +282,13 @@ export function validateMenuItemUpdate(data) {
     if ('isAvailable' in data) {
         if (typeof data.isAvailable !== 'boolean') {
             errors.push({ field: 'isAvailable', message: 'isAvailable must be a boolean value' });
+        }
+    }
+
+    // 11. Validate 'isVeg' if present (allow true or false)
+    if ('isVeg' in data) {
+        if (typeof data.isVeg !== 'boolean') {
+            errors.push({ field: 'isVeg', message: 'isVeg must be a boolean value' });
         }
     }
 

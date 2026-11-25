@@ -1,6 +1,7 @@
 [
   {
     "id": "rest_001",
+    "ownerId": "rest_user_01",
     "name": "Spice Symphony",
     "description": "Authentic North Indian and Mughlai rich aromatic curries crafted with traditional slow-cooking spices.",
     "cuisines": [
@@ -69,7 +70,8 @@
       "Continental"
     ],
     "imageUrl": "/assets/images/spice-garden.jpg",
-    "phone": "+91 98222 33344"
+    "phone": "+91 98222 33344",
+    "unmanaged": true
   },
   {
     "id": "rest_003",
@@ -105,7 +107,8 @@
       "Fast Food"
     ],
     "imageUrl": "/assets/images/spice-garden.jpg",
-    "phone": "+91 98333 44455"
+    "phone": "+91 98333 44455",
+    "unmanaged": true
   },
   {
     "id": "rest_004",
@@ -141,7 +144,8 @@
       "Fast Food"
     ],
     "imageUrl": "/assets/images/khazana-palace.jpg",
-    "phone": "+91 98444 55566"
+    "phone": "+91 98444 55566",
+    "unmanaged": true
   },
   {
     "id": "rest_005",
@@ -179,7 +183,8 @@
       "Biryani"
     ],
     "imageUrl": "/assets/images/khazana-palace.jpg",
-    "phone": "+91 98111 77788"
+    "phone": "+91 98111 77788",
+    "unmanaged": true
   },
   {
     "id": "rest_006",
@@ -217,7 +222,8 @@
       "Breakfast"
     ],
     "imageUrl": "/assets/images/spice-garden.jpg",
-    "phone": "+91 98222 88899"
+    "phone": "+91 98222 88899",
+    "unmanaged": true
   },
   {
     "id": "rest_007",
@@ -255,6 +261,7 @@
       "North Indian"
     ],
     "imageUrl": "/assets/images/biryani-house.jpg",
-    "phone": "+91 98333 99900"
+    "phone": "+91 98333 99900",
+    "unmanaged": true
   }
 ]

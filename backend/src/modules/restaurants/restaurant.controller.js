@@ -89,6 +89,24 @@ export class RestaurantController {
   };
 
   /**
+   * Updates the authenticated owner's restaurant profile.
+   * PUT /api/restaurants/mine
+   */
+  updateMine = async (req, res, next) => {
+    try {
+      const ownerId = req.user?.id;
+      const result = await this.service.updateMyRestaurant(ownerId, req.body);
+      return res.status(200).json({
+        success: true,
+        data: result,
+        message: 'Restaurant updated successfully',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
    * Updates an existing restaurant profile.
    * PUT /api/restaurants/:id
    */

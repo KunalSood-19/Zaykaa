@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DEFAULT_DATA_DIR = path.resolve(__dirname, '../../data');
+const DEFAULT_DATA_DIR = process.env.ZAYKAA_DATA_DIR || path.resolve(__dirname, '../../data');
 
 /**
  * Standard entity ID generator using crypto.randomUUID().
@@ -47,7 +47,7 @@ export class JsonStore {
   _serialize(collectionName, taskFn) {
     const currentQueue = this.queues.get(collectionName) || Promise.resolve();
     const nextQueue = currentQueue
-      .then(() => taskFn())
+      .then(taskFn, taskFn)
       .finally(() => {
         if (this.queues.get(collectionName) === nextQueue) {
           this.queues.delete(collectionName);

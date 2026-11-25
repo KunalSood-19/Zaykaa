@@ -43,6 +43,16 @@ export class AuthRepository {
   }
 
   /**
+   * Updates an existing user record by ID.
+   * @param {string} id
+   * @param {object} updateData
+   * @returns {Promise<object|null>}
+   */
+  async update(id, updateData) {
+    return this.store.update(this.collection, id, updateData);
+  }
+
+  /**
    * Atomically checks for duplicate email and creates a new user record
    * within the storage serialization queue to prevent race conditions.
    * @param {object} userData

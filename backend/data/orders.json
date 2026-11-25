@@ -6,7 +6,7 @@
     "customerPhone": "+91 98765 43210",
     "restaurantId": "rest_001",
     "restaurantName": "Spice Symphony",
-    "deliveryPartnerId": "deliv_402",
+    "deliveryPartnerId": null,
     "status": "Placed",
     "items": [
       {

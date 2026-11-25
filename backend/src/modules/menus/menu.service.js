@@ -77,6 +77,7 @@ export class MenuService {
       category: data.category.trim(),
       price: data.price,
       imageUrl: data.imageUrl || '',
+      isVeg: typeof data.isVeg === 'boolean' ? data.isVeg : false,
       isAvailable: typeof data.isAvailable === 'boolean' ? data.isAvailable : true,
     };
 

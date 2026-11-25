@@ -1,4 +1,6 @@
 import defaultRestaurantRepository from './restaurant.repository.js';
+import defaultAuthRepository, { AuthRepository } from '../auth/auth.repository.js';
+import { generateId } from '../../utils/jsonStore.js';
 import {
   validateRestaurantCreate,
   validateRestaurantUpdate,
@@ -7,9 +9,13 @@ import {
 export class RestaurantService {
   /**
    * @param {import('./restaurant.repository.js').RestaurantRepository} [repository]
+   * @param {import('../auth/auth.repository.js').AuthRepository} [authRepository]
    */
-  constructor(repository = defaultRestaurantRepository) {
+  constructor(repository = defaultRestaurantRepository, authRepository = null) {
     this.repository = repository;
+    this.authRepository =
+      authRepository ||
+      (repository?.store ? new AuthRepository(repository.store) : defaultAuthRepository);
   }
 
   /**
@@ -37,7 +43,34 @@ export class RestaurantService {
       throw err;
     }
 
-    // 2. Check if owner already has a restaurant (fast check before repository serialization)
+    // 2. Coordinated atomic execution if shared JsonStore with _serializeMulti
+    const store = this.repository?.store;
+    const canCoordinateAtomically =
+      store &&
+      this.authRepository?.store === store &&
+      typeof store._serializeMulti === 'function';
+
+    if (canCoordinateAtomically) {
+      return this._createRestaurantAtomically(ownerId, data);
+    }
+
+    // 3. Fallback path for external / injected repositories
+    if (this.authRepository && typeof this.authRepository.findById === 'function') {
+      const user = await this.authRepository.findById(ownerId);
+      if (!user) {
+        const err = new Error('User account not found');
+        err.statusCode = 404;
+        err.code = 'NOT_FOUND';
+        throw err;
+      }
+      if (user.role !== 'restaurant') {
+        const err = new Error('Forbidden: User does not have restaurant role');
+        err.statusCode = 403;
+        err.code = 'FORBIDDEN';
+        throw err;
+      }
+    }
+
     const existing = await this.repository.findByOwnerId(ownerId);
     if (existing) {
       const err = new Error('Restaurant owner already has a registered restaurant');
@@ -46,10 +79,167 @@ export class RestaurantService {
       throw err;
     }
 
-    // 3. Atomically create via repository with concurrency mutex
-    return this.repository.createRestaurantWithUniqueOwner({
+    const created = await this.repository.createRestaurantWithUniqueOwner({
       ...data,
       ownerId,
+    });
+
+    if (this.authRepository && typeof this.authRepository.update === 'function') {
+      try {
+        const updated = await this.authRepository.update(ownerId, { restaurantId: created.id });
+        if (!updated) {
+          throw new Error('User account could not be updated with restaurant link');
+        }
+      } catch (linkErr) {
+        let rollbackSucceeded = false;
+        let rollbackErr = null;
+        try {
+          if (typeof this.repository.delete === 'function') {
+            await this.repository.delete(created.id);
+            rollbackSucceeded = true;
+          }
+        } catch (rbErr) {
+          rollbackSucceeded = false;
+          rollbackErr = rbErr;
+        }
+
+        if (!rollbackSucceeded) {
+          const err = new Error(
+            `Restaurant profile '${created.id}' was created, but user update failed (${linkErr.message}) and rollback also failed (${rollbackErr?.message || 'unknown error'})`
+          );
+          err.statusCode = 500;
+          err.code = 'ROLLBACK_FAILED';
+          err.rollbackSucceeded = false;
+          err.restaurantId = created.id;
+          err.cause = linkErr;
+          throw err;
+        }
+
+        const err = new Error(
+          `Restaurant profile creation rolled back after user update failure: ${linkErr.message}`
+        );
+        err.statusCode = linkErr.statusCode || 500;
+        err.code = 'RESTAURANT_CREATION_FAILED';
+        err.rollbackSucceeded = true;
+        err.cause = linkErr;
+        throw err;
+      }
+    }
+
+    return created;
+  }
+
+  /**
+   * Concurrency-safe atomic restaurant creation and user link update
+   * protected by a multi-collection mutex over ['restaurants', 'users'].
+   * @private
+   * @param {string} ownerId
+   * @param {object} data
+   * @returns {Promise<object>}
+   */
+  async _createRestaurantAtomically(ownerId, data) {
+    const store = this.repository.store;
+    const restCol = this.repository.collection || 'restaurants';
+    const usersCol = this.authRepository?.collection || 'users';
+
+    return store._serializeMulti([restCol, usersCol], async () => {
+      // 1. Read users and verify existence & role under lock
+      const users = await store.readCollection(usersCol);
+      const userIndex = users.findIndex((u) => u.id === ownerId);
+      if (userIndex === -1) {
+        const err = new Error('User account not found');
+        err.statusCode = 404;
+        err.code = 'NOT_FOUND';
+        throw err;
+      }
+
+      const user = users[userIndex];
+      if (user.role !== 'restaurant') {
+        const err = new Error('Forbidden: User does not have restaurant role');
+        err.statusCode = 403;
+        err.code = 'FORBIDDEN';
+        throw err;
+      }
+
+      // 2. Read restaurants and verify uniqueness under lock
+      const restaurants = await store.readCollection(restCol);
+      const existing = restaurants.find((r) => r.ownerId === ownerId);
+      if (existing) {
+        const err = new Error('Restaurant owner already has a registered restaurant');
+        err.statusCode = 409;
+        err.code = 'CONFLICT';
+        throw err;
+      }
+
+      // 3. Construct records directly without calling repository methods that re-lock
+      const now = new Date().toISOString();
+      const restaurantId = generateId('rst');
+
+      const newRestaurant = {
+        id: restaurantId,
+        ownerId,
+        name: data.name.trim(),
+        description: data.description ? data.description.trim() : '',
+        cuisineTypes: data.cuisineTypes,
+        address: data.address,
+        phone: data.phone.trim(),
+        imageUrl: data.imageUrl || '',
+        isOpen: typeof data.isOpen === 'boolean' ? data.isOpen : true,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      const updatedUser = {
+        ...user,
+        restaurantId,
+        updatedAt: now,
+      };
+
+      const nextRestaurants = [...restaurants, newRestaurant];
+      const nextUsers = [...users];
+      nextUsers[userIndex] = updatedUser;
+
+      // 4. Two-phase write: First write restaurant profile, then update user reference
+      await store._writeAtomic(restCol, nextRestaurants);
+
+      try {
+        await store._writeAtomic(usersCol, nextUsers);
+      } catch (userWriteErr) {
+        // Rollback restaurants collection
+        let rollbackSucceeded = false;
+        let rollbackErr = null;
+        try {
+          await store._writeAtomic(restCol, restaurants);
+          rollbackSucceeded = true;
+        } catch (rbErr) {
+          rollbackSucceeded = false;
+          rollbackErr = rbErr;
+        }
+
+        if (!rollbackSucceeded) {
+          const err = new Error(
+            `Restaurant profile '${restaurantId}' created, but user update failed (${userWriteErr.message}) and rollback also failed (${rollbackErr?.message || 'unknown error'})`
+          );
+          err.statusCode = 500;
+          err.code = 'ROLLBACK_FAILED';
+          err.rollbackSucceeded = false;
+          err.restaurantId = restaurantId;
+          err.cause = userWriteErr;
+          err.rollbackError = rollbackErr;
+          throw err;
+        }
+
+        const err = new Error(
+          `Restaurant profile creation rolled back after user update failure: ${userWriteErr.message}`
+        );
+        err.statusCode = userWriteErr.statusCode || 500;
+        err.code = 'RESTAURANT_CREATION_FAILED';
+        err.rollbackSucceeded = true;
+        err.cause = userWriteErr;
+        throw err;
+      }
+
+      return JSON.parse(JSON.stringify(newRestaurant));
     });
   }
 
@@ -253,6 +443,32 @@ export class RestaurantService {
       ...safeUpdates,
       ownerId: existing.ownerId,
     });
+  }
+
+  /**
+   * Updates the authenticated owner's own restaurant profile.
+   * Resolves the restaurant by owner link so clients never need to know the ID.
+   * @param {string} ownerId
+   * @param {object} updateData
+   * @returns {Promise<object>}
+   */
+  async updateMyRestaurant(ownerId, updateData) {
+    if (!ownerId) {
+      const err = new Error('Owner ID is required');
+      err.statusCode = 401;
+      err.code = 'UNAUTHORIZED';
+      throw err;
+    }
+
+    const existing = await this.repository.findByOwnerId(ownerId);
+    if (!existing) {
+      const err = new Error('No restaurant profile found for current user');
+      err.statusCode = 404;
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+
+    return this.updateRestaurant(existing.id, ownerId, updateData);
   }
 
   /**

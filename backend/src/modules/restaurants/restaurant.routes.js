@@ -30,6 +30,21 @@ export function createRestaurantRouter(
     controller.getMine
   );
 
+  // Authenticated restaurant owner's profile updates (must precede /:id)
+  router.put(
+    '/mine',
+    auth.authenticateToken,
+    auth.authorizeRoles('restaurant'),
+    controller.updateMine
+  );
+
+  router.patch(
+    '/mine',
+    auth.authenticateToken,
+    auth.authorizeRoles('restaurant'),
+    controller.updateMine
+  );
+
   // Nested menu routes (handles both public customer menu discovery and owner menu CRUD)
   router.use('/:id/menu', menuRouter);
 
