@@ -59,3 +59,5 @@ export function startKeepAlive({
   timer.unref?.();
   return timer;
 }
+
+// Health: Periodic ping mechanism to maintain backend instance readiness and prevent sleep.
