@@ -96,3 +96,5 @@ export class AuthRepository {
 
 const defaultAuthRepository = new AuthRepository();
 export default defaultAuthRepository;
+
+// Repository: Encapsulates database queries for user credential and profile storage.
