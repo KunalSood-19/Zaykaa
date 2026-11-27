@@ -1,3 +1,7 @@
+/**
+ * @file useFavourites.js
+ * @description React hook for managing customer favorite restaurant bookmarks in localStorage.
+ */
 import { useState } from 'react';
 
 const KEY = 'zaykaa_favourites';
