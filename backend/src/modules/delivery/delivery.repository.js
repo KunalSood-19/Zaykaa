@@ -108,3 +108,5 @@ export class DeliveryRepository {
 
 const defaultDeliveryRepository = new DeliveryRepository();
 export default defaultDeliveryRepository;
+
+// Repository: Queries delivery partner operational status and active assigned runs.
