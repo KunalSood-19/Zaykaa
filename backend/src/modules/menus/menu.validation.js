@@ -301,3 +301,5 @@ export function validateMenuItemUpdate(data) {
         errors,
     };
 }
+
+// Validation: Enforces required item name, description length, and category enums.
