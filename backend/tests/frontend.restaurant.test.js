@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import {
   formatPaise,
   rupeesToPaise,
-  escapeHtml,
-  getStatusBadgeClass,
   timeAgo,
-} from '../../frontend/shared/js/utils.js';
-import { OrderManager } from '../../frontend/restaurant/js/orders.js';
+  getStatusBadgeClass,
+} from '../../frontend/src/lib/format.js';
+import {
+  ORDER_FILTERS,
+  matchesOrderFilter,
+  restaurantOrderState,
+} from '../../frontend/src/lib/restaurantWorkflow.js';
 
-describe('Frontend Restaurant Portal Unit Tests (M2 Prompt 2.5)', () => {
-  describe('1. Price Formatting & Paise Conversion (utils.js)', () => {
+describe('Restaurant Portal React Modules', () => {
+  describe('1. Price Formatting & Paise Conversion (format.js)', () => {
     test('formatPaise converts integer paise to Indian Rupee formatted string', () => {
       assert.equal(formatPaise(28000), '₹280.00');
       assert.equal(formatPaise(0), '₹0.00');
@@ -45,27 +48,7 @@ describe('Frontend Restaurant Portal Unit Tests (M2 Prompt 2.5)', () => {
     });
   });
 
-  describe('2. XSS Prevention & Safe Rendering (escapeHtml)', () => {
-    test('escapeHtml escapes dangerous HTML characters', () => {
-      const malicious = '<script>alert("XSS")</script>';
-      const safe = escapeHtml(malicious);
-      assert.ok(!safe.includes('<script>'));
-      assert.equal(safe, '&lt;script&gt;alert(&quot;XSS&quot;)&lt;/script&gt;');
-    });
-
-    test('escapeHtml handles single quotes and ampersands', () => {
-      const input = "Chef's Special & Desserts";
-      assert.equal(escapeHtml(input), 'Chef&#39;s Special &amp; Desserts');
-    });
-
-    test('escapeHtml handles non-string or falsy values safely', () => {
-      assert.equal(escapeHtml(null), '');
-      assert.equal(escapeHtml(undefined), '');
-      assert.equal(escapeHtml(12345), '12345');
-    });
-  });
-
-  describe('3. Status-to-Badge & Status Mapping (getStatusBadgeClass)', () => {
+  describe('2. Status-to-Badge Mapping (format.js)', () => {
     test('returns designated CSS class for every canonical status', () => {
       assert.equal(getStatusBadgeClass('Placed'), 'badge-placed');
       assert.equal(getStatusBadgeClass('Accepted'), 'badge-accepted');
@@ -80,10 +63,9 @@ describe('Frontend Restaurant Portal Unit Tests (M2 Prompt 2.5)', () => {
     });
   });
 
-  describe('4. Relative Time Calculation (timeAgo)', () => {
+  describe('3. Relative Time (format.js)', () => {
     test('computes relative time correctly', () => {
-      const now = new Date();
-      assert.equal(timeAgo(now.toISOString()), 'Just now');
+      assert.equal(timeAgo(new Date().toISOString()), 'Just now');
 
       const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000);
       assert.equal(timeAgo(fiveMinsAgo.toISOString()), '5m ago');
@@ -96,202 +78,115 @@ describe('Frontend Restaurant Portal Unit Tests (M2 Prompt 2.5)', () => {
     });
   });
 
-  describe('5. Status-to-Action Mapping (OrderManager.prototype.renderActionButtons)', () => {
-    const dummyOrderManager = Object.create(OrderManager.prototype);
-
-    test('Placed order allows Accept and Reject actions', () => {
-      const html = dummyOrderManager.renderActionButtons({ id: 'ord_1', status: 'Placed' });
-      assert.ok(html.includes('data-target-status="Accepted"'));
-      assert.ok(html.includes('data-target-status="Rejected"'));
-      assert.ok(html.includes('Accept'));
-      assert.ok(html.includes('Reject'));
+  describe('4. Kitchen Actions (restaurantWorkflow.js)', () => {
+    test('Placed order allows Accept and Reject', () => {
+      const { actions } = restaurantOrderState('Placed');
+      assert.deepEqual(
+        actions.map((action) => [action.label, action.nextStatus]),
+        [
+          ['Accept', 'Accepted'],
+          ['Reject', 'Rejected'],
+        ]
+      );
     });
 
-    test('Accepted order allows Start Cooking (Preparing) action', () => {
-      const html = dummyOrderManager.renderActionButtons({ id: 'ord_2', status: 'Accepted' });
-      assert.ok(html.includes('data-target-status="Preparing"'));
-      assert.ok(html.includes('Start Cooking'));
-      assert.ok(!html.includes('Reject')); // Reject disallowed after acceptance
+    test('Accepted order allows Start Cooking', () => {
+      assert.deepEqual(
+        restaurantOrderState('Accepted').actions.map((a) => [a.label, a.nextStatus]),
+        [['Start Cooking', 'Preparing']]
+      );
     });
 
-    test('Preparing order allows Mark Ready action', () => {
-      const html = dummyOrderManager.renderActionButtons({ id: 'ord_3', status: 'Preparing' });
-      assert.ok(html.includes('data-target-status="Ready for Pickup"'));
-      assert.ok(html.includes('Mark Ready'));
+    test('Preparing order allows Mark Ready', () => {
+      assert.deepEqual(
+        restaurantOrderState('Preparing').actions.map((a) => [a.label, a.nextStatus]),
+        [['Mark Ready', 'Ready for Pickup']]
+      );
     });
 
-    test('Ready for Pickup and In Transit states are read-only for restaurant owners', () => {
-      const htmlReady = dummyOrderManager.renderActionButtons({ id: 'ord_4', status: 'Ready for Pickup' });
-      assert.ok(htmlReady.includes('Awaiting Courier'));
-      assert.ok(!htmlReady.includes('<button'));
+    test('Ready and in-transit orders are read-only for the kitchen', () => {
+      const ready = restaurantOrderState('Ready for Pickup');
+      assert.equal(ready.actions.length, 0);
+      assert.equal(ready.label, 'Awaiting Courier');
 
-      const htmlTransit = dummyOrderManager.renderActionButtons({ id: 'ord_5', status: 'Out for Delivery' });
-      assert.ok(htmlTransit.includes('In Transit'));
-      assert.ok(!htmlTransit.includes('<button'));
+      const transit = restaurantOrderState('Out for Delivery');
+      assert.equal(transit.actions.length, 0);
+      assert.equal(transit.label, 'In Transit');
     });
 
-    test('Terminal orders (Delivered, Cancelled, Rejected) show read-only status tags without mutation buttons', () => {
+    test('terminal orders show a read-only tag without mutations', () => {
       for (const status of ['Delivered', 'Cancelled', 'Rejected']) {
-        const html = dummyOrderManager.renderActionButtons({ id: 'ord_6', status });
-        assert.ok(!html.includes('<button'));
-        assert.ok(html.includes(status === 'Delivered' ? 'Completed' : status));
+        const state = restaurantOrderState(status);
+        assert.equal(state.actions.length, 0);
+        assert.equal(state.label, status === 'Delivered' ? 'Completed' : status);
       }
     });
   });
 
-  describe('6. Gold Leaf Design Tokens & Restaurant Portal Theme Integration (M2 Prompt 2.7)', () => {
-    test('restaurant.css adopts Gold Leaf design tokens and variables', async () => {
+  describe('5. Order Queue Filters (restaurantWorkflow.js)', () => {
+    test('every filter key has a label', () => {
+      assert.equal(ORDER_FILTERS[0][0], 'All');
+      assert.ok(ORDER_FILTERS.every(([key, label]) => key && label));
+    });
+
+    test('filters match the canonical statuses', () => {
+      assert.equal(matchesOrderFilter({ status: 'Placed' }, 'All'), true);
+      assert.equal(matchesOrderFilter({ status: 'Placed' }, 'New'), true);
+      assert.equal(matchesOrderFilter({ status: 'Accepted' }, 'New'), false);
+      assert.equal(matchesOrderFilter({ status: 'Preparing' }, 'Kitchen'), true);
+      assert.equal(matchesOrderFilter({ status: 'Ready for Pickup' }, 'Ready'), true);
+      assert.equal(matchesOrderFilter({ status: 'Picked Up' }, 'InTransit'), true);
+      assert.equal(matchesOrderFilter({ status: 'Out for Delivery' }, 'InTransit'), true);
+      assert.equal(matchesOrderFilter({ status: 'Delivered' }, 'Delivered'), true);
+      assert.equal(matchesOrderFilter({ status: 'Rejected' }, 'Cancelled'), true);
+      assert.equal(matchesOrderFilter({ status: 'Cancelled' }, 'Cancelled'), true);
+      assert.equal(matchesOrderFilter({ status: 'Delivered' }, 'New'), false);
+    });
+  });
+
+  describe('6. Gold Leaf Tokens (src/styles)', () => {
+    test('variables.css defines canonical Light mode tokens', async () => {
       const fs = await import('node:fs/promises');
       const css = await fs.readFile(
-        new URL('../../frontend/restaurant/restaurant.css', import.meta.url),
+        new URL('../../frontend/src/styles/variables.css', import.meta.url),
         'utf8'
       );
 
-      // Core design token usage
-      assert.ok(css.includes('var(--bg-primary)'), 'restaurant.css should use --bg-primary');
-      assert.ok(css.includes('var(--bg-surface)'), 'restaurant.css should use --bg-surface');
-      assert.ok(css.includes('var(--brand-primary)'), 'restaurant.css should use --brand-primary');
-      assert.ok(css.includes('var(--text-main)'), 'restaurant.css should use --text-main');
-      assert.ok(css.includes('var(--olive-primary)'), 'restaurant.css should use --olive-primary');
-      assert.ok(css.includes('var(--border-gold)'), 'restaurant.css should use --border-gold');
-      assert.ok(css.includes('.theme-toggle-btn'), 'restaurant.css should style theme toggle button');
+      assert.ok(css.toLowerCase().includes('#faf7f0'), 'Light background #FAF7F0 missing');
+      assert.ok(css.toLowerCase().includes('#ffffff'), 'Light surface #FFFFFF missing');
+      assert.ok(css.toLowerCase().includes('#b8862b'), 'Light primary gold #B8862B missing');
+      assert.ok(css.toLowerCase().includes('#24231f'), 'Light primary text #24231F missing');
+      assert.ok(css.toLowerCase().includes('#60764b'), 'Light supporting olive #60764B missing');
     });
 
-    test('restaurant index.html includes shared theme script and theme toggle button', async () => {
-      const fs = await import('node:fs/promises');
-      const html = await fs.readFile(
-        new URL('../../frontend/restaurant/index.html', import.meta.url),
-        'utf8'
-      );
-
-      // Shared theme preload script
-      assert.ok(
-        html.includes('/shared/js/theme.js'),
-        'restaurant index.html must load shared theme.js'
-      );
-      // Theme toggle button
-      assert.ok(
-        html.includes('id="btn-theme-toggle"'),
-        'restaurant index.html must have #btn-theme-toggle'
-      );
-      // Viewport meta
-      assert.ok(
-        html.includes('name="viewport"'),
-        'restaurant index.html must have responsive viewport meta tag'
-      );
-      // Brand logo
-      assert.ok(
-        html.includes('zaykaa'),
-        'restaurant index.html must have brand logo text'
-      );
-    });
-
-    test('restaurant orders.js uses semantic status tokens without hardcoded neon colors', async () => {
-      const fs = await import('node:fs/promises');
-      const ordersJs = await fs.readFile(
-        new URL('../../frontend/restaurant/js/orders.js', import.meta.url),
-        'utf8'
-      );
-
-      // Verify semantic CSS variables are referenced
-      assert.ok(
-        ordersJs.includes('var(--status-ready-text)'),
-        'orders.js must use var(--status-ready-text)'
-      );
-      assert.ok(
-        ordersJs.includes('var(--status-delivered-text)'),
-        'orders.js must use var(--status-delivered-text)'
-      );
-      assert.ok(
-        ordersJs.includes('var(--status-cancelled-text)'),
-        'orders.js must use var(--status-cancelled-text)'
-      );
-      // Verify hardcoded neon hex colors from old theme are eliminated
-      assert.ok(!ordersJs.includes('#34d399'), 'orders.js should not contain hardcoded #34d399');
-      assert.ok(!ordersJs.includes('#60a5fa'), 'orders.js should not contain hardcoded #60a5fa');
-      assert.ok(!ordersJs.includes('#c084fc'), 'orders.js should not contain hardcoded #c084fc');
-      assert.ok(!ordersJs.includes('#f87171'), 'orders.js should not contain hardcoded #f87171');
-    });
-
-    test('restaurant profile.js integrates 3-way theme preference switcher', async () => {
-      const fs = await import('node:fs/promises');
-      const profileJs = await fs.readFile(
-        new URL('../../frontend/restaurant/js/profile.js', import.meta.url),
-        'utf8'
-      );
-
-      assert.ok(
-        profileJs.includes('theme-options-grid'),
-        'profile.js must render theme-options-grid'
-      );
-      assert.ok(
-        profileJs.includes("data-theme-val=\"light\""),
-        'profile.js must support Light mode option'
-      );
-      assert.ok(
-        profileJs.includes("data-theme-val=\"dark\""),
-        'profile.js must support Dark mode option'
-      );
-      assert.ok(
-        profileJs.includes("data-theme-val=\"system\""),
-        'profile.js must support System default option'
-      );
-      assert.ok(
-        profileJs.includes('setTheme'),
-        'profile.js must call setTheme from shared theme manager'
-      );
-      assert.ok(
-        profileJs.includes('zaykaa:theme-change'),
-        'profile.js must synchronize on zaykaa:theme-change event'
-      );
-    });
-
-    test('theme.js implements idempotent binding with data-themeBound guard (Prompt 2.7A)', async () => {
-      const fs = await import('node:fs/promises');
-      const themeJs = await fs.readFile(
-        new URL('../../frontend/shared/js/theme.js', import.meta.url),
-        'utf8'
-      );
-
-      assert.ok(
-        themeJs.includes('bindThemeToggleButtons'),
-        'theme.js must export bindThemeToggleButtons'
-      );
-      assert.ok(
-        themeJs.includes('data-theme-bound') || themeJs.includes('themeBound'),
-        'theme.js must guard against duplicate listener binding with themeBound'
-      );
-      assert.ok(
-        themeJs.includes('window.ZaykaaTheme'),
-        'theme.js must expose runtime helpers on window.ZaykaaTheme'
-      );
-    });
-
-    test('restaurant.css elevates top-header above modal-backdrop (Prompt 2.7A)', async () => {
+    test('variables.css defines canonical Dark mode tokens', async () => {
       const fs = await import('node:fs/promises');
       const css = await fs.readFile(
-        new URL('../../frontend/restaurant/restaurant.css', import.meta.url),
+        new URL('../../frontend/src/styles/variables.css', import.meta.url),
         'utf8'
       );
 
-      // Verify top-header has z-index: 1001 to prevent modal backdrop click interception
-      assert.ok(
-        css.includes('z-index: 1001;'),
-        'restaurant.css top-header must have z-index: 1001'
-      );
+      assert.ok(css.toLowerCase().includes('#101311'), 'Dark background #101311 missing');
+      assert.ok(css.toLowerCase().includes('#1c211e'), 'Dark surface #1C211E missing');
+      assert.ok(css.toLowerCase().includes('#e4b75e'), 'Dark primary gold #E4B75E missing');
+      assert.ok(css.toLowerCase().includes('#f5f0e5'), 'Dark primary text #F5F0E5 missing');
+      assert.ok(css.toLowerCase().includes('#94a67c'), 'Dark supporting olive #94A67C missing');
     });
 
-    test('restaurant index.html includes theme toggle in auth modal header (Prompt 2.7A)', async () => {
+    test('restaurant.css adopts the shared tokens', async () => {
       const fs = await import('node:fs/promises');
-      const html = await fs.readFile(
-        new URL('../../frontend/restaurant/index.html', import.meta.url),
+      const css = await fs.readFile(
+        new URL('../../frontend/src/styles/restaurant.css', import.meta.url),
         'utf8'
       );
 
-      assert.ok(
-        html.includes('id="btn-auth-theme-toggle"'),
-        'restaurant index.html must include theme toggle in auth modal'
-      );
+      assert.ok(css.includes('var(--bg-primary)'));
+      assert.ok(css.includes('var(--bg-surface)'));
+      assert.ok(css.includes('var(--brand-primary)'));
+      assert.ok(css.includes('var(--text-main)'));
+      assert.ok(css.includes('var(--olive-primary)'));
+      assert.ok(css.includes('var(--border-gold)'));
+      assert.ok(css.includes('.theme-toggle-btn'));
     });
   });
 });
