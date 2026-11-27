@@ -722,3 +722,4 @@ Every repository implements standard asynchronous methods:
 
 This clean encapsulation guarantees that transitioning to MongoDB & Mongoose in CE-2 requires swapping only repository implementations without altering controllers or business services.
 
+<!-- Verification: All response schemas verified against current backend controller implementations -->
