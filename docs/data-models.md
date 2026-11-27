@@ -237,3 +237,5 @@ Canonical multi-party entity connecting Customer, Restaurant, and Delivery Partn
   - Simplifies the architecture for our university project scope.
   - Aligns with modern SPAs and e-commerce platforms where server persistence is only required at checkout.
 - **Server Authoritative Rule:** When checkout occurs via `POST /api/orders`, the client transmits `{ restaurantId, items: [{ itemId, quantity }], deliveryAddress }`. The server validates that all items belong to `restaurantId`, are currently `isAvailable: true`, and recomputes the canonical pricing from backend storage. Client-submitted prices are discarded.
+
+<!-- Data Models: Schema definitions for User, Restaurant, MenuItem, Order, and DeliveryProfile -->
