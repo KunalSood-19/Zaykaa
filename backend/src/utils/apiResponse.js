@@ -42,3 +42,5 @@ export const sendError = (res, { statusCode = 500, code = 'INTERNAL_SERVER_ERROR
 
   return res.status(statusCode).json(envelope);
 };
+
+// Response Model: Consistent JSON response envelope with success flag, payload, and error block.
