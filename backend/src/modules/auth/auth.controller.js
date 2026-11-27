@@ -101,3 +101,5 @@ export class AuthController {
 
 const defaultAuthController = new AuthController();
 export default defaultAuthController;
+
+// Controller: Standardized auth handlers formatting responses with ApiResponse wrappers.
