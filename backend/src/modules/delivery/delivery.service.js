@@ -1,3 +1,7 @@
+/**
+ * @file delivery.service.js
+ * @description Delivery workflow state machine logic, order claim locking, and status updates.
+ */
 import defaultDeliveryRepository from './delivery.repository.js';
 import defaultOrderRepository from '../orders/order.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
