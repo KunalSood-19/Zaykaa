@@ -1,3 +1,7 @@
+/**
+ * @file server.js
+ * @description HTTP server entrypoint with graceful shutdown and MongoDB initialization.
+ */
 import 'dotenv/config';
 import app from './app.js';
 import store from './utils/mongoStore.js';
