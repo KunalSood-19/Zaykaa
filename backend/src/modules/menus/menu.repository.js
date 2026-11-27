@@ -100,3 +100,5 @@ export class MenuRepository {
 const defaultMenuRepository = new MenuRepository();
 export const menuRepository = defaultMenuRepository;
 export default defaultMenuRepository;
+
+// Repository: Persists dish listings and updates availability status flags.
