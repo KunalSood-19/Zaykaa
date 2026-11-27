@@ -81,3 +81,5 @@ export function initials(name) {
     .map((part) => part.charAt(0).toUpperCase())
     .join('');
 }
+
+// Helpers: Provides consistent currency formatting for paise values with Indian locale conventions.
