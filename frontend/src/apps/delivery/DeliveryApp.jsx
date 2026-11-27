@@ -1,14 +1,55 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from '../../context/AuthContext.jsx';
+import { ThemeProvider } from '../../context/ThemeContext.jsx';
+import ToastViewport from '../../components/ToastViewport.jsx';
+import { showToast } from '../../lib/toast.js';
+import DeliveryLayout from './DeliveryLayout.jsx';
+import { DeliveryWorkspaceProvider } from './DeliveryWorkspace.jsx';
+import DeliveryAuthModal from './components/DeliveryAuthModal.jsx';
+import DeliveryOverviewPage from './pages/DeliveryOverviewPage.jsx';
+import DeliveryAvailablePage from './pages/DeliveryAvailablePage.jsx';
+import DeliveryActivePage from './pages/DeliveryActivePage.jsx';
+import DeliveryHistoryPage from './pages/DeliveryHistoryPage.jsx';
+import DeliveryProfilePage from './pages/DeliveryProfilePage.jsx';
+
+function DeliveryShell() {
+  const { isAuthenticated, role, logout } = useAuth();
+  const authorized = isAuthenticated && role === 'delivery';
+
+  useEffect(() => {
+    if (isAuthenticated && role && role !== 'delivery') {
+      showToast('Your account role is not authorized for the delivery portal', 'error');
+      logout();
+    }
+  }, [isAuthenticated, role, logout]);
+
+  return (
+    <DeliveryWorkspaceProvider>
+      <DeliveryLayout>
+        <Routes>
+          <Route path="/" element={<DeliveryOverviewPage />} />
+          <Route path="/available" element={<DeliveryAvailablePage />} />
+          <Route path="/active" element={<DeliveryActivePage />} />
+          <Route path="/history" element={<DeliveryHistoryPage />} />
+          <Route path="/profile" element={<DeliveryProfilePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </DeliveryLayout>
+      <DeliveryAuthModal open={!authorized} />
+    </DeliveryWorkspaceProvider>
+  );
+}
+
 export default function DeliveryApp() {
   return (
-    <main className="delivery-main-content">
-      <header className="delivery-top-header">
-        <div className="delivery-header-left">
-          <h1 className="delivery-header-title">Delivery portal</h1>
-        </div>
-      </header>
-      <section className="delivery-page-view active">
-        <p>The delivery console is being migrated here.</p>
-      </section>
-    </main>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter basename="/delivery">
+          <DeliveryShell />
+          <ToastViewport />
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
