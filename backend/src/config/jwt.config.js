@@ -1,4 +1,8 @@
 /**
+ * @file jwt.config.js
+ * @description JWT authentication configuration, secret keys, and token lifespan.
+ */
+/**
  * JWT configuration loader.
  * Throws an explicit error if JWT_SECRET is missing to prevent insecure fallbacks.
  */
