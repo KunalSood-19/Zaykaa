@@ -1,3 +1,7 @@
+/**
+ * @file delivery.repository.js
+ * @description Data access layer for courier profile states, active orders, and statistics.
+ */
 import defaultStore, { generateId } from '../../utils/mongoStore.js';
 
 export class DeliveryRepository {
