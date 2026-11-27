@@ -109,3 +109,5 @@ export class RestaurantRepository {
 const defaultRestaurantRepository = new RestaurantRepository();
 export const restaurantRepository = defaultRestaurantRepository;
 export default defaultRestaurantRepository;
+
+// Repository: Direct collection access methods for querying restaurant directory records.
