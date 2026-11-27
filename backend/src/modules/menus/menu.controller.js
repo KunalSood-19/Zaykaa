@@ -178,3 +178,5 @@ export class MenuController {
 const defaultMenuController = new MenuController();
 export const getRestaurantMenu = defaultMenuController.getRestaurantMenu;
 export default defaultMenuController;
+
+// Controller: Maps incoming menu payload to validation layer and repository mutations.
