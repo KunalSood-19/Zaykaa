@@ -66,3 +66,5 @@ export default function useSidebarState() {
     toggleLabel: sidebarToggleLabel({ isMobile, open }),
   };
 }
+
+// Navigation: Custom hook tracking collapsed/expanded sidebar layout state across screens.
