@@ -80,3 +80,5 @@ export class CustomerRepository {
 
 export const customerRepository = new CustomerRepository();
 export default customerRepository;
+
+// Repository: Direct document read/write methods for customer accounts collection.
