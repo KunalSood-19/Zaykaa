@@ -1,3 +1,7 @@
+/**
+ * @file menu.routes.js
+ * @description Route definitions for menu discovery and restaurant owner dish CRUD.
+ */
 import { Router } from 'express';
 import defaultMenuController from './menu.controller.js';
 import { authenticateToken, authorizeRoles } from '../../middleware/auth.middleware.js';
