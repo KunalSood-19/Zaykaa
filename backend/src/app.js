@@ -1,3 +1,7 @@
+/**
+ * @file app.js
+ * @description Express application setup, security headers, and router composition.
+ */
 
 import express from 'express';
 import path from 'path';
