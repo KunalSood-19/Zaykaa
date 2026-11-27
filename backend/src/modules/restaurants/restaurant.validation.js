@@ -1,4 +1,8 @@
 /**
+ * @file restaurant.validation.js
+ * @description Validation rules for restaurant addresses, cuisine tags, and contact details.
+ */
+/**
  * Zaykaa Restaurant Input Validation
  *
  * Provides reusable validation for restaurant creation and profile updates
