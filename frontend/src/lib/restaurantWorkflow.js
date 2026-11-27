@@ -68,3 +68,5 @@ export function restaurantOrderState(status) {
       return { actions: [], label: null, tone: null };
   }
 }
+
+// Kitchen: State machine helpers determining valid transitions between PLACED, PREPARING, and READY.
