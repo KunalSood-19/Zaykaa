@@ -99,3 +99,5 @@ try {
   await store.db.dropDatabase();
   await store.close();
 }
+
+// Test Script: Validates that simultaneous delivery claim attempts resolve atomically.
