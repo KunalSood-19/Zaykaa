@@ -582,3 +582,5 @@ export class OrderService {
 const defaultOrderService = new OrderService();
 export const orderService = defaultOrderService;
 export default defaultOrderService;
+
+// Logic: Computes item subtotals, packaging charges, and delivery fee aggregations.
