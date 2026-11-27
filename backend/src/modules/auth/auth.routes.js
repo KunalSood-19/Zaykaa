@@ -34,3 +34,5 @@ router.post('/reset-password', limitAttempts, defaultAuthController.resetPasswor
 router.get('/me', authenticateToken, defaultAuthController.getMe);
 
 export default router;
+
+// Routes: Public authentication endpoints including registration, login, and session validation.
