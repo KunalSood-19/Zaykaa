@@ -157,4 +157,35 @@ describe('Password Reset Flow', () => {
       (err) => err.code === 'INVALID_RESET_CODE'
     );
   });
+
+  describe('reset code exposure policy', () => {
+    const original = { NODE_ENV: process.env.NODE_ENV, PASSWORD_RESET_DEMO: process.env.PASSWORD_RESET_DEMO };
+
+    afterEach(() => {
+      for (const [key, value] of Object.entries(original)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    });
+
+    test('production hides the code unless the demo flag is on', async () => {
+      process.env.NODE_ENV = 'production';
+      delete process.env.PASSWORD_RESET_DEMO;
+
+      const hidden = await service.requestPasswordReset({ email: user.email });
+      assert.equal(hidden.resetCode, undefined);
+
+      process.env.PASSWORD_RESET_DEMO = 'true';
+      const shown = await service.requestPasswordReset({ email: user.email });
+      assert.match(shown.resetCode, /^\d{6}$/);
+    });
+
+    test('non-production always exposes the code for local testing', async () => {
+      process.env.NODE_ENV = 'development';
+      delete process.env.PASSWORD_RESET_DEMO;
+
+      const result = await service.requestPasswordReset({ email: user.email });
+      assert.match(result.resetCode, /^\d{6}$/);
+    });
+  });
 });

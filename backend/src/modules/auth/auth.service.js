@@ -10,6 +10,16 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RESET_CODE_TTL_MS = 15 * 60 * 1000;
 const MAX_RESET_ATTEMPTS = 5;
 
+/**
+ * Reset codes are only safe to echo when there is no email provider wired up.
+ * Outside production that is expected; in production it must be opted into
+ * explicitly for demos.
+ */
+function shouldExposeResetCode() {
+  if (/^(true|1)$/i.test(process.env.PASSWORD_RESET_DEMO || '')) return true;
+  return process.env.NODE_ENV !== 'production';
+}
+
 export class AuthService {
   /**
    * @param {import('./auth.repository.js').AuthRepository} [repository]
@@ -342,7 +352,7 @@ export class AuthService {
 
     return {
       message: genericMessage,
-      ...(process.env.NODE_ENV === 'production' ? {} : { resetCode: code }),
+      ...(shouldExposeResetCode() ? { resetCode: code } : {}),
     };
   }
 
