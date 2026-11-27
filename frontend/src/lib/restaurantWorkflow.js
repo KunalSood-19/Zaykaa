@@ -1,3 +1,7 @@
+/**
+ * @file restaurantWorkflow.js
+ * @description UI state machine helpers for restaurant incoming orders and kitchen progression.
+ */
 export const ORDER_FILTERS = [
   ['All', 'All Orders'],
   ['New', 'New (Placed)'],
