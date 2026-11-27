@@ -352,3 +352,5 @@ export class MenuService {
 const defaultMenuService = new MenuService();
 export const menuService = defaultMenuService;
 export default defaultMenuService;
+
+// Service: Ensures price values in paise maintain non-negative integer representation.
