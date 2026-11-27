@@ -1,3 +1,7 @@
+/**
+ * @file order.service.js
+ * @description Authoritative server-side price calculation, tax computation, and cancellation rules.
+ */
 import defaultOrderRepository from './order.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
 import defaultDeliveryRepository from '../delivery/delivery.repository.js';
