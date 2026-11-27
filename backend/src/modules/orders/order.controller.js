@@ -118,3 +118,5 @@ export const createOrder = defaultOrderController.createOrder;
 export const getOrderById = defaultOrderController.getOrderById;
 export const cancelOrder = defaultOrderController.cancelOrder;
 export default defaultOrderController;
+
+// Controller: Extracts authenticated user claims and formats placed order receipts.
