@@ -1,3 +1,4 @@
+<!-- API Contracts Specification v1.0 | Updated for production release -->
 # Zaykaa API Contracts & Design Specifications
 
 All Zaykaa REST API endpoints follow uniform naming conventions, HTTP status standards, and predictable JSON envelope schemas.
