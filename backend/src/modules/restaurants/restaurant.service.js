@@ -1,3 +1,7 @@
+/**
+ * @file restaurant.service.js
+ * @description Business service for restaurant registration, operating hours, and profile updates.
+ */
 import defaultRestaurantRepository from './restaurant.repository.js';
 import defaultAuthRepository, { AuthRepository } from '../auth/auth.repository.js';
 import { generateId } from '../../utils/mongoStore.js';
