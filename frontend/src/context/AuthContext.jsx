@@ -63,3 +63,5 @@ export function useAuth() {
   if (!context) throw new Error('useAuth must be used inside AuthProvider');
   return context;
 }
+
+// Context: Provides global authenticated user identity, role privileges, and logout triggers.
