@@ -58,6 +58,15 @@
   color: var(--brand-primary);
 }
 
+.brand-button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .brand-badge {
   font-size: 0.65rem;
   font-weight: 700;
@@ -81,7 +90,7 @@
   overflow-y: auto;
 }
 
-.nav-item button {
+.nav-item .nav-btn {
   width: 100%;
   display: flex;
   align-items: center;
@@ -100,13 +109,13 @@
   text-align: left;
 }
 
-.nav-item button:hover {
+.nav-item .nav-btn:hover {
   background-color: var(--bg-card-hover);
   color: var(--text-main);
   border-color: var(--border-subtle);
 }
 
-.nav-item button.active {
+.nav-item .nav-btn.active {
   background: var(--brand-light);
   color: var(--brand-primary);
   border-color: var(--border-gold);
@@ -114,7 +123,7 @@
   font-weight: 700;
 }
 
-.nav-item button.active::before {
+.nav-item .nav-btn.active::before {
   content: '';
   position: absolute;
   left: -0.75rem;
