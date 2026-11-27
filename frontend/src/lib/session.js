@@ -1,3 +1,7 @@
+/**
+ * @file session.js
+ * @description Client-side session management utilities for persisting JWT tokens and user profiles.
+ */
 const TOKEN_KEY = 'zaykaa_auth_token';
 const USER_KEY = 'zaykaa_user';
 
