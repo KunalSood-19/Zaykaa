@@ -1,3 +1,7 @@
+/**
+ * @file menu.controller.js
+ * @description Controller handlers for public menu browsing and restaurant dish management.
+ */
 import defaultMenuService from './menu.service.js';
 
 export class MenuController {
