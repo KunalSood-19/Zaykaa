@@ -258,3 +258,5 @@ export class DeliveryController {
 
 const defaultDeliveryController = new DeliveryController();
 export default defaultDeliveryController;
+
+// Controller: Enforces single-assignment concurrency for active order fulfillment.
