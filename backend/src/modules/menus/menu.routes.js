@@ -37,3 +37,5 @@ export function createMenuRouter(
 
 const defaultMenuRouter = createMenuRouter();
 export default defaultMenuRouter;
+
+// Routes: Public catalog retrieval and authenticated restaurant dish management.
