@@ -1,3 +1,7 @@
+/**
+ * @file order.repository.js
+ * @description Repository queries for customer orders, incoming kitchen queue, and transit records.
+ */
 import defaultStore from '../../utils/mongoStore.js';
 
 export class OrderRepository {
