@@ -1,3 +1,7 @@
+/**
+ * @file delivery.routes.js
+ * @description Express routes for delivery partner operations guarded by role authorization.
+ */
 import { Router } from 'express';
 import defaultDeliveryController from './delivery.controller.js';
 import { authenticateToken, authorizeRoles } from '../../middleware/auth.middleware.js';
