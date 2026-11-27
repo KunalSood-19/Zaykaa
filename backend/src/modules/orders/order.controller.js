@@ -1,3 +1,7 @@
+/**
+ * @file order.controller.js
+ * @description Controller handlers for order checkout, cancellation, and status tracking.
+ */
 import defaultOrderService from './order.service.js';
 
 export class OrderController {
