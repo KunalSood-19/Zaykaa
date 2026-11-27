@@ -1,3 +1,7 @@
+/**
+ * @file keepAlive.js
+ * @description Background ping utility to prevent idle sleep on free cloud hosting tiers.
+ */
 const DEFAULT_INTERVAL_MS = 10 * 60 * 1000;
 const HEALTH_PATH = '/api/health';
 
