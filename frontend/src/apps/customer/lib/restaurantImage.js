@@ -1,3 +1,7 @@
+/**
+ * @file restaurantImage.js
+ * @description Fallback image resolution and cuisine-based placeholder matching.
+ */
 export function resolveRestaurantImage(restaurant) {
   if (restaurant?.bannerImage) return restaurant.bannerImage;
   const name = (restaurant?.name || '').toLowerCase();
