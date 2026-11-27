@@ -202,6 +202,17 @@
   min-height: 100vh;
   min-width: 0;
   background-color: var(--bg-primary);
+  transition: margin-left var(--transition-normal);
+}
+
+@media (min-width: 901px) {
+  .delivery-layout.sidebar-collapsed .delivery-sidebar {
+    transform: translateX(-100%);
+  }
+
+  .delivery-layout.sidebar-collapsed .delivery-main {
+    margin-left: 0;
+  }
 }
 
 /* Top App Header */

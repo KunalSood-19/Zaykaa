@@ -212,6 +212,17 @@
   flex-direction: column;
   background-color: var(--bg-primary);
   min-width: 0;
+  transition: margin-left var(--transition-normal);
+}
+
+@media (min-width: 901px) {
+  .app-layout.sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+  }
+
+  .app-layout.sidebar-collapsed .main-content {
+    margin-left: 0;
+  }
 }
 
 /* Top App Header */

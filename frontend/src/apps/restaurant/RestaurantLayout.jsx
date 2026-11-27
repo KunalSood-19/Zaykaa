@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { useRestaurantWorkspace } from './RestaurantWorkspace.jsx';
 import Icon from '../../components/Icon.jsx';
 import { initials } from '../../lib/format.js';
+import useSidebarState from '../../lib/useSidebarState.js';
 
 const navItems = [
   { to: '/', label: 'Overview', icon: '📊', end: true },
@@ -26,18 +27,25 @@ export default function RestaurantLayout({ children }) {
   const { restaurant, orders, refreshAll, refreshing } = useRestaurantWorkspace();
   const location = useLocation();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const {
+    collapsed,
+    mobileOpen,
+    toggle: toggleSidebar,
+    closeMobile,
+    toggleLabel,
+    open: sidebarVisible,
+  } = useSidebarState();
 
   useEffect(() => {
-    setSidebarOpen(false);
-  }, [location.pathname]);
+    closeMobile();
+  }, [location.pathname, closeMobile]);
 
   const newOrderCount = orders.filter((order) => order.status === 'Placed').length;
   const isOpen = restaurant ? restaurant.isOpen !== false : false;
 
   return (
-    <div className="app-layout">
-      <aside className={`sidebar ${sidebarOpen ? 'mobile-open' : ''}`} id="sidebar">
+    <div className={`app-layout ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`} id="sidebar">
         <div className="sidebar-header">
           <button
             type="button"
@@ -84,16 +92,28 @@ export default function RestaurantLayout({ children }) {
         </div>
       </aside>
 
+      {mobileOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation menu"
+          onClick={closeMobile}
+        />
+      )}
+
       <div className="main-content">
         <header className="top-header">
           <div className="header-left">
             <button
               type="button"
-              className="mobile-menu-btn"
-              aria-label="Toggle Navigation Menu"
-              onClick={() => setSidebarOpen((open) => !open)}
+              className="sidebar-toggle-btn"
+              id="sidebar-toggle"
+              aria-label={toggleLabel}
+              aria-controls="sidebar"
+              aria-expanded={sidebarVisible}
+              onClick={toggleSidebar}
             >
-              ☰
+              <Icon name="menu" size={20} />
             </button>
             <div className="header-branding-mobile">
               <span className="brand-text">zaykaa</span>

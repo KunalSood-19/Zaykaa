@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { useDeliveryWorkspace } from './DeliveryWorkspace.jsx';
+import Icon from '../../components/Icon.jsx';
 import { initials } from '../../lib/format.js';
+import useSidebarState from '../../lib/useSidebarState.js';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: '📊', end: true },
@@ -41,18 +43,25 @@ export default function DeliveryLayout({ children }) {
     updateAvailability,
   } = useDeliveryWorkspace();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const {
+    collapsed,
+    mobileOpen,
+    toggle: toggleSidebar,
+    closeMobile,
+    toggleLabel,
+    open: sidebarVisible,
+  } = useSidebarState();
 
   useEffect(() => {
-    setSidebarOpen(false);
-  }, [location.pathname]);
+    closeMobile();
+  }, [location.pathname, closeMobile]);
 
   const isOnline = partner?.isAvailable === true;
   const availableCount = availableOrders.length;
 
   return (
-    <div className="delivery-layout">
-      <aside className={`delivery-sidebar ${sidebarOpen ? 'mobile-open' : ''}`}>
+    <div className={`delivery-layout ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      <aside className={`delivery-sidebar ${mobileOpen ? 'mobile-open' : ''}`} id="delivery-sidebar">
         <div className="delivery-sidebar-header">
           <div className="delivery-brand-logo">
             <span className="brand-leaf-icon">🌿</span>
@@ -108,16 +117,28 @@ export default function DeliveryLayout({ children }) {
         </div>
       </aside>
 
+      {mobileOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation menu"
+          onClick={closeMobile}
+        />
+      )}
+
       <div className="delivery-main">
         <header className="delivery-header">
           <div className="delivery-header-left">
             <button
               type="button"
-              className="mobile-menu-btn"
-              aria-label="Toggle Navigation"
-              onClick={() => setSidebarOpen((open) => !open)}
+              className="sidebar-toggle-btn"
+              id="sidebar-toggle"
+              aria-label={toggleLabel}
+              aria-controls="delivery-sidebar"
+              aria-expanded={sidebarVisible}
+              onClick={toggleSidebar}
             >
-              ☰
+              <Icon name="menu" size={20} />
             </button>
             <div className="header-branding-mobile">
               <span className="brand-text">zaykaa</span>

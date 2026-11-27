@@ -6,6 +6,7 @@ import { useTheme } from '../../context/ThemeContext.jsx';
 import { useCustomerUI } from './CustomerUI.jsx';
 import Icon from '../../components/Icon.jsx';
 import { initials } from '../../lib/format.js';
+import useSidebarState from '../../lib/useSidebarState.js';
 
 function Brand({ onNavigate }) {
   return (
@@ -50,16 +51,23 @@ export default function CustomerLayout({ children }) {
   const { openCart, openAuth } = useCustomerUI();
   const navigate = useNavigate();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const {
+    collapsed,
+    mobileOpen,
+    toggle: toggleSidebar,
+    closeMobile,
+    toggleLabel,
+    open: sidebarVisible,
+  } = useSidebarState();
   const [menuOpen, setMenuOpen] = useState(false);
   const [locationName, setLocationName] = useState('91, Model Town, Ludhiana');
   const [query, setQuery] = useState('');
   const menuRef = useRef(null);
 
   useEffect(() => {
-    setSidebarOpen(false);
+    closeMobile();
     setMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, closeMobile]);
 
   useEffect(() => {
     const close = (event) => {
@@ -76,8 +84,8 @@ export default function CustomerLayout({ children }) {
   };
 
   return (
-    <div className="app-layout">
-      <aside className={`app-sidebar ${sidebarOpen ? 'sidebar-open' : ''}`} aria-label="Customer Navigation">
+    <div className={`app-layout ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      <aside className={`app-sidebar ${mobileOpen ? 'sidebar-open' : ''}`} id="customer-sidebar" aria-label="Customer Navigation">
         <Brand onNavigate={() => navigate('/')} />
         <nav className="sidebar-nav" aria-label="Primary Portal Navigation">
           {navItems.map((item) => (
@@ -113,18 +121,30 @@ export default function CustomerLayout({ children }) {
         </div>
       </aside>
 
+      {mobileOpen && (
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label="Close navigation menu"
+          onClick={closeMobile}
+        />
+      )}
+
       <div className="app-main-area">
         <header className="app-header" role="banner">
           <div className="header-inner">
+            <button
+              type="button"
+              className="sidebar-toggle-btn"
+              id="sidebar-toggle"
+              aria-label={toggleLabel}
+              aria-controls="customer-sidebar"
+              aria-expanded={sidebarVisible}
+              onClick={toggleSidebar}
+            >
+              <Icon name="menu" size={20} />
+            </button>
             <div className="mobile-header-brand">
-              <button
-                type="button"
-                className="mobile-menu-btn"
-                aria-label="Open navigation menu"
-                onClick={() => setSidebarOpen((open) => !open)}
-              >
-                <Icon name="home" size={22} />
-              </button>
               <span className="mobile-brand-title">Zaykaa</span>
             </div>
 
