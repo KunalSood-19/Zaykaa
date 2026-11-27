@@ -8,6 +8,7 @@ import {
 import { showToast } from '../../../lib/toast.js';
 import { api } from '../../../lib/api.js';
 import { useDeliveryWorkspace } from '../DeliveryWorkspace.jsx';
+import { resolveDeliveryAction } from '../../../lib/deliveryWorkflow.js';
 
 function Stepper({ status }) {
   const step1 = ['Placed', 'Accepted', 'Preparing'].includes(status);
@@ -118,8 +119,36 @@ export default function DeliveryActivePage() {
     }
   };
 
+  const action = resolveDeliveryAction(status);
+  const busyLabels = {
+    pickup: 'Confirming Pickup...',
+    'out-for-delivery': 'Starting Delivery Route...',
+    deliver: 'Completing Delivery...',
+  };
+  const variants = {
+    pickup: 'btn-primary',
+    'out-for-delivery': 'btn-primary',
+    deliver: 'btn-success',
+  };
+  const handlers = {
+    pickup: confirmPickup,
+    'out-for-delivery': startDelivery,
+    deliver: completeDelivery,
+  };
+
   let actionNode = null;
-  if (['Placed', 'Accepted', 'Preparing'].includes(status)) {
+  if (action.allowed) {
+    actionNode = (
+      <button
+        type="button"
+        className={`btn btn-action-large ${variants[action.action]}`}
+        disabled={busy}
+        onClick={handlers[action.action]}
+      >
+        <span>{busy ? busyLabels[action.action] : action.label}</span>
+      </button>
+    );
+  } else if (action.hint) {
     actionNode = (
       <>
         <button
@@ -128,7 +157,7 @@ export default function DeliveryActivePage() {
           disabled
           style={{ opacity: 0.7, cursor: 'not-allowed' }}
         >
-          <span>⏳ Kitchen is Preparing Food...</span>
+          <span>{action.label}</span>
         </button>
         <p
           style={{
@@ -138,27 +167,9 @@ export default function DeliveryActivePage() {
             marginTop: '0.5rem',
           }}
         >
-          The restaurant will mark the order &quot;Ready for Pickup&quot; when packaged.
+          {action.hint}
         </p>
       </>
-    );
-  } else if (status === 'Ready for Pickup') {
-    actionNode = (
-      <button type="button" className="btn btn-action-large btn-primary" disabled={busy} onClick={confirmPickup}>
-        <span>{busy ? 'Confirming Pickup...' : '🛍️ Confirm Package Pickup'}</span>
-      </button>
-    );
-  } else if (status === 'Picked Up') {
-    actionNode = (
-      <button type="button" className="btn btn-action-large btn-primary" disabled={busy} onClick={startDelivery}>
-        <span>{busy ? 'Starting Delivery Route...' : '🛵 Depart Restaurant & Start Delivery'}</span>
-      </button>
-    );
-  } else if (status === 'Out for Delivery') {
-    actionNode = (
-      <button type="button" className="btn btn-action-large btn-success" disabled={busy} onClick={completeDelivery}>
-        <span>{busy ? 'Completing Delivery...' : '✅ Confirm Delivery Handover to Customer'}</span>
-      </button>
     );
   }
 

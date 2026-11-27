@@ -1,9 +1,10 @@
 import { useDeliveryWorkspace } from '../DeliveryWorkspace.jsx';
 import { formatDateTime, formatPaise, timeAgo } from '../../../lib/format.js';
+import { totalDeliveryFees } from '../../../lib/deliveryWorkflow.js';
 
 export default function DeliveryHistoryPage() {
   const { history, loading, refreshAll } = useDeliveryWorkspace();
-  const totalFees = history.reduce((sum, order) => sum + (order.pricing?.deliveryFee || 0), 0);
+  const totalFees = totalDeliveryFees(history);
 
   return (
     <section className="delivery-page-view active">

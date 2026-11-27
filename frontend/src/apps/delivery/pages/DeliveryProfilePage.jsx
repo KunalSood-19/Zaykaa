@@ -4,8 +4,7 @@ import { useDeliveryWorkspace } from '../DeliveryWorkspace.jsx';
 import { useTheme } from '../../../context/ThemeContext.jsx';
 import { formatDateTime } from '../../../lib/format.js';
 import { showToast } from '../../../lib/toast.js';
-
-const vehicleTypes = ['Motorcycle', 'Scooter', 'Bicycle', 'Electric Vehicle'];
+import { VEHICLE_TYPES } from '../../../lib/deliveryWorkflow.js';
 
 const themeOptions = [
   ['light', '☀️', 'Light Mode', 'Warm Ivory'],
@@ -82,7 +81,7 @@ export default function DeliveryProfilePage() {
                 value={onboardVehicle}
                 onChange={(event) => setOnboardVehicle(event.target.value)}
               >
-                {vehicleTypes.map((type) => (
+                {VEHICLE_TYPES.map((type) => (
                   <option value={type} key={type}>
                     {type}
                   </option>
@@ -244,7 +243,7 @@ export default function DeliveryProfilePage() {
                 value={vehicle}
                 onChange={(event) => setVehicle(event.target.value)}
               >
-                {vehicleTypes.map((type) => (
+                {VEHICLE_TYPES.map((type) => (
                   <option value={type} key={type}>
                     {type}
                   </option>
