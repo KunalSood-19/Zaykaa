@@ -9,104 +9,43 @@ import {
 } from '../../../lib/format.js';
 import { showToast } from '../../../lib/toast.js';
 import RestaurantOrderDetailsModal from '../components/RestaurantOrderDetailsModal.jsx';
-
-const filters = [
-  ['All', 'All Orders'],
-  ['New', 'New (Placed)'],
-  ['Accepted', 'Accepted'],
-  ['Kitchen', 'In Kitchen'],
-  ['Ready', 'Ready for Pickup'],
-  ['InTransit', 'In Delivery'],
-  ['Delivered', 'Completed'],
-  ['Cancelled', 'Cancelled/Rejected'],
-];
-
-function matchesFilter(order, filter) {
-  const status = order.status;
-  if (filter === 'New') return status === 'Placed';
-  if (filter === 'Accepted') return status === 'Accepted';
-  if (filter === 'Kitchen') return status === 'Preparing';
-  if (filter === 'Ready') return status === 'Ready for Pickup';
-  if (filter === 'InTransit') return status === 'Picked Up' || status === 'Out for Delivery';
-  if (filter === 'Delivered') return status === 'Delivered';
-  if (filter === 'Cancelled') return status === 'Cancelled' || status === 'Rejected';
-  return true;
-}
+import {
+  ORDER_FILTERS,
+  matchesOrderFilter,
+  restaurantOrderState,
+} from '../../../lib/restaurantWorkflow.js';
 
 function OrderActions({ order, busy, onAction }) {
-  switch (order.status) {
-    case 'Placed':
-      return (
-        <>
-          <button
-            type="button"
-            className="btn btn-success btn-sm"
-            disabled={busy}
-            onClick={() => onAction(order, 'Accepted')}
-          >
-            Accept
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            disabled={busy}
-            onClick={() => onAction(order, 'Rejected')}
-          >
-            Reject
-          </button>
-        </>
-      );
-    case 'Accepted':
-      return (
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={busy}
-          onClick={() => onAction(order, 'Preparing')}
-        >
-          Start Cooking
-        </button>
-      );
-    case 'Preparing':
-      return (
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={busy}
-          onClick={() => onAction(order, 'Ready for Pickup')}
-        >
-          Mark Ready
-        </button>
-      );
-    case 'Ready for Pickup':
-      return (
-        <span style={{ fontSize: '0.8rem', color: 'var(--status-ready-text)', alignSelf: 'center', fontWeight: 600 }}>
-          Awaiting Courier
-        </span>
-      );
-    case 'Picked Up':
-    case 'Out for Delivery':
-      return (
-        <span style={{ fontSize: '0.8rem', color: 'var(--status-transit-text)', alignSelf: 'center', fontWeight: 600 }}>
-          In Transit
-        </span>
-      );
-    case 'Delivered':
-      return (
-        <span style={{ fontSize: '0.8rem', color: 'var(--status-delivered-text)', alignSelf: 'center', fontWeight: 600 }}>
-          Completed
-        </span>
-      );
-    case 'Rejected':
-    case 'Cancelled':
-      return (
-        <span style={{ fontSize: '0.8rem', color: 'var(--status-cancelled-text)', alignSelf: 'center', fontWeight: 600 }}>
-          {order.status}
-        </span>
-      );
-    default:
-      return null;
+  const { actions, label, tone } = restaurantOrderState(order.status);
+
+  if (actions.length > 0) {
+    return actions.map((action) => (
+      <button
+        key={action.nextStatus}
+        type="button"
+        className={`btn btn-${action.variant} btn-sm`}
+        disabled={busy}
+        onClick={() => onAction(order, action.nextStatus)}
+      >
+        {action.label}
+      </button>
+    ));
   }
+
+  if (!label) return null;
+
+  return (
+    <span
+      style={{
+        fontSize: '0.8rem',
+        color: `var(--status-${tone}-text)`,
+        alignSelf: 'center',
+        fontWeight: 600,
+      }}
+    >
+      {label}
+    </span>
+  );
 }
 
 export default function RestaurantOrdersPage() {
@@ -116,7 +55,7 @@ export default function RestaurantOrdersPage() {
   const [busyId, setBusyId] = useState(null);
 
   const visible = useMemo(
-    () => orders.filter((order) => matchesFilter(order, filter)),
+    () => orders.filter((order) => matchesOrderFilter(order, filter)),
     [orders, filter]
   );
 
@@ -152,7 +91,7 @@ export default function RestaurantOrdersPage() {
     <section className="page-view active">
       <div className="orders-toolbar">
         <div className="status-tabs" role="tablist">
-          {filters.map(([key, label]) => (
+          {ORDER_FILTERS.map(([key, label]) => (
             <button
               key={key}
               type="button"
