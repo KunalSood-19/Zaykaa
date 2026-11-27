@@ -39,3 +39,5 @@ export function useFavourites() {
     },
   };
 }
+
+// Hook: Manages customer favorite restaurants with synchronous local persistence.
