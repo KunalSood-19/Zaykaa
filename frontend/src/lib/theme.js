@@ -39,3 +39,5 @@ export function persistTheme(theme) {
 }
 
 export { THEME_KEY };
+
+// Theme: Manages light/dark color scheme state and synchronizes with document root classes.
