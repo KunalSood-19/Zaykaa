@@ -315,6 +315,110 @@ class ApiClient {
     return this.request('/api/auth/me', { rawEnvelope: true });
   }
 
+  // ---------------------------------------------------------------------------
+  // Restaurant owner portal
+  // ---------------------------------------------------------------------------
+
+  getMyRestaurant() {
+    return this.get('/api/restaurants/mine');
+  }
+
+  createRestaurant(payload) {
+    return this.post('/api/restaurants', payload);
+  }
+
+  updateMyRestaurant(payload) {
+    return this.put('/api/restaurants/mine', payload);
+  }
+
+  getOwnerMenu(restaurantId) {
+    return this.get(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu`);
+  }
+
+  createMenuItem(restaurantId, payload) {
+    return this.post(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu`, payload);
+  }
+
+  updateMenuItem(restaurantId, itemId, payload) {
+    return this.put(
+      `/api/restaurants/${encodeURIComponent(restaurantId)}/menu/${encodeURIComponent(itemId)}`,
+      payload
+    );
+  }
+
+  setMenuItemAvailability(restaurantId, itemId, isAvailable) {
+    return this.patch(
+      `/api/restaurants/${encodeURIComponent(restaurantId)}/menu/${encodeURIComponent(itemId)}/availability`,
+      { isAvailable }
+    );
+  }
+
+  deleteMenuItem(restaurantId, itemId) {
+    return this.delete(
+      `/api/restaurants/${encodeURIComponent(restaurantId)}/menu/${encodeURIComponent(itemId)}`
+    );
+  }
+
+  getRestaurantOrders(restaurantId) {
+    return this.get(`/api/orders/restaurant/${encodeURIComponent(restaurantId)}`);
+  }
+
+  updateOrderStatus(orderId, status) {
+    return this.patch(`/api/orders/${encodeURIComponent(orderId)}/status`, { status });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Delivery partner portal
+  // ---------------------------------------------------------------------------
+
+  getPartnerProfile() {
+    return this.get('/api/partners/me');
+  }
+
+  createPartnerProfile(payload) {
+    return this.post('/api/partners', payload);
+  }
+
+  updatePartnerProfile(payload) {
+    return this.put('/api/partners/profile', payload);
+  }
+
+  setPartnerAvailability(isAvailable) {
+    return this.patch('/api/partners/availability', { isAvailable });
+  }
+
+  getPartnerDashboard() {
+    return this.get('/api/partners/dashboard');
+  }
+
+  getPartnerAvailableOrders() {
+    return this.get('/api/partners/orders/available');
+  }
+
+  getPartnerActiveOrder() {
+    return this.get('/api/partners/orders/active');
+  }
+
+  getPartnerHistory() {
+    return this.get('/api/partners/orders/history');
+  }
+
+  acceptPartnerOrder(orderId) {
+    return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/accept`);
+  }
+
+  confirmPartnerPickup(orderId) {
+    return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/pickup`);
+  }
+
+  markPartnerOutForDelivery(orderId) {
+    return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/out-for-delivery`);
+  }
+
+  completePartnerDelivery(orderId) {
+    return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/deliver`);
+  }
+
   logout() {
     clearSession();
     try {
