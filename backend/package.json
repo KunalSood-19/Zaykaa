@@ -9,6 +9,8 @@
     "dev": "nodemon src/server.js",
     "test": "node --test tests/*.test.js",
     "test:journey": "node scripts/browser-journey.js",
+    "test:journey:memory": "ZAYKAA_MEMORY_DB=1 node scripts/browser-journey.js",
+    "dev:memory": "node scripts/dev-memory.js",
     "test:claims": "node scripts/verify-claim-concurrency.js",
     "test:customer": "node --test tests/account.profile.linkage.test.js",
     "migrate:json": "node scripts/import-json.js",
@@ -30,6 +32,7 @@
     "mongodb": "^6.22.0"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^11.4.0",
     "nodemon": "^3.1.14",
     "playwright-core": "^1.65.1"
   }
