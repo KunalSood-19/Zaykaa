@@ -154,3 +154,5 @@ export function useCart() {
   if (!context) throw new Error('useCart must be used inside CartProvider');
   return context;
 }
+
+// Cart: Manages item quantities, single-restaurant cart constraints, and price aggregation.
