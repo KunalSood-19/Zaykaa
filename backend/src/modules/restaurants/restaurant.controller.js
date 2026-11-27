@@ -152,3 +152,5 @@ const defaultRestaurantController = new RestaurantController();
 export const listRestaurants = defaultRestaurantController.list;
 export const getRestaurantById = defaultRestaurantController.getById;
 export default defaultRestaurantController;
+
+// Controller: Handles incoming HTTP requests for restaurant discovery and operational state.
