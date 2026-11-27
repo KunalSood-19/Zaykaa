@@ -1,0 +1,330 @@
+import { getToken, getUser, setSession, clearSession } from './session.js';
+import { showToast } from './toast.js';
+
+function paiseToRupees(paise) {
+  const num = Number(paise);
+  if (!Number.isFinite(num)) return 0;
+  return Number((num / 100).toFixed(2));
+}
+
+function adaptRestaurantForCustomer(restaurant) {
+  if (!restaurant || typeof restaurant !== 'object') return restaurant;
+  return {
+    ...restaurant,
+    isOpen: restaurant.unmanaged ? false : restaurant.isOpen,
+    cuisines: Array.isArray(restaurant.cuisines)
+      ? restaurant.cuisines
+      : Array.isArray(restaurant.cuisineTypes)
+        ? restaurant.cuisineTypes
+        : [],
+    bannerImage: restaurant.bannerImage || restaurant.imageUrl || '',
+    contact: restaurant.contact || (restaurant.phone ? { phone: restaurant.phone } : undefined),
+    ...(typeof restaurant.costForTwo === 'number'
+      ? { costForTwo: paiseToRupees(restaurant.costForTwo) }
+      : {}),
+    ...(typeof restaurant.deliveryFee === 'number'
+      ? { deliveryFee: paiseToRupees(restaurant.deliveryFee) }
+      : {}),
+  };
+}
+
+function adaptMenuItemForCustomer(item) {
+  if (!item || typeof item !== 'object') return item;
+  const canonicalId = item.itemId || item.id;
+  return {
+    ...item,
+    id: item.id || canonicalId,
+    itemId: canonicalId,
+    price: paiseToRupees(item.price),
+  };
+}
+
+function adaptOrderForCustomer(order) {
+  if (!order || typeof order !== 'object') return order;
+  const pricing = order.pricing || {};
+  return {
+    ...order,
+    items: Array.isArray(order.items)
+      ? order.items.map((item) => ({ ...item, price: paiseToRupees(item.price) }))
+      : [],
+    pricing: {
+      ...pricing,
+      subtotal: paiseToRupees(pricing.subtotal),
+      deliveryFee: paiseToRupees(pricing.deliveryFee),
+      tax: paiseToRupees(pricing.tax),
+      total: paiseToRupees(pricing.total),
+    },
+  };
+}
+
+class ApiClient {
+  constructor(baseUrl = '') {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  getToken() {
+    const token = getToken();
+    if (token) return token;
+    try {
+      return localStorage.getItem('zaykaa_token') || null;
+    } catch {
+      return null;
+    }
+  }
+
+  getCurrentUser() {
+    return getUser();
+  }
+
+  negotiateUrl(endpoint) {
+    if (endpoint.startsWith('http')) return endpoint;
+    const normalized = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    if (!this.baseUrl) return normalized;
+    if (normalized.startsWith(`${this.baseUrl}/`) || normalized === this.baseUrl) {
+      return normalized;
+    }
+    return `${this.baseUrl}${normalized}`;
+  }
+
+  async request(endpoint, options = {}) {
+    const { rawEnvelope = false, ...fetchOptions } = options;
+    const url = this.negotiateUrl(endpoint);
+    const headers = { Accept: 'application/json', ...(fetchOptions.headers || {}) };
+    const token = this.getToken();
+    if (token && !headers.Authorization) headers.Authorization = `Bearer ${token}`;
+    if (fetchOptions.body && typeof fetchOptions.body === 'object' && !(fetchOptions.body instanceof FormData)) {
+      headers['Content-Type'] = 'application/json';
+      fetchOptions.body = JSON.stringify(fetchOptions.body);
+    }
+
+    try {
+      const response = await fetch(url, { ...fetchOptions, headers });
+      let json = null;
+      const text = await response.text();
+      if (text) {
+        try {
+          json = JSON.parse(text);
+        } catch {
+          json = { success: response.ok, message: text };
+        }
+      }
+
+      if (!response.ok) {
+        const isAuthCredentialAttempt =
+          url.includes('/auth/login') || url.includes('/auth/register');
+        if (response.status === 401 && token && !isAuthCredentialAttempt) {
+          clearSession();
+          try {
+            localStorage.removeItem('zaykaa_token');
+          } catch {
+            // storage can be unavailable
+          }
+          showToast('Session expired. Please sign in again.', 'error');
+          window.dispatchEvent(new CustomEvent('zaykaa:session-expired'));
+        }
+        const error = new Error(
+          json?.error?.message || json?.message || `HTTP error ${response.status}`
+        );
+        error.status = response.status;
+        error.code = json?.error?.code || 'API_ERROR';
+        error.details = json?.error?.details || null;
+        error.response = json;
+        throw error;
+      }
+
+      if (rawEnvelope) return json;
+      return json?.data !== undefined ? json.data : json;
+    } catch (err) {
+      if (!err.status && err.name === 'TypeError') {
+        err.message = 'Unable to connect to server. Please check your network connection.';
+        err.code = 'NETWORK_ERROR';
+      }
+      throw err;
+    }
+  }
+
+  get(endpoint, options = {}) {
+    return this.request(endpoint, { ...options, method: 'GET' });
+  }
+
+  post(endpoint, body, options = {}) {
+    return this.request(endpoint, { ...options, method: 'POST', body });
+  }
+
+  put(endpoint, body, options = {}) {
+    return this.request(endpoint, { ...options, method: 'PUT', body });
+  }
+
+  patch(endpoint, body, options = {}) {
+    return this.request(endpoint, { ...options, method: 'PATCH', body });
+  }
+
+  delete(endpoint, options = {}) {
+    return this.request(endpoint, { ...options, method: 'DELETE' });
+  }
+
+  async getRestaurants({ search, cuisine, isVeg, sortBy, page = 1, limit = 10 } = {}) {
+    const query = new URLSearchParams();
+    if (search) query.append('search', search.trim());
+    if (cuisine && cuisine !== 'All') query.append('cuisine', cuisine.trim());
+    if (isVeg) query.append('isVeg', 'true');
+    if (sortBy) query.append('sortBy', sortBy);
+    if (page) query.append('page', page);
+    if (limit) query.append('limit', limit);
+    const queryString = query.toString();
+    const res = await this.request(`/api/restaurants${queryString ? `?${queryString}` : ''}`, {
+      rawEnvelope: true,
+    });
+    if (res && Array.isArray(res.data)) res.data = res.data.map(adaptRestaurantForCustomer);
+    return res;
+  }
+
+  async getRestaurantById(id) {
+    if (!id) throw new Error('Restaurant ID is required');
+    const res = await this.request(`/api/restaurants/${encodeURIComponent(id)}`, {
+      rawEnvelope: true,
+    });
+    if (res?.data) res.data = adaptRestaurantForCustomer(res.data);
+    return res;
+  }
+
+  async getRestaurantMenu(id, { category, isVeg, availableOnly = true } = {}) {
+    if (!id) throw new Error('Restaurant ID is required');
+    const query = new URLSearchParams();
+    query.append('grouped', 'true');
+    if (category && category !== 'All') query.append('category', category.trim());
+    if (isVeg) query.append('isVeg', 'true');
+    if (availableOnly !== undefined) query.append('availableOnly', String(availableOnly));
+    const res = await this.request(
+      `/api/restaurants/${encodeURIComponent(id)}/menu?${query.toString()}`,
+      { rawEnvelope: true }
+    );
+    if (res?.data) {
+      if (Array.isArray(res.data)) {
+        const categories = new Map();
+        for (const item of res.data) {
+          const name = item.category || 'Specialties';
+          if (!categories.has(name)) categories.set(name, []);
+          categories.get(name).push(adaptMenuItemForCustomer(item));
+        }
+        res.data = {
+          restaurantId: id,
+          categories: Array.from(categories, ([name, items]) => ({ name, items })),
+        };
+      } else if (Array.isArray(res.data.categories)) {
+        res.data.categories = res.data.categories.map((category) => ({
+          ...category,
+          items: Array.isArray(category.items)
+            ? category.items.map(adaptMenuItemForCustomer)
+            : [],
+        }));
+      }
+    }
+    return res;
+  }
+
+  getCustomerProfile() {
+    return this.request('/api/customers/profile', { rawEnvelope: true });
+  }
+
+  updateCustomerProfile(profileData) {
+    return this.request('/api/customers/profile', {
+      method: 'PUT',
+      body: profileData,
+      rawEnvelope: true,
+    });
+  }
+
+  async getCustomerOrders({ status, page = 1, limit = 10 } = {}) {
+    const query = new URLSearchParams();
+    if (status) query.append('status', status);
+    if (page) query.append('page', page);
+    if (limit) query.append('limit', limit);
+    const queryString = query.toString();
+    const res = await this.request(
+      `/api/customers/orders${queryString ? `?${queryString}` : ''}`,
+      { rawEnvelope: true }
+    );
+    if (res && Array.isArray(res.data)) res.data = res.data.map(adaptOrderForCustomer);
+    return res;
+  }
+
+  async createOrder(orderPayload) {
+    const res = await this.request('/api/orders', {
+      method: 'POST',
+      body: orderPayload,
+      rawEnvelope: true,
+    });
+    if (res?.data) res.data = adaptOrderForCustomer(res.data);
+    return res;
+  }
+
+  async getOrderById(id) {
+    const res = await this.request(`/api/orders/${encodeURIComponent(id)}`, {
+      rawEnvelope: true,
+    });
+    if (res?.data) res.data = adaptOrderForCustomer(res.data);
+    return res;
+  }
+
+  async cancelOrder(id, reason = '') {
+    const res = await this.request(`/api/orders/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      body: { reason },
+      rawEnvelope: true,
+    });
+    if (res?.data) res.data = adaptOrderForCustomer(res.data);
+    return res;
+  }
+
+  async register({ name, email, password, phone, role = 'customer' }) {
+    const res = await this.request('/api/auth/register', {
+      method: 'POST',
+      body: { name, email, password, phone, role },
+      rawEnvelope: true,
+    });
+    if (res?.data?.token) {
+      setSession(res.data.token, res.data.user);
+      try {
+        localStorage.setItem('zaykaa_token', res.data.token);
+      } catch {
+        // storage can be unavailable
+      }
+    }
+    return res;
+  }
+
+  async login({ email, password }) {
+    const res = await this.request('/api/auth/login', {
+      method: 'POST',
+      body: { email, password },
+      rawEnvelope: true,
+    });
+    if (res?.data?.token) {
+      setSession(res.data.token, res.data.user);
+      try {
+        localStorage.setItem('zaykaa_token', res.data.token);
+      } catch {
+        // storage can be unavailable
+      }
+    }
+    return res;
+  }
+
+  getMe() {
+    return this.request('/api/auth/me', { rawEnvelope: true });
+  }
+
+  logout() {
+    clearSession();
+    try {
+      localStorage.removeItem('zaykaa_token');
+    } catch {
+      // storage can be unavailable
+    }
+  }
+}
+
+export const api = new ApiClient();
+export { ApiClient };
+export default api;
