@@ -1,3 +1,7 @@
+/**
+ * @file toast.js
+ * @description User feedback notification system with support for success, error, and info toasts.
+ */
 let nextId = 1;
 const listeners = new Set();
 
