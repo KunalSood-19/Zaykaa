@@ -1,3 +1,7 @@
+/**
+ * @file auth.service.js
+ * @description Core business logic for credential validation, password hashing, and token issuance.
+ */
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import defaultAuthRepository from './auth.repository.js';
