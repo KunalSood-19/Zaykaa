@@ -115,3 +115,5 @@ app.use((err, req, res, next) => {
 });
 
 export default app;
+
+// Note: portalEntryPoints defines static HTML fallbacks for multi-tenant portal views.
