@@ -7,6 +7,8 @@ import { getJwtSecret, JWT_EXPIRES_IN } from '../../config/jwt.config.js';
 
 const ALLOWED_ROLES = ['customer', 'restaurant', 'delivery'];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESET_CODE_TTL_MS = 15 * 60 * 1000;
+const MAX_RESET_ATTEMPTS = 5;
 
 export class AuthService {
   /**
@@ -297,6 +299,144 @@ export class AuthService {
   }
 
   /**
+   * Issues a short-lived password reset code for a registered email.
+   *
+   * The response is intentionally generic so callers cannot probe which
+   * addresses have accounts. In non-production environments the generated
+   * code is returned so the flow can be exercised without an email provider.
+   *
+   * @param {{ email: string }} input
+   * @returns {Promise<{ message: string, resetCode?: string }>}
+   */
+  async requestPasswordReset({ email } = {}) {
+    if (!email || typeof email !== 'string' || !email.trim()) {
+      const err = new Error("Field 'email' is required");
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      const err = new Error('Invalid email format');
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+
+    const genericMessage =
+      'If an account exists for that email, a reset code has been generated.';
+    const user = await this.repository.findByEmail(normalizedEmail);
+    if (!user) return { message: genericMessage };
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const codeHash = await bcrypt.hash(code, 10);
+    const now = new Date();
+    await this.repository.update(user.id, {
+      passwordResetCodeHash: codeHash,
+      passwordResetExpiresAt: new Date(now.getTime() + RESET_CODE_TTL_MS).toISOString(),
+      passwordResetAttempts: 0,
+      passwordResetRequestedAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    });
+
+    return {
+      message: genericMessage,
+      ...(process.env.NODE_ENV === 'production' ? {} : { resetCode: code }),
+    };
+  }
+
+  /**
+   * Completes a password reset with the emailed code.
+   *
+   * @param {{ email: string, code: string, password: string }} input
+   * @returns {Promise<{ message: string }>}
+   */
+  async resetPassword({ email, code, password } = {}) {
+    if (!email || typeof email !== 'string' || !email.trim()) {
+      const err = new Error("Field 'email' is required");
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+    if (!code || !/^\d{6}$/.test(String(code).trim())) {
+      const err = new Error('A valid 6-digit reset code is required');
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+    if (!password || typeof password !== 'string') {
+      const err = new Error("Field 'password' is required");
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+    if (password.length < 8) {
+      const err = new Error('Password must be at least 8 characters long');
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+
+    const invalidCodeError = () => {
+      const err = new Error('Reset code is invalid or has expired');
+      err.statusCode = 400;
+      err.code = 'INVALID_RESET_CODE';
+      return err;
+    };
+
+    const user = await this.repository.findByEmail(email.trim().toLowerCase());
+    if (!user?.passwordResetCodeHash || !user?.passwordResetExpiresAt) {
+      throw invalidCodeError();
+    }
+
+    if (Date.parse(user.passwordResetExpiresAt) <= Date.now()) {
+      await this.repository.update(user.id, {
+        passwordResetCodeHash: null,
+        passwordResetExpiresAt: null,
+        passwordResetAttempts: 0,
+        updatedAt: new Date().toISOString(),
+      });
+      throw invalidCodeError();
+    }
+
+    const attempts = Number(user.passwordResetAttempts) || 0;
+    if (attempts >= MAX_RESET_ATTEMPTS) {
+      await this.repository.update(user.id, {
+        passwordResetCodeHash: null,
+        passwordResetExpiresAt: null,
+        passwordResetAttempts: 0,
+        updatedAt: new Date().toISOString(),
+      });
+      throw invalidCodeError();
+    }
+
+    const matches = await bcrypt.compare(String(code).trim(), user.passwordResetCodeHash);
+    if (!matches) {
+      const nextAttempts = attempts + 1;
+      await this.repository.update(user.id, {
+        ...(nextAttempts >= MAX_RESET_ATTEMPTS
+          ? { passwordResetCodeHash: null, passwordResetExpiresAt: null }
+          : {}),
+        passwordResetAttempts: nextAttempts,
+        updatedAt: new Date().toISOString(),
+      });
+      throw invalidCodeError();
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    await this.repository.update(user.id, {
+      passwordHash,
+      passwordResetCodeHash: null,
+      passwordResetExpiresAt: null,
+      passwordResetAttempts: 0,
+      updatedAt: new Date().toISOString(),
+    });
+
+    return { message: 'Password reset successfully. You can now sign in.' };
+  }
+
+  /**
    * Signs a JWT with safe identity claims.
    * @private
    */
@@ -320,7 +460,14 @@ export class AuthService {
    */
   _sanitizeUser(user) {
     // eslint-disable-next-line no-unused-vars
-    const { passwordHash, ...safe } = user;
+    const {
+      passwordHash,
+      passwordResetCodeHash,
+      passwordResetExpiresAt,
+      passwordResetAttempts,
+      passwordResetRequestedAt,
+      ...safe
+    } = user;
     return safe;
   }
 }

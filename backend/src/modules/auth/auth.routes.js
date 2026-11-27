@@ -25,6 +25,8 @@ function limitAttempts(req, res, next) {
 }
 router.post('/register', limitAttempts, defaultAuthController.register);
 router.post('/login', limitAttempts, defaultAuthController.login);
+router.post('/forgot-password', limitAttempts, defaultAuthController.requestPasswordReset);
+router.post('/reset-password', limitAttempts, defaultAuthController.resetPassword);
 router.get('/me', authenticateToken, defaultAuthController.getMe);
 
 export default router;
