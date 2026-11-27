@@ -17,3 +17,5 @@ router.put('/profile', updateProfile);
 router.get('/orders', getCustomerOrders);
 
 export default router;
+
+// Routes: Customer portal endpoints requiring authenticated customer session tokens.
