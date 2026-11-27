@@ -25,7 +25,7 @@ together. MongoDB lives in a free Atlas M0 cluster.
 4. Apply. The build runs:
 
    ```
-   npm --prefix frontend ci
+   npm --prefix frontend ci --include=dev
    npm --prefix frontend run build
    npm --prefix backend ci --omit=dev
    ```
@@ -46,7 +46,7 @@ Create a **Web Service** with:
 | Setting | Value |
 | --- | --- |
 | Runtime | Node |
-| Build command | `npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci --omit=dev` |
+| Build command | `npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --omit=dev` |
 | Start command | `npm --prefix backend start` |
 | Health check | `/api/health` |
 | Plan | Free |

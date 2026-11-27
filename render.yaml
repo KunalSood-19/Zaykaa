@@ -14,7 +14,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci --omit=dev
+    buildCommand: npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --omit=dev
     startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     autoDeploy: true
