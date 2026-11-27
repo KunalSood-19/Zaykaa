@@ -1,4 +1,8 @@
 /**
+ * @file orderStatus.js
+ * @description Canonical order status state machine definitions and terminal state sets.
+ */
+/**
  * Canonical Order Status Lifecycle Constants for Zaykaa Platform
  * Adheres strictly to docs/api-contracts.md Section 6 and docs/architecture.md Section 5
  */
