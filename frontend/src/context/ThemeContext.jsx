@@ -52,3 +52,5 @@ export function useTheme() {
   if (!context) throw new Error('useTheme must be used inside ThemeProvider');
   return context;
 }
+
+// Theme Context: Exposes current active theme and toggle action across portal views.
