@@ -1,4 +1,8 @@
 /**
+ * @file apiResponse.js
+ * @description Standardized API response envelope formatters for success and error scenarios.
+ */
+/**
  * Standardized API Response Utilities for Zaykaa Platform
  * Adheres strictly to docs/api-contracts.md Section 1
  */
