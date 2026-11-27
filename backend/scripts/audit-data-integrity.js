@@ -214,3 +214,5 @@ if (errors.length > 0) {
 }
 
 console.log('\nResult: PASSED (no hard integrity errors)');
+
+// Script: Scans data stores to verify foreign key consistency between orders and users.
