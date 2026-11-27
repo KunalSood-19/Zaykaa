@@ -1,3 +1,7 @@
+/**
+ * @file format.js
+ * @description Monetary formatting in INR (Rupees) and human-readable timestamp conversions.
+ */
 export function formatPaise(paise) {
   const numeric = typeof paise === 'number' ? paise : parseInt(paise, 10);
   if (Number.isNaN(numeric) || numeric < 0) return '₹0.00';
