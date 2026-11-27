@@ -14,3 +14,5 @@ export function subscribeToasts(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+// Toast: Lightweight event-based notification dispatcher for user action feedback.
