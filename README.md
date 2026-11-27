@@ -214,3 +214,5 @@ database and races two couriers for one order, then one courier for two orders.
 It asserts that exactly one claim commits each time, the winner is persisted,
 and the losing courier or order is left untouched. The throwaway database is
 dropped afterward; the demo database is never modified.
+
+<!-- Zaykaa Food Delivery Platform - Comprehensive Documentation & Production Reference -->
