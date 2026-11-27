@@ -51,3 +51,5 @@ export function createOrderRouter(
 
 const defaultOrderRouter = createOrderRouter();
 export default defaultOrderRouter;
+
+// Routes: Order lifecycle endpoints connecting customer checkout with restaurant kitchen queues.
