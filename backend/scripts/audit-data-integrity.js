@@ -33,7 +33,12 @@ function warn(message) {
 const data = {};
 try {
   await store.connect({ ensureIndexes: false });
-  for (const name of collections) data[name] = await store.readCollection(name);
+  const existing = new Set((await store.db.listCollections({}, { nameOnly: true }).toArray())
+    .map(collection => collection.name));
+  for (const name of collections) {
+    if (!existing.has(name)) error(`Required collection '${name}' is missing`);
+    data[name] = existing.has(name) ? await store.readCollection(name) : [];
+  }
 } finally {
   await store.close();
 }
