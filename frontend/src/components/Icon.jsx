@@ -171,3 +171,5 @@ export default function Icon({ name, size = 18, className = '', fill = 'none' })
     </svg>
   );
 }
+
+// Component: Renders SVG iconography based on name key with custom sizing and CSS classes.
