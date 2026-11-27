@@ -1,3 +1,7 @@
+/**
+ * @file menu.repository.js
+ * @description Database access methods for querying, creating, and updating menu items.
+ */
 import defaultStore from '../../utils/mongoStore.js';
 
 export class MenuRepository {
