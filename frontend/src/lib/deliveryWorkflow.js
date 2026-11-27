@@ -65,3 +65,5 @@ export function deliveryActionPath(orderId, action) {
 export function totalDeliveryFees(orders = []) {
   return orders.reduce((sum, order) => sum + (order?.pricing?.deliveryFee || 0), 0);
 }
+
+// Workflow: Maps allowed next-step actions for delivery agents depending on current status.
