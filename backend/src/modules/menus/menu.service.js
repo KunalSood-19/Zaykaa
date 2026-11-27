@@ -1,3 +1,7 @@
+/**
+ * @file menu.service.js
+ * @description Business logic for menu categorization, stock toggling, and pricing consistency.
+ */
 import defaultMenuRepository from './menu.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
 import {
