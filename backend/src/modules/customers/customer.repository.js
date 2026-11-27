@@ -1,3 +1,7 @@
+/**
+ * @file customer.repository.js
+ * @description Repository methods for querying and updating customer profile documents.
+ */
 import defaultStore from '../../utils/mongoStore.js';
 
 export class CustomerRepository {
