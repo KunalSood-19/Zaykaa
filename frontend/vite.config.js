@@ -26,6 +26,8 @@ function cleanPortalUrls() {
 
 export default defineConfig({
   plugins: [react(), cleanPortalUrls()],
+  // Reuse the original image/icon bundle; Vite copies it into dist on build.
+  publicDir: resolve(import.meta.dirname, 'assets'),
   build: {
     outDir: 'dist',
     emptyOutDir: true,
