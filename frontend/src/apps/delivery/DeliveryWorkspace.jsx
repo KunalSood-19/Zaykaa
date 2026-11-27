@@ -69,10 +69,9 @@ export function DeliveryWorkspaceProvider({ children }) {
           if (announce) showToast(err.message || 'Failed to refresh dashboard', 'error');
         }
       } finally {
-        if (seq === requestSeq.current) {
-          fetching.current = false;
-          setLoading(false);
-        }
+        // Clear the lock even when a newer mutation invalidated this response.
+        fetching.current = false;
+        if (seq === requestSeq.current) setLoading(false);
       }
     },
     [authorized]
@@ -144,6 +143,7 @@ export function DeliveryWorkspaceProvider({ children }) {
 
   const claimOrder = useCallback(async (orderId) => {
     const accepted = await api.acceptPartnerOrder(orderId);
+    requestSeq.current += 1;
     setActiveOrder(accepted);
     setAvailableOrders((current) => current.filter((order) => order.id !== orderId));
     setPartner((current) =>
@@ -153,10 +153,14 @@ export function DeliveryWorkspaceProvider({ children }) {
   }, []);
 
   const updateActiveOrder = useCallback((nextOrder) => {
+    // Invalidate any poll that started before this mutation so stale data
+    // cannot replace the newer lifecycle state.
+    requestSeq.current += 1;
     setActiveOrder((current) => (current ? { ...current, ...nextOrder } : current));
   }, []);
 
   const finishDelivery = useCallback(async () => {
+    requestSeq.current += 1;
     setActiveOrder(null);
     setPartner((current) => (current ? { ...current, activeOrderId: null } : current));
     await loadProfile();
