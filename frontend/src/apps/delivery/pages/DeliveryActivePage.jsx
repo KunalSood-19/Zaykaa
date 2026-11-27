@@ -89,10 +89,13 @@ export default function DeliveryActivePage() {
   };
 
   const confirmPickup = () =>
-    runAction(api.confirmPartnerPickup, 'Package picked up! Ready to depart.');
+    runAction((orderId) => api.confirmPartnerPickup(orderId), 'Package picked up! Ready to depart.');
 
   const startDelivery = () =>
-    runAction(api.markPartnerOutForDelivery, 'Out for delivery! Navigate safely to the customer.');
+    runAction(
+      (orderId) => api.markPartnerOutForDelivery(orderId),
+      'Out for delivery! Navigate safely to the customer.'
+    );
 
   const completeDelivery = async () => {
     if (
