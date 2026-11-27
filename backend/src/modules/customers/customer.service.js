@@ -83,3 +83,5 @@ class CustomerService {
 }
 
 export const customerService = new CustomerService();
+
+// Service: Verifies balance sufficiency and atomic deduction for wallet checkouts.
