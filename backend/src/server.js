@@ -6,10 +6,19 @@ import { startKeepAlive } from './utils/keepAlive.js';
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 
+/**
+ * Keeps startup logs useful without leaking credentials: the URI user:pass
+ * section is redacted if a driver error ever includes it.
+ */
+function describeMongoError(error) {
+  const message = String(error?.message || error?.name || 'unknown error');
+  return message.replace(/\/\/[^/\s@]+@/g, '//***:***@');
+}
+
 try {
   await store.connect();
 } catch (error) {
-  console.error('MongoDB startup check failed:', error.codeName || error.name);
+  console.error('MongoDB startup check failed:', describeMongoError(error));
   await store.close();
   process.exit(1);
 }
