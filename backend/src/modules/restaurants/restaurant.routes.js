@@ -1,3 +1,7 @@
+/**
+ * @file restaurant.routes.js
+ * @description Express router for public restaurant discovery and owner configuration endpoints.
+ */
 import { Router } from 'express';
 import defaultRestaurantController from './restaurant.controller.js';
 import { authenticateToken, authorizeRoles } from '../../middleware/auth.middleware.js';
