@@ -1,3 +1,7 @@
+/**
+ * @file auth.repository.js
+ * @description Data access layer for user accounts, credentials, and identity queries.
+ */
 import defaultStore, { generateId } from '../../utils/mongoStore.js';
 
 export class AuthRepository {
