@@ -1,3 +1,7 @@
+/**
+ * @file customer.service.js
+ * @description Customer profile update validation and address list management.
+ */
 import { customerRepository } from './customer.repository.js';
 import { ApiError } from '../../utils/apiError.js';
 
