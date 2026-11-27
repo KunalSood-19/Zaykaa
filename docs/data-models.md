@@ -1,3 +1,4 @@
+<!-- Canonical Data Models & Entity Schemas v1.0 | Verified for CE-1 -->
 # Zaykaa Canonical Data Models & Entity Schemas
 
 This document defines the canonical entity schemas, field specifications, data types, and relationships for the **Zaykaa** platform.
