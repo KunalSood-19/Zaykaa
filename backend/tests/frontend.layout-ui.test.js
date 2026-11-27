@@ -41,4 +41,16 @@ describe('Sidebar Toggle & Checkout Layout', () => {
     assert.match(delivery, /\.delivery-layout\.sidebar-collapsed \.delivery-main/);
     assert.match(customer, /\.app-layout\.sidebar-collapsed \.app-sidebar/);
   });
+
+  test('checkout errors stick to the top and the CTA stays docked', async () => {
+    const checkout = await src('apps/customer/components/CheckoutModal.jsx');
+    assert.match(checkout, /error-banner is-sticky/);
+    assert.match(checkout, /scrollIntoView/);
+    assert.match(checkout, /checkout-submit-dock/);
+
+    const css = await src('styles/customer.css');
+    const common = await src('styles/common.css');
+    assert.match(css, /\.checkout-submit-dock\s*\{[^}]*position: sticky/);
+    assert.match(common, /\.error-banner\.is-sticky/);
+  });
 });

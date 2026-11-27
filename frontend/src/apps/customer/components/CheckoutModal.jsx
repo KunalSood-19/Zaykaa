@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCart } from '../../../context/CartContext.jsx';
@@ -12,6 +12,13 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
   const [pincode, setPincode] = useState('141002');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const errorRef = useRef(null);
+
+  useEffect(() => {
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [error]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -113,7 +120,13 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
 
         <div className="modal-body-scroll" style={{ padding: '1.5rem' }}>
           {error && (
-            <div id="checkout-error-banner" className="error-banner" role="alert">
+            <div
+              id="checkout-error-banner"
+              className="error-banner is-sticky"
+              role="alert"
+              aria-live="assertive"
+              ref={errorRef}
+            >
               {error}
             </div>
           )}
@@ -249,19 +262,21 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
               </div>
             </div>
 
-            <button
-              id="checkout-submit-btn"
-              type="submit"
-              className="btn-primary"
-              style={{ width: '100%', marginTop: '1.25rem', padding: '0.85rem', fontSize: '1rem', justifyContent: 'center' }}
-              disabled={submitting}
-            >
-              <span id="checkout-submit-text">
-                {submitting
-                  ? 'Placing Order...'
-                  : `Confirm & Place Order • ₹${cart.total.toFixed(2)}`}
-              </span>
-            </button>
+            <div className="checkout-submit-dock">
+              <button
+                id="checkout-submit-btn"
+                type="submit"
+                className="btn-primary"
+                style={{ width: '100%', padding: '0.85rem', fontSize: '1rem', justifyContent: 'center' }}
+                disabled={submitting}
+              >
+                <span id="checkout-submit-text">
+                  {submitting
+                    ? 'Placing Order...'
+                    : `Confirm & Place Order • ₹${cart.total.toFixed(2)}`}
+                </span>
+              </button>
+            </div>
           </form>
         </div>
       </div>
