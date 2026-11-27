@@ -315,6 +315,18 @@ class ApiClient {
     return this.request('/api/auth/me', { rawEnvelope: true });
   }
 
+  requestPasswordReset(email) {
+    return this.post('/api/auth/forgot-password', { email }, { rawEnvelope: true });
+  }
+
+  resetPassword({ email, code, password }) {
+    return this.post(
+      '/api/auth/reset-password',
+      { email, code, password },
+      { rawEnvelope: true }
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Restaurant owner portal
   // ---------------------------------------------------------------------------

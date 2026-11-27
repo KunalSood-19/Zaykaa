@@ -1,0 +1,220 @@
+/* Shared building blocks used by more than one portal. Portal stylesheets are
+   loaded after this file, so they can still override portal-specific looks. */
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-field .form-input,
+.password-field .luxury-form-input {
+  padding-right: 2.9rem;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.7rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.62;
+  cursor: pointer;
+  line-height: 0;
+  transition: opacity 0.18s ease, background-color 0.18s ease;
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn:focus-visible {
+  opacity: 1;
+  background: rgba(184, 134, 43, 0.12);
+}
+
+.password-toggle-btn:focus-visible,
+.auth-inline-link:focus-visible,
+.sidebar-toggle-btn:focus-visible {
+  outline: 2px solid var(--brand-primary, var(--color-primary, #b8862b));
+  outline-offset: 2px;
+}
+
+.password-caps-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #b7791f;
+}
+
+.password-strength {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.password-strength-bars {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+
+.password-strength-bar {
+  height: 4px;
+  flex: 1;
+  border-radius: 999px;
+  background: var(--color-border, var(--border-subtle, rgba(20, 18, 14, 0.14)));
+  transition: background-color 0.2s ease;
+}
+
+.password-strength-bar.is-filled {
+  background: #c0392b;
+}
+
+.password-strength-bar.is-filled.is-medium {
+  background: #d68910;
+}
+
+.password-strength-bar.is-filled.is-strong {
+  background: #1e8449;
+}
+
+.password-strength-label {
+  min-width: 4.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: right;
+  opacity: 0.72;
+}
+
+.auth-inline-link {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-primary, var(--color-primary, #b8862b));
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-inline-link:hover {
+  text-decoration: underline;
+}
+
+.auth-helper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: -0.2rem;
+  margin-bottom: 0.9rem;
+}
+
+.auth-reset-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-reset-note {
+  margin-bottom: 0.9rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  opacity: 0.82;
+}
+
+.auth-reset-note strong {
+  opacity: 1;
+}
+
+.auth-reset-code {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(184, 134, 43, 0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.auth-success-banner,
+.banner-success {
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-success, #1e8449);
+  border-radius: var(--radius-sm, 8px);
+  background: rgba(30, 132, 73, 0.1);
+  color: var(--color-success, #1e8449);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.error-banner.is-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-shadow: var(--shadow-sm, 0 2px 8px rgba(20, 18, 14, 0.12));
+  scroll-margin-top: 0.75rem;
+}
+
+/* Always-visible sidebar toggle in portal headers. */
+.sidebar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border, var(--border-subtle, rgba(20, 18, 14, 0.14)));
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.sidebar-toggle-btn:hover {
+  border-color: var(--brand-primary, var(--color-primary, #b8862b));
+  background: rgba(184, 134, 43, 0.1);
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1004;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: rgba(20, 18, 14, 0.45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  cursor: pointer;
+  animation: sidebar-backdrop-in 0.2s ease;
+}
+
+@keyframes sidebar-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 901px) {
+  .sidebar-backdrop {
+    display: none;
+  }
+}

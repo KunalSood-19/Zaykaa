@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import Icon from '../../../components/Icon.jsx';
+import PasswordField from '../../../components/PasswordField.jsx';
+import PasswordResetForm from '../../../components/PasswordResetForm.jsx';
 
 export default function AuthModal({ open, initialTab = 'login', onClose }) {
   const { login, register } = useAuth();
   const [tab, setTab] = useState(initialTab);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [registerForm, setRegisterForm] = useState({
@@ -19,6 +22,7 @@ export default function AuthModal({ open, initialTab = 'login', onClose }) {
     if (open) {
       setTab(initialTab);
       setError('');
+      setNotice('');
     }
   }, [open, initialTab]);
 
@@ -115,7 +119,11 @@ export default function AuthModal({ open, initialTab = 'login', onClose }) {
             id="auth-tab-login"
             type="button"
             className={`auth-tab ${tab === 'login' ? 'active' : ''}`}
-            onClick={() => setTab('login')}
+            onClick={() => {
+              setTab('login');
+              setError('');
+              setNotice('');
+            }}
           >
             <span>Log In</span>
           </button>
@@ -123,15 +131,41 @@ export default function AuthModal({ open, initialTab = 'login', onClose }) {
             id="auth-tab-register"
             type="button"
             className={`auth-tab ${tab === 'register' ? 'active' : ''}`}
-            onClick={() => setTab('register')}
+            onClick={() => {
+              setTab('register');
+              setError('');
+              setNotice('');
+            }}
           >
             <span>Sign Up</span>
           </button>
         </div>
 
-        {error && <div className="error-banner" role="alert">{error}</div>}
+        {tab !== 'reset' && notice && (
+          <div className="auth-success-banner" role="status">
+            {notice}
+          </div>
+        )}
+        {tab !== 'reset' && error && <div className="error-banner" role="alert">{error}</div>}
 
-        {tab === 'login' ? (
+        {tab === 'reset' ? (
+          <div className="auth-form-card">
+            <PasswordResetForm
+              variant="customer"
+              initialEmail={loginForm.email}
+              onCancel={() => {
+                setTab('login');
+                setNotice('');
+              }}
+              onSuccess={({ email, message }) => {
+                setLoginForm({ email, password: '' });
+                setTab('login');
+                setError('');
+                setNotice(message);
+              }}
+            />
+          </div>
+        ) : tab === 'login' ? (
           <form id="auth-login-form" className="auth-form-card" onSubmit={submitLogin} noValidate>
             <div className="form-group-luxury">
               <label htmlFor="login-email" className="form-label-luxury">
@@ -154,17 +188,28 @@ export default function AuthModal({ open, initialTab = 'login', onClose }) {
               <label htmlFor="login-password" className="form-label-luxury">
                 Password *
               </label>
-              <div className="input-icon-wrap">
-                <input
-                  type="password"
-                  id="login-password"
-                  className="luxury-form-input"
-                  placeholder="Enter your password"
-                  required
-                  autoComplete="current-password"
-                  value={loginForm.password}
-                  onChange={(event) => setLoginForm((form) => ({ ...form, password: event.target.value }))}
-                />
+              <PasswordField
+                id="login-password"
+                className="luxury-form-input"
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                label="password"
+                value={loginForm.password}
+                onChange={(event) => setLoginForm((form) => ({ ...form, password: event.target.value }))}
+              />
+              <div className="auth-helper-row">
+                <span />
+                <button
+                  type="button"
+                  className="auth-inline-link"
+                  onClick={() => {
+                    setTab('reset');
+                    setError('');
+                    setNotice('');
+                  }}
+                >
+                  Forgot password?
+                </button>
               </div>
             </div>
             <button id="login-submit-btn" type="submit" className="btn-primary auth-submit-btn" disabled={submitting}>
@@ -228,19 +273,17 @@ export default function AuthModal({ open, initialTab = 'login', onClose }) {
               <label htmlFor="register-password" className="form-label-luxury">
                 Password (min 8 characters) *
               </label>
-              <div className="input-icon-wrap">
-                <input
-                  type="password"
-                  id="register-password"
-                  className="luxury-form-input"
-                  placeholder="Create a secure password"
-                  minLength={8}
-                  required
-                  autoComplete="new-password"
-                  value={registerForm.password}
-                  onChange={(event) => setRegisterForm((form) => ({ ...form, password: event.target.value }))}
-                />
-              </div>
+              <PasswordField
+                id="register-password"
+                className="luxury-form-input"
+                placeholder="Create a secure password"
+                minLength={8}
+                autoComplete="new-password"
+                label="password"
+                showStrength
+                value={registerForm.password}
+                onChange={(event) => setRegisterForm((form) => ({ ...form, password: event.target.value }))}
+              />
             </div>
             <button id="register-submit-btn" type="submit" className="btn-primary auth-submit-btn" disabled={submitting}>
               <span>{submitting ? 'Creating Account...' : 'Create Account'}</span>

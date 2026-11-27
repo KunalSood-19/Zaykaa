@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useTheme } from '../../../context/ThemeContext.jsx';
 import { showToast } from '../../../lib/toast.js';
+import PasswordField from '../../../components/PasswordField.jsx';
+import PasswordResetForm from '../../../components/PasswordResetForm.jsx';
 
 const emptyLogin = { email: '', password: '' };
 const emptyRegister = { name: '', email: '', password: '', phone: '' };
@@ -13,10 +15,14 @@ export default function RestaurantAuthModal({ open }) {
   const [loginForm, setLoginForm] = useState(emptyLogin);
   const [registerForm, setRegisterForm] = useState(emptyRegister);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) setError('');
+    if (open) {
+      setError('');
+      setNotice('');
+    }
   }, [open]);
 
   if (!open) return null;
@@ -116,7 +122,11 @@ export default function RestaurantAuthModal({ open }) {
               type="button"
               className={`status-tab ${tab === 'login' ? 'active' : ''}`}
               style={{ flex: 1, textAlign: 'center' }}
-              onClick={() => setTab('login')}
+              onClick={() => {
+                setTab('login');
+                setError('');
+                setNotice('');
+              }}
             >
               Sign In
             </button>
@@ -124,7 +134,11 @@ export default function RestaurantAuthModal({ open }) {
               type="button"
               className={`status-tab ${tab === 'register' ? 'active' : ''}`}
               style={{ flex: 1, textAlign: 'center' }}
-              onClick={() => setTab('register')}
+              onClick={() => {
+                setTab('register');
+                setError('');
+                setNotice('');
+              }}
             >
               Register
             </button>
@@ -132,9 +146,28 @@ export default function RestaurantAuthModal({ open }) {
         </div>
 
         <div className="modal-body">
-          {error && <div className="error-banner" role="alert">{error}</div>}
+          {tab !== 'reset' && notice && (
+            <div className="auth-success-banner" role="status">{notice}</div>
+          )}
+          {tab !== 'reset' && error && <div className="error-banner" role="alert">{error}</div>}
 
-          {tab === 'login' ? (
+          {tab === 'reset' ? (
+            <PasswordResetForm
+              variant="partner"
+              initialEmail={loginForm.email}
+              onCancel={() => {
+                setTab('login');
+                setNotice('');
+              }}
+              onSuccess={({ email, message }) => {
+                setLoginForm({ email, password: '' });
+                setTab('login');
+                setError('');
+                setNotice(message);
+                showToast(message, 'success');
+              }}
+            />
+          ) : tab === 'login' ? (
             <form onSubmit={handleLogin} noValidate>
               <div className="form-group">
                 <label className="form-label" htmlFor="login-email">Email Address *</label>
@@ -151,16 +184,29 @@ export default function RestaurantAuthModal({ open }) {
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="login-password">Password *</label>
-                <input
-                  type="password"
+                <PasswordField
                   id="login-password"
                   className="form-input"
                   placeholder="••••••••"
-                  required
                   autoComplete="current-password"
+                  label="password"
                   value={loginForm.password}
                   onChange={(event) => setLoginForm((form) => ({ ...form, password: event.target.value }))}
                 />
+                <div className="auth-helper-row">
+                  <span />
+                  <button
+                    type="button"
+                    className="auth-inline-link"
+                    onClick={() => {
+                      setTab('reset');
+                      setError('');
+                      setNotice('');
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
               </div>
               <button
                 type="submit"
@@ -199,13 +245,14 @@ export default function RestaurantAuthModal({ open }) {
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="reg-password">Password *</label>
-                <input
-                  type="password"
+                <PasswordField
                   id="reg-password"
                   className="form-input"
                   placeholder="Min 8 characters"
                   minLength={8}
-                  required
+                  autoComplete="new-password"
+                  label="password"
+                  showStrength
                   value={registerForm.password}
                   onChange={(event) => setRegisterForm((form) => ({ ...form, password: event.target.value }))}
                 />
