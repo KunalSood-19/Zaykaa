@@ -35,3 +35,5 @@ export const CUSTOMER_CANCELLABLE_STATUSES = Object.freeze([
   ORDER_STATUS.PLACED,
   ORDER_STATUS.ACCEPTED
 ]);
+
+// Summary: Canonical order statuses representing end-to-end lifecycle from creation to delivery.
