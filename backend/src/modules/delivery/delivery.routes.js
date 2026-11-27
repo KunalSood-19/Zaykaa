@@ -62,3 +62,5 @@ export function createDeliveryRouter(
 
 const defaultDeliveryRouter = createDeliveryRouter();
 export default defaultDeliveryRouter;
+
+// Routes: Delivery workflow actions including available order polling and claim dispatch.
