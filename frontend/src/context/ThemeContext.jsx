@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { applyTheme, getStoredTheme, persistTheme } from '../lib/theme.js';
+import {
+  applyTheme,
+  getStoredTheme,
+  persistTheme,
+  resolveThemePreference,
+} from '../lib/theme.js';
 
 const ThemeContext = createContext(null);
 
@@ -20,12 +25,10 @@ export function ThemeProvider({ children }) {
   const value = useMemo(
     () => ({
       theme,
-      activeTheme:
-        theme === 'system'
-          ? window.matchMedia?.('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
-          : theme,
+      activeTheme: resolveThemePreference(
+        theme,
+        Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+      ),
       setTheme(next) {
         persistTheme(next);
         setThemeState(next);
