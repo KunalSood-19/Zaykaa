@@ -1,3 +1,7 @@
+/**
+ * @file api.js
+ * @description Centralized HTTP API client with automatic token attachment and error envelope parsing.
+ */
 import { getToken, getUser, setSession, clearSession } from './session.js';
 import { showToast } from './toast.js';
 
