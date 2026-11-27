@@ -1,3 +1,7 @@
+/**
+ * @file delivery.controller.js
+ * @description Controller handlers for delivery partner availability, order claims, and handovers.
+ */
 import defaultDeliveryService from './delivery.service.js';
 
 export class DeliveryController {
