@@ -62,3 +62,5 @@ export function strengthTone(score) {
   if (score === 2) return 'is-medium';
   return '';
 }
+
+// Auth: Helper functions coordinating password reset token submission and validation.
