@@ -1,3 +1,7 @@
+/**
+ * @file mongoStore.js
+ * @description MongoDB client wrapper with connection management, schema initialization, and query abstractions.
+ */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
