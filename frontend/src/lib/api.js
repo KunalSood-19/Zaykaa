@@ -448,3 +448,5 @@ class ApiClient {
 export const api = new ApiClient();
 export { ApiClient };
 export default api;
+
+// Client: Unified fetch wrapper that injects Bearer token and parses standard response envelope.
