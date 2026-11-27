@@ -156,3 +156,5 @@ export class OrderRepository {
 const defaultOrderRepository = new OrderRepository();
 export const orderRepository = defaultOrderRepository;
 export default defaultOrderRepository;
+
+// Repository: Manages order documents with indexed lookups across customer and restaurant IDs.
