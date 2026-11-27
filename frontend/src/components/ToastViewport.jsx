@@ -37,3 +37,5 @@ export default function ToastViewport() {
     </div>
   );
 }
+
+// Viewport: Floating toast container rendering active notification queue with auto-dismiss.
