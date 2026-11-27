@@ -82,3 +82,5 @@ export function createRestaurantRouter(
 
 const defaultRestaurantRouter = createRestaurantRouter();
 export default defaultRestaurantRouter;
+
+// Routes: Endpoints for restaurant registration, profile updates, and active kitchen status.
