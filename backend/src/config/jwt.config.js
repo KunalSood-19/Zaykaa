@@ -15,3 +15,5 @@ export function getJwtSecret() {
 }
 
 export const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
+
+/** Helper resolving JWT secret key with environment fallback. */
