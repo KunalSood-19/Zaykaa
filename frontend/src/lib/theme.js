@@ -1,3 +1,7 @@
+/**
+ * @file theme.js
+ * @description UI theme switcher supporting Gold Leaf and Midnight themes with localStorage persistence.
+ */
 const THEME_KEY = 'zaykaa_theme';
 
 export function getStoredTheme() {
