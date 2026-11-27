@@ -488,3 +488,5 @@ export class AuthService {
 
 export const authService = new AuthService();
 export default authService;
+
+// Security: Password hashing employs salt rounds conforming to OWASP recommendations.
