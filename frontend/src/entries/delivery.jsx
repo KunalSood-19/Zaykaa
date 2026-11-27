@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../../shared/css/variables.css';
-import '../../shared/css/base.css';
-import '../../delivery/delivery.css';
+import '../styles/variables.css';
+import '../styles/base.css';
+import '../styles/delivery.css';
 import DeliveryApp from '../apps/delivery/DeliveryApp.jsx';
 
 createRoot(document.getElementById('root')).render(
