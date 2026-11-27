@@ -8,6 +8,7 @@ import restaurantRoutes from './modules/restaurants/restaurant.routes.js';
 import customerRoutes from './modules/customers/customer.routes.js';
 import orderRoutes from './modules/orders/order.routes.js';
 import deliveryRoutes from './modules/delivery/delivery.routes.js';
+import store from './utils/mongoStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,7 +37,12 @@ app.get('/', (req, res) => {
 app.use(express.static(frontendDir));
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  try {
+    await store.db.command({ ping: 1 }, { timeoutMS: 3000 });
+  } catch {
+    return res.status(503).json({ success: false, message: 'Database unavailable' });
+  }
   res.status(200).json({
     success: true,
     message: 'Zaykaa API is running'
@@ -84,9 +90,9 @@ app.use((err, req, res, next) => {
     success: false,
     error: {
       code: errorCode,
-      message: err.message || 'An unexpected server error occurred',
+      message: statusCode >= 500 ? 'An unexpected server error occurred' : err.message,
       ...(err.details ? { details: err.details } : {}),
-      ...(isDevelopment && err.stack ? { stack: err.stack } : {})
+      ...(isDevelopment && statusCode < 500 && err.stack ? { stack: err.stack } : {})
     }
   });
 });

@@ -5,7 +5,7 @@ import path from 'path';
 import os from 'os';
 import express from 'express';
 import jwt from 'jsonwebtoken';
-import { JsonStore } from '../src/utils/jsonStore.js';
+import { JsonStore } from './support/jsonStore.js';
 import { AuthRepository } from '../src/modules/auth/auth.repository.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { createAuthMiddleware } from '../src/middleware/auth.middleware.js';

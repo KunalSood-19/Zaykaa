@@ -1,5 +1,11 @@
 # Data Integrity Notes
 
+The audit now reads the configured **MongoDB** database. References below to
+JSON files and file rollback describe the pre-migration implementation and
+original seed corrections. For current storage semantics, see
+[the storage contract](storage-contract.md). Perform future ownership changes
+on both MongoDB documents together in a transaction.
+
 Run the read-only audit at any time:
 
 ```bash

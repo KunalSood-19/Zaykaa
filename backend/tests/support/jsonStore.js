@@ -1,12 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DEFAULT_DATA_DIR = process.env.ZAYKAA_DATA_DIR || path.resolve(__dirname, '../../data');
-
 /**
  * Standard entity ID generator using crypto.randomUUID().
  * @param {string} prefix - Entity domain prefix (e.g., 'usr', 'rst', 'item', 'ord', 'del')
@@ -24,7 +18,8 @@ export class JsonStore {
   /**
    * @param {string} [dataDir] - Path to directory containing JSON collections
    */
-  constructor(dataDir = DEFAULT_DATA_DIR) {
+  constructor(dataDir) {
+    if (!dataDir) throw new Error('An isolated test directory is required');
     this.dataDir = dataDir;
     // Map of collectionName -> Promise queue to serialize read-modify-write units
     this.queues = new Map();
@@ -259,7 +254,3 @@ export class JsonStore {
     });
   }
 }
-
-// Default singleton instance pointing to backend/data
-const defaultJsonStore = new JsonStore(DEFAULT_DATA_DIR);
-export default defaultJsonStore;

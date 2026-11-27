@@ -1,10 +1,10 @@
-import defaultJsonStore, { generateId } from '../../utils/jsonStore.js';
+import defaultStore, { generateId } from '../../utils/mongoStore.js';
 
 export class DeliveryRepository {
   /**
-   * @param {import('../../utils/jsonStore.js').JsonStore} [store]
+   * @param {typeof import('../../utils/mongoStore.js').default} [store]
    */
-  constructor(store = defaultJsonStore) {
+  constructor(store = defaultStore) {
     this.store = store;
     this.collection = 'delivery_partners';
   }

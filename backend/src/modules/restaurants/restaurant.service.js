@@ -1,6 +1,6 @@
 import defaultRestaurantRepository from './restaurant.repository.js';
 import defaultAuthRepository, { AuthRepository } from '../auth/auth.repository.js';
-import { generateId } from '../../utils/jsonStore.js';
+import { generateId } from '../../utils/mongoStore.js';
 import {
   validateRestaurantCreate,
   validateRestaurantUpdate,

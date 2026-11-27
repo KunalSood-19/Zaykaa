@@ -4,7 +4,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 import jwt from 'jsonwebtoken';
-import { JsonStore } from '../src/utils/jsonStore.js';
+import { JsonStore } from './support/jsonStore.js';
 import { AuthRepository } from '../src/modules/auth/auth.repository.js';
 import { CustomerRepository } from '../src/modules/customers/customer.repository.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';

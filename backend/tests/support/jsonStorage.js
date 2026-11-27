@@ -4,7 +4,8 @@ import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../../data');
+const DATA_DIR = process.env.ZAYKAA_LEGACY_TEST_DIR;
+if (!DATA_DIR) throw new Error('Historical suite requires an isolated ZAYKAA_LEGACY_TEST_DIR');
 
 // In-memory queue per file path to prevent concurrent write collisions
 const writeQueues = new Map();

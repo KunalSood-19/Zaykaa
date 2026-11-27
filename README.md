@@ -18,13 +18,13 @@
 ## 2. Technology Stack
 
 ### Current Phase (CE-1)
-- **Backend:** Node.js (v24+), Express.js (v5+), ES Modules (`"type": "module"`), File-based JSON persistence abstraction (Repository Pattern), dotenv
+- **Backend:** Node.js (v24+), Express.js (v5+), ES Modules (`"type": "module"`), MongoDB Atlas (native Node.js driver, transactions), dotenv
 - **Frontend:** Semantic HTML5, Modern CSS3 (Vanilla), ES6+ JavaScript, Fetch API
 - **Architecture:** Modular Monolithic architecture with 4-tier layer pattern (Routes -> Controllers -> Services -> Repositories)
 - **Tooling:** npm, nodemon, Git
 
 ### Planned Future Phases
-- **CE-2:** MongoDB, Mongoose ODM, React.js, React Router
+- **CE-2:** React.js, React Router
 - **Final Evaluation:** Socket.io real-time websockets, Leaflet/Mapbox live delivery tracking, geospatial discovery, payment gateway
 
 ---
@@ -71,7 +71,6 @@ zaykaa/
 │   │   ├── utils/           # Helper functions and formatters
 │   │   ├── app.js           # Express app, middleware, and route mounting
 │   │   └── server.js        # Server listener and graceful shutdown
-│   ├── data/                # Local JSON persistence storage (CE-1)
 │   ├── package.json         # Backend dependencies and scripts
 │   └── .env.example         # Environment configuration template
 │
@@ -106,8 +105,10 @@ zaykaa/
 
 3. Create the local environment file:
    ```bash
-   cp .env.example .env
+   cp -n .env.example .env
    ```
+
+Set `MONGODB_URI`, `MONGODB_DB_NAME`, and a private `JWT_SECRET` in `backend/.env`. Use a replica set (Atlas is supported); the server verifies connectivity and indexes before listening. For a one-time legacy import, run `npm run migrate:json -- /absolute/path/to/backup` against an empty database. This checks every migrated record. Do not rerun it to seed an existing database.
 
 ### Running the Application
 
@@ -150,13 +151,13 @@ Once the server is running:
 - **Prompt 1.3:** Customer Portal & Restaurant Browsing (M1).
 - **Prompt 1.4:** Shared Order Processing Lifecycle (M1 & M2).
 - **Prompt 1.5:** Delivery Partner Workflow (M2).
-- **CE-2 Milestone:** React.js frontend migration and MongoDB/Mongoose persistence integration.
+- **CE-2 Milestone:** React.js frontend migration.
 - **Final Evaluation:** Real-time Socket.io updates, live map tracking, and deployment.
 ### Verify the three-portal journey
 
 With Google Chrome installed, run `cd backend && npm ci && npm run test:journey`.
-The test starts its own server on an ephemeral loopback port, uses an empty temporary
-JSON directory, and opens separate Chrome contexts for the restaurant, courier, and
+The test starts its own server on an ephemeral loopback port, uses a uniquely named temporary
+MongoDB database (the test account must be allowed to create and drop that database), and opens separate Chrome contexts for the restaurant, courier, and
 customer. It leaves the normal demo database untouched.
 
 | Portal | Actions verified through the UI |
@@ -165,7 +166,7 @@ customer. It leaves the normal demo database untouched.
 | Customer | Register, discover the new kitchen, add a dish, check out, open tracking, see status changes through delivery |
 | Delivery | Register, onboard, go online, discover and claim the order, pick up, depart, confirm handover |
 
-The test also reads the final JSON records to verify a single delivered order,
+The test also reads the final MongoDB records to verify a single delivered order,
 the total in paise, and the courier's completed count and released assignment.
 It covers the successful desktop journey; it is not a production load test or
 a mobile-device compatibility certification.

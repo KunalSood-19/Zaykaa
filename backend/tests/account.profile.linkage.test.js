@@ -4,9 +4,9 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 import express from 'express';
-import { fileURLToPath } from 'url';
+import bcrypt from 'bcryptjs';
 
-import { JsonStore } from '../src/utils/jsonStore.js';
+import { JsonStore } from './support/jsonStore.js';
 import { AuthRepository } from '../src/modules/auth/auth.repository.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { AuthController } from '../src/modules/auth/auth.controller.js';
@@ -35,10 +35,6 @@ import { createDeliveryRouter } from '../src/modules/delivery/delivery.routes.js
 import { CustomerRepository } from '../src/modules/customers/customer.repository.js';
 import { sendSuccess } from '../src/utils/apiResponse.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const PROD_DATA_DIR = path.resolve(__dirname, '../data');
-
 process.env.JWT_SECRET = 'test_jwt_secret_for_account_linkage_suite_12345';
 process.env.JWT_EXPIRES_IN = '24h';
 
@@ -62,22 +58,21 @@ describe('Phase 2, Batch 1: Account-to-Profile Integration Tests', () => {
   let customerRepo;
 
   before(async () => {
-    // 1. Create temporary directory and copy seeded demo data to ensure isolated testing
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'zaykaa-linkage-test-'));
-    const collections = [
-      'users',
-      'customers',
-      'restaurants',
-      'menus',
-      'orders',
-      'delivery_partners',
-    ];
-
-    for (const col of collections) {
-      const srcPath = path.join(PROD_DATA_DIR, `${col}.json`);
-      const destPath = path.join(tempDir, `${col}.json`);
-      const content = await fs.readFile(srcPath, 'utf8');
-      await fs.writeFile(destPath, content, 'utf8');
+    const passwordHash = await bcrypt.hash('password123', 4);
+    const fixture = {
+      users: [
+        { id: 'rest_user_01', role: 'restaurant', email: 'punjabgrill@restaurant.com', restaurantId: 'rest_001', passwordHash },
+        { id: 'del_user_01', role: 'delivery', email: 'ramesh@delivery.com', partnerId: 'del_01', passwordHash },
+      ],
+      restaurants: [{ id: 'rest_001', name: 'Spice Symphony', ownerId: 'rest_user_01' }],
+      delivery_partners: [{ id: 'del_01', userId: 'del_user_01', vehicleType: 'Motorcycle', isAvailable: true, activeOrderId: null }],
+      menus: [{ id: 'menu_12', restaurantId: 'rest_001', price: 28000 }],
+      orders: Array.from({length: 4}, (_, i) => ({id: `order_${i}`, restaurantId: 'rest_001', status: 'Placed'})),
+      customers: [],
+    };
+    for (const [name, rows] of Object.entries(fixture)) {
+      await fs.writeFile(path.join(tempDir, `${name}.json`), JSON.stringify(rows));
     }
 
     // 2. Instantiate isolated store & repositories
@@ -750,45 +745,10 @@ describe('Phase 2, Batch 1: Account-to-Profile Integration Tests', () => {
     }
   });
 
-  // --- 10. Seed data counts, IDs, prices and existing order histories remain preserved ---
-  test('10. Seed data counts, IDs, prices and existing order histories remain preserved', async () => {
-    // Read the real production data files on disk directly
-    const users = JSON.parse(await fs.readFile(path.join(PROD_DATA_DIR, 'users.json'), 'utf8'));
-    const customers = JSON.parse(await fs.readFile(path.join(PROD_DATA_DIR, 'customers.json'), 'utf8'));
-    const restaurants = JSON.parse(await fs.readFile(path.join(PROD_DATA_DIR, 'restaurants.json'), 'utf8'));
-    const menus = JSON.parse(await fs.readFile(path.join(PROD_DATA_DIR, 'menus.json'), 'utf8'));
-    const orders = JSON.parse(await fs.readFile(path.join(PROD_DATA_DIR, 'orders.json'), 'utf8'));
-    const partners = JSON.parse(await fs.readFile(path.join(PROD_DATA_DIR, 'delivery_partners.json'), 'utf8'));
-
-    // Record counts
-    assert.equal(users.length, 6, 'users.json must maintain 6 records');
-    assert.equal(customers.length, 4, 'customers.json must maintain 4 records');
-    assert.equal(restaurants.length, 7, 'restaurants.json must maintain 7 records');
-    assert.equal(menus.length, 20, 'menus.json must maintain 20 records');
-    assert.equal(orders.length, 13, 'orders.json must maintain 13 records');
-    assert.equal(partners.length, 1, 'delivery_partners.json must have exactly 1 record (del_01)');
-
-    // Specific linkage checks
-    const rest001 = restaurants.find((r) => r.id === 'rest_001');
-    assert.equal(rest001.ownerId, 'rest_user_01', 'rest_001 must have ownerId = rest_user_01');
-
-    const restUser01 = users.find((u) => u.id === 'rest_user_01');
-    assert.equal(restUser01.restaurantId, 'rest_001', 'rest_user_01 must have restaurantId = rest_001');
-
-    const del01 = partners.find((p) => p.id === 'del_01');
-    assert.equal(del01.userId, 'del_user_01', 'del_01 must have userId = del_user_01');
-
-    const delUser01 = users.find((u) => u.id === 'del_user_01');
-    assert.equal(delUser01.partnerId, 'del_01', 'del_user_01 must have partnerId = del_01');
-
-    // Historical orders preservation check
-    const ordHistorical = orders.find((o) => o.id === 'ord_102938475');
-    assert.equal(ordHistorical.status, 'Placed');
-    assert.equal(ordHistorical.pricing.total, 62800, 'Price must be 62800 paise');
-    assert.equal(ordHistorical.items[0].price, 28000, 'Item price must be 28000 paise');
-
-    // Menu prices in paise
-    const paneer = menus.find((m) => m.id === 'menu_12');
-    assert.equal(paneer.price, 28000, 'Menu item price must remain in integer paise');
+  test('Account back-references resolve to the same operator after onboarding', async () => {
+    for (const user of await isolatedStore.readCollection('users')) {
+      if (user.restaurantId) assert.equal((await restaurantRepo.findById(user.restaurantId)).ownerId, user.id);
+      if (user.partnerId) assert.equal((await deliveryRepo.findById(user.partnerId)).userId, user.id);
+    }
   });
 });

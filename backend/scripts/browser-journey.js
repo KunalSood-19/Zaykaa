@@ -1,14 +1,14 @@
-// Runs against a private server and empty JSON store. Only UI controls mutate data.
+// Only UI controls mutate application records in this private test database.
+import 'dotenv/config';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
+import store from '../src/utils/mongoStore.js';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright-core';
 
-const dir = await mkdtemp(path.join(os.tmpdir(), 'zaykaa-browser-'));
-process.env.ZAYKAA_DATA_DIR = dir;
+const testDb = 'zj_' + randomUUID().replaceAll('-', '');
+process.env.MONGODB_DB_NAME = testDb;
 process.env.JWT_SECRET = randomUUID();
+await store.connect();
 const { default: app } = await import('../src/app.js');
 const server = app.listen(0, '127.0.0.1');
 await new Promise(resolve => server.once('listening', resolve));
@@ -93,7 +93,7 @@ try {
   await d.click('#btn-action-out');
   await d.click('#btn-action-deliver');
   await status('Delivered');
-  const rows = async name => JSON.parse(await readFile(path.join(dir,name+'.json'),'utf8'));
+  const rows = name => store.readCollection(name);
   const orders = await rows('orders');
   assert.equal(orders.length,1);
   const [order] = orders;
@@ -108,5 +108,6 @@ try {
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));
-  await rm(dir,{recursive:true,force:true});
+  assert.equal(store.db.databaseName,testDb);
+  try { await store.db.dropDatabase(); } finally { await store.close(); }
 }

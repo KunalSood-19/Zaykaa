@@ -2,7 +2,7 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import app from '../src/app.js';
-import { readJson, writeJson } from '../src/utils/jsonStorage.js';
+import { readJson, writeJson } from '../tests/support/jsonStorage.js';
 
 describe('Authentication & JWT Authorization Module (Syllabus Standard)', () => {
   let server;

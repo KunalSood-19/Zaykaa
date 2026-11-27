@@ -2,7 +2,7 @@
 /**
  * Zaykaa Data Integrity Audit
  *
- * Read-only audit of the JSON collections. It never mutates data. It reports
+ * Read-only audit of the MongoDB collections. It never mutates data. It reports
  * broken cross-collection references (hard errors) and demo restaurants that
  * intentionally have no owner (warnings), so they are visible instead of
  * silently broken.
@@ -16,13 +16,8 @@
  *   1 - at least one hard integrity error
  */
 
-import fs from 'fs/promises';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+import 'dotenv/config';
+import store, { collections } from '../src/utils/mongoStore.js';
 
 const errors = [];
 const warnings = [];
@@ -35,34 +30,12 @@ function warn(message) {
   warnings.push(message);
 }
 
-async function readCollection(name) {
-  const filePath = path.join(DATA_DIR, `${name}.json`);
-  try {
-    const raw = await fs.readFile(filePath, 'utf8');
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      error(`Collection '${name}.json' must contain a JSON array`);
-      return [];
-    }
-    return parsed;
-  } catch (err) {
-    error(`Unable to read '${name}.json': ${err.message}`);
-    return [];
-  }
-}
-
-const collections = [
-  'users',
-  'customers',
-  'restaurants',
-  'menus',
-  'orders',
-  'delivery_partners',
-];
-
 const data = {};
-for (const name of collections) {
-  data[name] = await readCollection(name);
+try {
+  await store.connect({ ensureIndexes: false });
+  for (const name of collections) data[name] = await store.readCollection(name);
+} finally {
+  await store.close();
 }
 
 const indexById = (rows) => new Map(rows.map((row) => [row.id, row]));

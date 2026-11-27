@@ -2,7 +2,7 @@ import defaultDeliveryRepository from './delivery.repository.js';
 import defaultOrderRepository from '../orders/order.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
 import defaultAuthRepository, { AuthRepository } from '../auth/auth.repository.js';
-import { generateId } from '../../utils/jsonStore.js';
+import { generateId } from '../../utils/mongoStore.js';
 import {
   validateDeliveryPartnerCreate,
   validateDeliveryPartnerUpdate,

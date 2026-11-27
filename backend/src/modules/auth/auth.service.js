@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import defaultAuthRepository from './auth.repository.js';
 import { customerRepository } from '../customers/customer.repository.js';
-import { generateId } from '../../utils/jsonStore.js';
+import { generateId } from '../../utils/mongoStore.js';
 import { getJwtSecret, JWT_EXPIRES_IN } from '../../config/jwt.config.js';
 
 const ALLOWED_ROLES = ['customer', 'restaurant', 'delivery'];

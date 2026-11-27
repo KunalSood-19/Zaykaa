@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
-import { JsonStore, generateId } from '../src/utils/jsonStore.js';
+import { JsonStore, generateId } from './support/jsonStore.js';
 
 describe('JsonStore Foundation Tests', () => {
   let tempDir;
