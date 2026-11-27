@@ -4,10 +4,14 @@ import assert from 'node:assert/strict';
 import store from '../src/utils/mongoStore.js';
 import { randomUUID } from 'node:crypto';
 import { chromium } from 'playwright-core';
+import { startMemoryMongo } from './memory-mongo.js';
 
 const testDb = 'zj_' + randomUUID().replaceAll('-', '');
-process.env.MONGODB_DB_NAME = testDb;
 process.env.JWT_SECRET = randomUUID();
+const memory = process.env.ZAYKAA_MEMORY_DB === '1'
+  ? await startMemoryMongo({ dbName: testDb })
+  : null;
+if (!memory) process.env.MONGODB_DB_NAME = testDb;
 await store.connect();
 const { default: app } = await import('../src/app.js');
 const server = app.listen(0, '127.0.0.1');
@@ -47,51 +51,74 @@ try {
     for (const [id, value] of Object.entries(fields)) await page.locator('#'+id).fill(value);
   };
   const register = async (role, page) => {
-    await page.goto(`${origin}/${role}/`, {waitUntil:'domcontentloaded'});
+    await page.goto(`${origin}/${role}/`, { waitUntil: 'domcontentloaded' });
     const customer = role === 'customer';
-    if (customer) await page.click('#user-profile-badge');
-    await page.click(customer ? '#auth-tab-register' : role === 'restaurant' ? '[data-auth-tab="register"]' : '#tab-register');
-    const prefix = customer ? 'register-' : 'reg-';
-    for (const [key, val] of Object.entries({name:'Journey '+role,email:`${role}@example.test`,phone:'9876543210',password:randomUUID()})) {
-      await page.locator('#'+prefix+key).fill(val);
+    if (customer) {
+      await page.locator('#nav-login-btn').click();
+      await page.locator('#auth-tab-register').click();
+    } else {
+      await page.getByRole('button', {
+        name: role === 'restaurant' ? 'Register' : 'Register Courier',
+        exact: true,
+      }).click();
     }
-    await page.click(customer ? '#register-submit-btn' : `#${role==='delivery'?'delivery':'auth'}-register-form button[type=submit]`);
+    const fields = { name: 'Journey ' + role, email: `${role}@example.test`, phone: '9876543210', password: randomUUID() };
+    if (customer) {
+      for (const [key, val] of Object.entries(fields)) await page.locator('#register-' + key).fill(val);
+      await page.click('#register-submit-btn');
+      return;
+    }
+    await page.getByLabel('Full Name *').fill(fields.name);
+    await page.getByLabel('Email Address *').fill(fields.email);
+    await page.getByLabel('Password *').fill(fields.password);
+    await page.getByLabel('Phone Number *').fill(fields.phone);
+    await page.getByRole('button', {
+      name: role === 'restaurant' ? 'Create Restaurant Account' : 'Create Delivery Account',
+      exact: true,
+    }).click();
   };
-  await Promise.all([register('restaurant',r),register('delivery',d)]);
-  await fill(r, {'onboard-name':'Journey Kitchen','onboard-cuisines':'Indian','onboard-street':'10 Market Road','onboard-city':'Bengaluru','onboard-pincode':'560001','onboard-phone':'9876543210'});
-  await r.click('#restaurant-create-form button[type=submit]');
+  await Promise.all([register('restaurant', r), register('delivery', d)]);
+  await fill(r, { 'onboard-name': 'Journey Kitchen', 'onboard-cuisines': 'Indian', 'onboard-street': '10 Market Road', 'onboard-city': 'Bengaluru', 'onboard-pincode': '560001', 'onboard-phone': '9876543210' });
+  await r.getByRole('button', { name: 'Create Restaurant Profile', exact: true }).click();
   await r.waitForSelector('#edit-name');
-  await r.click('#nav-menu');
-  await r.click('#btn-open-add-menu');
-  await fill(r, {'item-name':'Journey Thali','item-price':'195.50'});
-  await r.click('#menu-item-form button[type=submit]');
-  await r.getByText('Journey Thali',{exact:true}).waitFor();
-  await r.click('#nav-orders');
-  await d.selectOption('#onboard-vehicle','Bicycle');
-  await d.click('#partner-onboarding-form button[type=submit]');
-  await d.waitForSelector('#partner-update-form');
-  await d.click('#duty-toggle');
-  await d.click('#nav-available');
-  await register('customer',c);
-  await c.locator('.restaurant-card').filter({hasText:'Journey Kitchen'}).click();
-  await c.click('.btn-add-item');
-  await c.click('#modal-close-btn');
-  await c.click('#nav-cart-btn');
+  await r.getByRole('link', { name: /Menu Catalog/ }).click();
+  await r.getByRole('button', { name: /Add Dish|Add First Dish/ }).first().click();
+  await fill(r, { 'item-name': 'Journey Thali', 'item-price': '195.50' });
+  await r.getByRole('button', { name: 'Save Dish', exact: true }).click();
+  await r.getByText('Journey Thali', { exact: true }).waitFor();
+  await r.getByRole('link', { name: /Incoming Orders/ }).click();
+  await d.locator('#onboard-vehicle').waitFor();
+  await d.selectOption('#onboard-vehicle', 'Bicycle');
+  await d.getByRole('button', { name: 'Register as Delivery Partner', exact: true }).click();
+  await d.waitForSelector('#edit-vehicle');
+  await d.locator('.duty-toggle-wrapper').click();
+  await d.getByRole('link', { name: /Available Orders/ }).click();
+  await register('customer', c);
+  await c.locator('#user-profile-badge').waitFor();
+  await c.locator('.restaurant-card').filter({ hasText: 'Journey Kitchen' }).click();
+  await c.locator('.btn-add-item').first().click();
+  await c.getByRole('button', { name: 'Close restaurant details', exact: true }).click();
+  await c.getByRole('button', { name: 'View shopping cart', exact: true }).click();
   await c.click('#cart-checkout-btn');
-  await fill(c,{'address-street':'20 Market Road','address-city':'Bengaluru','address-pincode':'560001'});
+  await fill(c, { 'address-street': '20 Market Road', 'address-city': 'Bengaluru', 'address-pincode': '560001' });
   await c.click('#checkout-submit-btn');
-  await c.click('#confirmation-track-btn');
-  const status = s => c.locator('#details-status-badge').getByText(s,{exact:true}).waitFor();
+  await c.getByRole('button', { name: /Track Live Order Status/ }).click();
+  const status = s => c.waitForFunction(
+    expected => document.querySelector('#order-details-modal .status-badge')?.textContent.trim() === expected,
+    s,
+    { timeout: 22000 }
+  );
   await status('Placed');
-  const advance = s => r.click(`[data-target-status="${s}"]`);
-  await advance('Accepted');
-  await d.click('.btn-claim-order');
-  await advance('Preparing');
-  await advance('Ready for Pickup');
+  const advance = label => r.getByRole('button', { name: label, exact: true }).click();
+  await advance('Accept');
+  await d.getByRole('button', { name: 'Accept Delivery', exact: true }).click();
+  await advance('Start Cooking');
+  await advance('Mark Ready');
   await status('Ready for Pickup');
-  await d.click('#btn-action-pickup');
-  await d.click('#btn-action-out');
-  await d.click('#btn-action-deliver');
+  await d.getByRole('button', { name: 'Refresh live data', exact: true }).click();
+  await d.getByRole('button', { name: /Confirm Package Pickup/ }).click();
+  await d.getByRole('button', { name: /Depart Restaurant/ }).click();
+  await d.getByRole('button', { name: /Confirm Delivery Handover/ }).click();
   await status('Delivered');
   const rows = name => store.readCollection(name);
   const orders = await rows('orders');
@@ -109,5 +136,5 @@ try {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));
   assert.equal(store.db.databaseName,testDb);
-  try { await store.db.dropDatabase(); } finally { await store.close(); }
+  try { await store.db.dropDatabase(); } finally { await store.close(); await memory?.stop(); }
 }
