@@ -100,3 +100,5 @@ function notifyListeners() {
     }
   });
 }
+
+// Session: LocalStorage persistence abstraction handling auth token, role, and user profiles.
