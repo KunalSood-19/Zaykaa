@@ -19,12 +19,11 @@
 
 ### Current Phase (CE-1)
 - **Backend:** Node.js (v24+), Express.js (v5+), ES Modules (`"type": "module"`), MongoDB Atlas (native Node.js driver, transactions), dotenv
-- **Frontend:** Semantic HTML5, Modern CSS3 (Vanilla), ES6+ JavaScript, Fetch API
-- **Architecture:** Modular Monolithic architecture with 4-tier layer pattern (Routes -> Controllers -> Services -> Repositories)
+- **Frontend:** React 19, React Router 7, Vite, plain JavaScript, reused portal stylesheets, Fetch API
+- **Architecture:** Modular Monolithic architecture with 4-tier layer pattern (Routes -> Controllers -> Services -> Repositories), plus three independent React entry points
 - **Tooling:** npm, nodemon, Git
 
 ### Planned Future Phases
-- **CE-2:** React.js, React Router
 - **Final Evaluation:** Socket.io real-time websockets, Leaflet/Mapbox live delivery tracking, geospatial discovery, payment gateway
 
 ---
@@ -46,16 +45,18 @@ For detailed breakdown and collaboration protocols, refer to [`docs/team-respons
 ```text
 zaykaa/
 ├── frontend/
-│   ├── customer/            # Customer portal views & assets
-│   ├── restaurant/          # Restaurant portal views & assets
-│   ├── delivery/            # Delivery partner portal views & assets
-│   ├── shared/              # Shared styles and client-side utilities
-│   │   ├── css/
-│   │   └── js/
-│   ├── assets/              # Static media assets
-│   │   ├── images/
-│   │   └── icons/
-│   └── index.html           # Setup placeholder / landing entrypoint
+│   ├── src/
+│   │   ├── apps/            # Customer, restaurant and delivery React portals
+│   │   ├── components/      # Shared React components
+│   │   ├── context/         # Auth, cart and theme providers
+│   │   ├── entries/         # One Vite entry point per portal
+│   │   ├── lib/             # API client, session, formatting, toasts
+│   │   └── styles/          # Ported portal stylesheets
+│   ├── assets/              # Static media assets copied into the build
+│   ├── customer.html        # Customer portal entry
+│   ├── restaurant.html      # Restaurant portal entry
+│   ├── delivery.html        # Delivery portal entry
+│   └── vite.config.js       # Multi-entry build and development proxy
 │
 ├── backend/
 │   ├── src/
@@ -69,8 +70,9 @@ zaykaa/
 │   │   ├── middleware/      # Auth, error handling, validation middleware
 │   │   ├── config/          # Environment and application constants
 │   │   ├── utils/           # Helper functions and formatters
-│   │   ├── app.js           # Express app, middleware, and route mounting
+│   │   ├── app.js           # Express app, API routes, React build hosting
 │   │   └── server.js        # Server listener and graceful shutdown
+│   ├── scripts/             # Journey, claim-contention and data audit checks
 │   ├── package.json         # Backend dependencies and scripts
 │   └── .env.example         # Environment configuration template
 │
@@ -93,18 +95,21 @@ zaykaa/
 
 ### Installation
 
-1. Navigate to the `backend/` directory:
+1. Install backend dependencies:
    ```bash
    cd backend
+   npm install
    ```
 
-2. Install dependencies:
+2. Install frontend dependencies:
    ```bash
+   cd ../frontend
    npm install
    ```
 
 3. Create the local environment file:
    ```bash
+   cd ../backend
    cp -n .env.example .env
    ```
 
@@ -112,22 +117,45 @@ Set `MONGODB_URI`, `MONGODB_DB_NAME`, and a private `JWT_SECRET` in `backend/.en
 
 ### Running the Application
 
+- **Build the React portals:**
+  ```bash
+  cd frontend
+  npm run build
+  ```
+  Vite writes `frontend/dist`, which Express serves.
+
 - **Production Mode:**
   ```bash
+  cd backend
   npm start
   ```
   Runs `node src/server.js` on port `3000` (or the port defined in `.env`).
 
 - **Development Mode (Hot Reloading):**
   ```bash
+  cd backend
   npm run dev
   ```
-  Runs `nodemon src/server.js` with automatic server reload on source code modifications.
+  Runs `nodemon src/server.js`. In a second terminal:
+  ```bash
+  cd frontend
+  npm run dev
+  ```
+  Vite serves the portals on port `5173` and proxies `/api` to `http://127.0.0.1:3000`.
+
+- **Offline development database:**
+  ```bash
+  cd backend
+  npm run dev:memory
+  ```
+  Starts a temporary in-memory MongoDB replica set for local UI work when Atlas is unavailable.
 
 ### Verification Endpoints
 
 Once the server is running:
-- **Web App / Placeholder:** [http://localhost:3000/](http://localhost:3000/)
+- **Customer Portal:** [http://localhost:3000/customer](http://localhost:3000/customer)
+- **Restaurant Portal:** [http://localhost:3000/restaurant](http://localhost:3000/restaurant)
+- **Delivery Portal:** [http://localhost:3000/delivery](http://localhost:3000/delivery)
 - **API Health Check:** [http://localhost:3000/api/health](http://localhost:3000/api/health)
 
 ---
