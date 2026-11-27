@@ -49,3 +49,5 @@ export const getCustomerOrders = async (req, res, next) => {
     next(err);
   }
 };
+
+// Controller: Handles profile retrieval, address book updates, and preference sync.
