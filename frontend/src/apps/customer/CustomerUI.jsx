@@ -1,0 +1,99 @@
+import { createContext, useContext, useMemo, useState } from 'react';
+import RestaurantModal from './components/RestaurantModal.jsx';
+import CartDrawer from './components/CartDrawer.jsx';
+import CheckoutModal from './components/CheckoutModal.jsx';
+import OrderConfirmationModal from './components/OrderConfirmationModal.jsx';
+import ConflictModal from './components/ConflictModal.jsx';
+import OrderDetailsModal from './components/OrderDetailsModal.jsx';
+import AuthModal from './components/AuthModal.jsx';
+import OffersModal from './components/OffersModal.jsx';
+
+const CustomerUIContext = createContext(null);
+
+export function CustomerUIProvider({ children }) {
+  const [restaurantId, setRestaurantId] = useState(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authTab, setAuthTab] = useState('login');
+  const [confirmationOrder, setConfirmationOrder] = useState(null);
+  const [detailsOrderId, setDetailsOrderId] = useState(null);
+  const [conflict, setConflict] = useState(null);
+  const [offersOpen, setOffersOpen] = useState(false);
+
+  const value = useMemo(
+    () => ({
+      openRestaurant: setRestaurantId,
+      openCart: () => setCartOpen(true),
+      openCheckout: () => {
+        setCartOpen(false);
+        setCheckoutOpen(true);
+      },
+      openAuth: (tab = 'login') => {
+        setAuthTab(tab);
+        setAuthOpen(true);
+      },
+      openConfirmation: setConfirmationOrder,
+      openOrderDetails: setDetailsOrderId,
+      openConflict: setConflict,
+      openOffers: () => setOffersOpen(true),
+    }),
+    []
+  );
+
+  return (
+    <CustomerUIContext.Provider value={value}>
+      {children}
+      <RestaurantModal
+        restaurantId={restaurantId}
+        onClose={() => setRestaurantId(null)}
+        onConflict={setConflict}
+      />
+      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
+      <CheckoutModal
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        onPlaced={(order) => {
+          setConfirmationOrder(order);
+          setCheckoutOpen(false);
+        }}
+      />
+      <OrderConfirmationModal
+        order={confirmationOrder}
+        onClose={() => setConfirmationOrder(null)}
+        onTrack={(order) => {
+          setConfirmationOrder(null);
+          if (order?.id) setDetailsOrderId(order.id);
+        }}
+      />
+      <OrderDetailsModal
+        orderId={detailsOrderId}
+        onClose={() => setDetailsOrderId(null)}
+      />
+      <ConflictModal
+        conflict={conflict}
+        onCancel={() => setConflict(null)}
+        onConfirm={() => {
+          if (conflict) {
+            // CartDrawer/restaurant modal handles the confirmed addition via
+            // the conflict payload callback below.
+            conflict.onDiscardAndAdd?.();
+          }
+          setConflict(null);
+        }}
+      />
+      <AuthModal
+        open={authOpen}
+        initialTab={authTab}
+        onClose={() => setAuthOpen(false)}
+      />
+      <OffersModal open={offersOpen} onClose={() => setOffersOpen(false)} />
+    </CustomerUIContext.Provider>
+  );
+}
+
+export function useCustomerUI() {
+  const context = useContext(CustomerUIContext);
+  if (!context) throw new Error('useCustomerUI must be used inside CustomerUIProvider');
+  return context;
+}
