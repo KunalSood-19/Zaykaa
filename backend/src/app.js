@@ -12,7 +12,12 @@ import store from './utils/mongoStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const frontendDir = path.resolve(__dirname, '../../frontend');
+const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
+const portalEntryPoints = {
+  customer: 'customer.html',
+  restaurant: 'restaurant.html',
+  delivery: 'delivery.html'
+};
 
 const app = express();
 app.disable('x-powered-by');
@@ -30,11 +35,19 @@ app.use(express.urlencoded({ extended: true }));
 
 // Redirect root '/' to customer portal
 app.get('/', (req, res) => {
-  res.redirect('/customer/index.html');
+  res.redirect('/customer');
 });
 
-// Serve static frontend files
-app.use(express.static(frontendDir));
+// Serve the React build (three independently styled portal entry points).
+app.use(express.static(frontendDistDir, { index: false }));
+
+// Client-side routes inside a portal return that portal's HTML shell.
+app.get(/^\/(customer|restaurant|delivery)(\/.*)?$/, (req, res, next) => {
+  const portal = req.path.split('/')[1];
+  res.sendFile(path.join(frontendDistDir, portalEntryPoints[portal]), err => {
+    if (err) next(err);
+  });
+});
 
 // Health check endpoint
 app.get('/api/health', async (req, res) => {
