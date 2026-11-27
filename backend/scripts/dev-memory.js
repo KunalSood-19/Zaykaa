@@ -12,3 +12,5 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 await import('../src/server.js');
+
+// Script: Launches backend service backed by an ephemeral in-memory database instance.
