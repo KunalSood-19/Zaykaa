@@ -512,3 +512,5 @@ export class RestaurantService {
 const defaultRestaurantService = new RestaurantService();
 export const restaurantService = defaultRestaurantService;
 export default defaultRestaurantService;
+
+// Logic: Manages restaurant isOpen operational flags and delivery radius validations.
