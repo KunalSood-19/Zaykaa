@@ -40,3 +40,5 @@ export class ApiError extends Error {
     return new ApiError(500, code, message);
   }
 }
+
+// Error Model: Standardized application error carrying HTTP status and structured code.
