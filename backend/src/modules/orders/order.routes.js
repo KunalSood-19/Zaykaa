@@ -1,3 +1,7 @@
+/**
+ * @file order.routes.js
+ * @description Express routing for multi-role order operations.
+ */
 import { Router } from 'express';
 import defaultOrderController from './order.controller.js';
 import { authenticateToken, authorizeRoles } from '../../middleware/auth.middleware.js';
