@@ -188,5 +188,20 @@ describe('Restaurant Portal React Modules', () => {
       assert.ok(css.includes('var(--border-gold)'));
       assert.ok(css.includes('.theme-toggle-btn'));
     });
+
+    test('restaurant.css styles router links and resets the brand button', async () => {
+      const fs = await import('node:fs/promises');
+      const css = await fs.readFile(
+        new URL('../../frontend/src/styles/restaurant.css', import.meta.url),
+        'utf8'
+      );
+
+      // React Router renders anchors, so the nav rules must not target <button>.
+      assert.ok(css.includes('.nav-item .nav-btn'));
+      assert.ok(!css.includes('.nav-item button'));
+      // The brand is a <button>; it needs native chrome removed.
+      assert.match(css, /\.brand-button\s*{[^}]*background: transparent/);
+      assert.match(css, /\.brand-button\s*{[^}]*border: 0/);
+    });
   });
 });
