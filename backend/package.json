@@ -22,6 +22,9 @@
     "express",
     "node"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "author": "Zaykaa Engineering Team",
   "license": "ISC",
   "dependencies": {

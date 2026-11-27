@@ -158,6 +158,13 @@ Once the server is running:
 - **Delivery Portal:** [http://localhost:3000/delivery](http://localhost:3000/delivery)
 - **API Health Check:** [http://localhost:3000/api/health](http://localhost:3000/api/health)
 
+### Deployment
+
+The whole platform (Express API + all three React portals) deploys as a single
+free Render Web Service backed by MongoDB Atlas M0, with no card or
+subscription. Step-by-step instructions, environment variables, and the
+keep-alive setup are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ---
 
 ## 6. Current Implementation Status (Prompt 1.0)
