@@ -16,3 +16,5 @@ export function resolveRestaurantImage(restaurant) {
   }
   return '/images/khazana-palace.jpg';
 }
+
+// Media: Resolves restaurant banner visuals with automatic local fallback image assignment.
