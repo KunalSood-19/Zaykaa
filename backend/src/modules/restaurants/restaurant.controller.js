@@ -1,3 +1,7 @@
+/**
+ * @file restaurant.controller.js
+ * @description Controller handlers for restaurant discovery, filtering, and profile updates.
+ */
 import defaultRestaurantService from './restaurant.service.js';
 
 export class RestaurantController {
