@@ -170,3 +170,11 @@ The test also reads the final MongoDB records to verify a single delivered order
 the total in paise, and the courier's completed count and released assignment.
 It covers the successful desktop journey; it is not a production load test or
 a mobile-device compatibility certification.
+
+### Verify courier claim contention
+
+Run `cd backend && npm run test:claims`. It creates a throwaway MongoDB
+database and races two couriers for one order, then one courier for two orders.
+It asserts that exactly one claim commits each time, the winner is persisted,
+and the losing courier or order is left untouched. The throwaway database is
+dropped afterward; the demo database is never modified.
