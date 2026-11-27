@@ -168,3 +168,5 @@ export function validateDeliveryPartnerUpdate(data) {
     errors,
   };
 }
+
+// Validation: Validates vehicle registration patterns, phone contact, and availability flags.
