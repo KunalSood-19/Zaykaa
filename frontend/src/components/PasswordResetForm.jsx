@@ -228,3 +228,5 @@ export default function PasswordResetForm({ variant = 'partner', initialEmail = 
     </div>
   );
 }
+
+// Form: Multi-step password reset UI capturing verification code and new password.
