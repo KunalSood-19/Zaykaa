@@ -1,3 +1,7 @@
+/**
+ * @file auth.routes.js
+ * @description Express router definitions for public and protected authentication endpoints.
+ */
 import { Router } from 'express';
 import defaultAuthController from './auth.controller.js';
 import { authenticateToken } from '../../middleware/auth.middleware.js';
