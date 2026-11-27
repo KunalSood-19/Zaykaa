@@ -1,3 +1,7 @@
+/**
+ * @file auth.controller.js
+ * @description Controller actions for user registration, credential authentication, and profile retrieval.
+ */
 import defaultAuthService from './auth.service.js';
 
 export class AuthController {
