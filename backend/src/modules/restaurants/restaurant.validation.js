@@ -433,3 +433,5 @@ export function validateRestaurantUpdate(data) {
         errors,
     };
 }
+
+// Validation: Validates restaurant name, cuisine options, address fields, and phone formatting.
