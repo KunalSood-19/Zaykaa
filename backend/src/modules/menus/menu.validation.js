@@ -1,4 +1,8 @@
 /**
+ * @file menu.validation.js
+ * @description Validation rules for menu item pricing, descriptions, and category tags.
+ */
+/**
  * Zaykaa Menu Item Input Validation
  *
  * Provides reusable validation for menu item creation and partial updates
