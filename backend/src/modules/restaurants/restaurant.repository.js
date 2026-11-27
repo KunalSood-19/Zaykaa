@@ -1,3 +1,7 @@
+/**
+ * @file restaurant.repository.js
+ * @description Data access layer for restaurant establishment profiles and owner lookups.
+ */
 import defaultStore, { generateId } from '../../utils/mongoStore.js';
 
 export class RestaurantRepository {
