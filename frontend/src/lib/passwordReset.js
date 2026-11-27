@@ -1,3 +1,7 @@
+/**
+ * @file passwordReset.js
+ * @description Client workflow utilities for multi-step password recovery and OTP verification.
+ */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const RESET_CODE_LENGTH = 6;
