@@ -1,3 +1,7 @@
+/**
+ * @file deliveryWorkflow.js
+ * @description UI state machine helpers for courier order acceptance and transit updates.
+ */
 export const VEHICLE_TYPES = ['Motorcycle', 'Scooter', 'Bicycle', 'Electric Vehicle'];
 
 /** A courier with an active assignment cannot go online for another pickup. */
