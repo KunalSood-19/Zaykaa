@@ -33,7 +33,6 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: resolve(import.meta.dirname, 'index.html'),
         customer: resolve(import.meta.dirname, 'customer.html'),
         restaurant: resolve(import.meta.dirname, 'restaurant.html'),
         delivery: resolve(import.meta.dirname, 'delivery.html'),
