@@ -1,3 +1,7 @@
+/**
+ * @file auth.middleware.js
+ * @description Universal JWT authentication and role-based access control (RBAC) middleware.
+ */
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../config/jwt.config.js';
 import defaultAuthRepository from '../modules/auth/auth.repository.js';
