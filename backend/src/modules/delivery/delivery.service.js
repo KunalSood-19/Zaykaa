@@ -981,3 +981,5 @@ export class DeliveryService {
 
 const defaultDeliveryService = new DeliveryService();
 export default defaultDeliveryService;
+
+// Workflow: State transitions enforce OUT_FOR_DELIVERY prior to DELIVERED resolution.
