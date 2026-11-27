@@ -57,3 +57,5 @@ process.on('SIGTERM', () => handleShutdown('SIGTERM'));
 process.on('SIGINT', () => handleShutdown('SIGINT'));
 
 export default server;
+
+// Note: process listener handles graceful server shutdown on SIGTERM/SIGINT signals.
