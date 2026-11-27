@@ -1,3 +1,7 @@
+/**
+ * @file customer.routes.js
+ * @description Express routing for customer profile management and order retrieval.
+ */
 import express from 'express';
 import { getProfile, updateProfile, getCustomerOrders } from './customer.controller.js';
 import { resolveCustomerIdentity } from '../../middleware/identity.middleware.js';
