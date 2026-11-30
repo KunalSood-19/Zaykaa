@@ -9,6 +9,8 @@
  * strictly adhering to canonical data models and API contracts.
  */
 
+import { isValidDietaryType } from '../../constants/dietary.js';
+
 const PROTECTED_FIELDS = ['id', 'ownerId', 'createdAt', 'updatedAt'];
 const ALLOWED_CREATE_FIELDS = [
     'name',
@@ -18,6 +20,8 @@ const ALLOWED_CREATE_FIELDS = [
     'phone',
     'imageUrl',
     'isOpen',
+    'isVegOnly',
+    'dietaryTags',
 ];
 const ALLOWED_UPDATE_FIELDS = ALLOWED_CREATE_FIELDS;
 const ALLOWED_ADDRESS_FIELDS = ['street', 'city', 'pincode'];
@@ -229,6 +233,28 @@ export function validateRestaurantCreate(data) {
         }
     }
 
+    // 11. Validate dietary classification flags
+    if ('isVegOnly' in data && data.isVegOnly !== undefined && data.isVegOnly !== null) {
+        if (typeof data.isVegOnly !== 'boolean') {
+            errors.push({ field: 'isVegOnly', message: 'isVegOnly must be a boolean value' });
+        }
+    }
+
+    if ('dietaryTags' in data && data.dietaryTags !== undefined && data.dietaryTags !== null) {
+        if (!Array.isArray(data.dietaryTags)) {
+            errors.push({ field: 'dietaryTags', message: 'dietaryTags must be an array' });
+        } else {
+            data.dietaryTags.forEach((tag, index) => {
+                if (!isValidDietaryType(tag)) {
+                    errors.push({
+                        field: `dietaryTags[${index}]`,
+                        message: 'Each dietary tag must be veg, nonveg, egg, vegan or jain',
+                    });
+                }
+            });
+        }
+    }
+
     return {
         valid: errors.length === 0,
         errors,
@@ -425,6 +451,28 @@ export function validateRestaurantUpdate(data) {
     if ('isOpen' in data) {
         if (typeof data.isOpen !== 'boolean') {
             errors.push({ field: 'isOpen', message: 'isOpen must be a boolean value' });
+        }
+    }
+
+    // 12. Validate dietary classification flags
+    if ('isVegOnly' in data) {
+        if (typeof data.isVegOnly !== 'boolean') {
+            errors.push({ field: 'isVegOnly', message: 'isVegOnly must be a boolean value' });
+        }
+    }
+
+    if ('dietaryTags' in data) {
+        if (!Array.isArray(data.dietaryTags)) {
+            errors.push({ field: 'dietaryTags', message: 'dietaryTags must be an array' });
+        } else {
+            data.dietaryTags.forEach((tag, index) => {
+                if (!isValidDietaryType(tag)) {
+                    errors.push({
+                        field: `dietaryTags[${index}]`,
+                        message: 'Each dietary tag must be veg, nonveg, egg, vegan or jain',
+                    });
+                }
+            });
         }
     }
 
