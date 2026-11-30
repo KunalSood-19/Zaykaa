@@ -8,9 +8,19 @@ const emptyForm = {
   price: '',
   description: '',
   imageUrl: '',
-  isVeg: false,
+  dietaryType: 'nonveg',
   isAvailable: true,
 };
+
+const dietaryOptions = [
+  ['veg', 'Vegetarian'],
+  ['nonveg', 'Non-Vegetarian'],
+  ['egg', 'Eggetarian'],
+  ['vegan', 'Vegan'],
+  ['jain', 'Jain'],
+];
+
+const VEG_TYPES = new Set(['veg', 'vegan', 'jain']);
 
 export default function RestaurantMenuItemModal({ open, item, saving, onClose, onSave }) {
   const [form, setForm] = useState(emptyForm);
@@ -24,7 +34,7 @@ export default function RestaurantMenuItemModal({ open, item, saving, onClose, o
         price: ((item.price || 0) / 100).toFixed(2),
         description: item.description || '',
         imageUrl: item.imageUrl || '',
-        isVeg: Boolean(item.isVeg),
+        dietaryType: item.dietaryType || (item.isVeg ? 'veg' : 'nonveg'),
         isAvailable: item.isAvailable !== false,
       });
     } else {
@@ -52,7 +62,8 @@ export default function RestaurantMenuItemModal({ open, item, saving, onClose, o
       price,
       description: form.description.trim(),
       ...(form.imageUrl.trim() ? { imageUrl: form.imageUrl.trim() } : {}),
-      isVeg: form.isVeg,
+      dietaryType: form.dietaryType,
+      isVeg: VEG_TYPES.has(form.dietaryType),
       isAvailable: form.isAvailable,
     });
   };
@@ -153,17 +164,25 @@ export default function RestaurantMenuItemModal({ open, item, saving, onClose, o
             </div>
 
             <div className="form-group" style={{ marginTop: '0.5rem' }}>
-              <label className="switch-label">
-                <div className="switch">
-                  <input
-                    type="checkbox"
-                    checked={form.isVeg}
-                    onChange={(event) => setForm((current) => ({ ...current, isVeg: event.target.checked }))}
-                  />
-                  <span className="switch-slider" />
-                </div>
-                <span>Vegetarian dish</span>
-              </label>
+              <label className="form-label" htmlFor="item-dietary">Food Classification *</label>
+              <select
+                id="item-dietary"
+                className="form-select"
+                required
+                value={form.dietaryType}
+                onChange={(event) =>
+                  setForm((current) => ({ ...current, dietaryType: event.target.value }))
+                }
+              >
+                {dietaryOptions.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <span className="form-hint">
+                Shown to customers in Veg/Non-Veg discovery filters.
+              </span>
             </div>
 
             <div className="form-group" style={{ marginTop: '0.5rem' }}>

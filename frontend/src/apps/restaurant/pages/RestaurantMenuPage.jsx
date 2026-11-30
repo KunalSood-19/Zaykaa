@@ -7,6 +7,14 @@ import RestaurantMenuItemModal from '../components/RestaurantMenuItemModal.jsx';
 
 const categories = ['All', 'Starters', 'Main Course', 'Breads', 'Desserts', 'Beverages'];
 
+const dietaryLabels = {
+  veg: 'Veg',
+  nonveg: 'Non-Veg',
+  egg: 'Egg',
+  vegan: 'Vegan',
+  jain: 'Jain',
+};
+
 export default function RestaurantMenuPage() {
   const { restaurant } = useRestaurantWorkspace();
   const [items, setItems] = useState([]);
@@ -212,11 +220,12 @@ export default function RestaurantMenuPage() {
                   <div className="menu-card-header">
                     <div>
                       <span className="dish-category">{item.category}</span>
-                      {item.isVeg && (
-                        <span className="badge badge-accepted" style={{ marginLeft: '0.4rem' }}>
-                          Veg
-                        </span>
-                      )}
+                      <span
+                        className={`dietary-badge is-${item.dietaryType || (item.isVeg ? 'veg' : 'nonveg')}`}
+                      >
+                        {dietaryLabels[item.dietaryType || (item.isVeg ? 'veg' : 'nonveg')] ||
+                          'Non-Veg'}
+                      </span>
                       <h3 className="dish-name">{item.name}</h3>
                     </div>
                     <span className="dish-price">{formatPaise(item.price)}</span>
