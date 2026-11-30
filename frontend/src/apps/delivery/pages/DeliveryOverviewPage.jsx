@@ -182,3 +182,5 @@ export default function DeliveryOverviewPage() {
     </main>
   );
 }
+
+// Component View: Delivery partner dashboard displaying daily completed drops and earnings overview.
