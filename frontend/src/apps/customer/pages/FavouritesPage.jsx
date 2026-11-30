@@ -89,3 +89,5 @@ export default function FavouritesPage() {
     </div>
   );
 }
+
+// Component View: Curated list of customer bookmarked restaurants with quick-order shortcuts.
