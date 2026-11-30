@@ -1,0 +1,29 @@
+name: Keep Zaykaa awake
+
+# Free backup for Render's 15-minute spin-down. The server also self-pings via
+# RENDER_EXTERNAL_URL; this workflow keeps the app warm even if that is blocked.
+#
+# Setup: Repository -> Settings -> Secrets and variables -> Actions ->
+# New repository secret -> name ZAYKAA_URL, value https://<your-app>.onrender.com
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health endpoint
+        env:
+          ZAYKAA_URL: ${{ secrets.ZAYKAA_URL }}
+        run: |
+          if [ -z "$ZAYKAA_URL" ]; then
+            echo "ZAYKAA_URL secret is not set; skipping."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 45 "$ZAYKAA_URL/api/health"

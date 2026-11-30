@@ -1,0 +1,208 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../../../lib/api.js';
+import { useAuth } from '../../../context/AuthContext.jsx';
+import { useCustomerUI } from '../CustomerUI.jsx';
+import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
+import Icon from '../../../components/Icon.jsx';
+
+const filters = [
+  ['all', 'All Orders'],
+  ['active', 'Active Orders'],
+  ['delivered', 'Delivered'],
+  ['cancelled', 'Cancelled'],
+];
+
+const activeStatuses = [
+  'placed',
+  'accepted',
+  'preparing',
+  'ready for pickup',
+  'picked up',
+  'out for delivery',
+];
+
+export default function OrdersPage() {
+  const { isAuthenticated } = useAuth();
+  const { openOrderDetails, openAuth } = useCustomerUI();
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState([]);
+  const [filter, setFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    api
+      .getCustomerOrders({ page: 1, limit: 50 })
+      .then((response) => {
+        if (!cancelled) {
+          setOrders(Array.isArray(response.data) ? response.data : []);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, reloadKey]);
+
+  const visible = orders.filter((order) => {
+    const status = (order.status || '').toLowerCase().trim();
+    if (filter === 'active') return activeStatuses.includes(status);
+    if (filter === 'delivered') return status === 'delivered';
+    if (filter === 'cancelled') return status === 'cancelled' || status === 'rejected';
+    return true;
+  });
+
+  if (!isAuthenticated) {
+    return (
+      <div className="content-view active-view" id="view-orders">
+        <section className="state-container" style={{ marginTop: '3rem' }}>
+          <div className="state-icon">🔐</div>
+          <h3 className="state-title">Sign in to view your orders</h3>
+          <p className="state-message">
+            Your order history and live tracking are available once you sign in.
+          </p>
+          <button className="btn-primary" type="button" onClick={() => openAuth('login')}>
+            Sign In
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className="content-view active-view" id="view-orders">
+      <section className="section-top-row">
+        <div>
+          <h1 className="section-heading">My Orders</h1>
+          <p className="orders-page-sub">Track active deliveries and revisit your past cravings.</p>
+        </div>
+        <button
+          id="refresh-orders-btn"
+          className="btn-refresh-pill"
+          type="button"
+          onClick={() => setReloadKey((key) => key + 1)}
+        >
+          <Icon name="refresh" size={14} />
+          <span>Refresh Status</span>
+        </button>
+      </section>
+
+      <div className="order-status-tabs" role="group" aria-label="Filter orders by status">
+        {filters.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`order-filter-chip ${filter === key ? 'active' : ''}`}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="orders-content-area">
+        {loading && (
+          <div className="orders-skeleton-grid">
+            <div className="order-skeleton-card shimmer" />
+            <div className="order-skeleton-card shimmer" />
+            <div className="order-skeleton-card shimmer" />
+          </div>
+        )}
+
+        {!loading && error && (
+          <div className="state-container">
+            <div className="state-icon">⚠️</div>
+            <h3 className="state-title">Unable to Load Orders</h3>
+            <p className="state-message">{error.message || 'Please check your connection and try again.'}</p>
+            <button className="btn-primary" type="button" onClick={() => setReloadKey((key) => key + 1)}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && visible.length === 0 && (
+          <div className="state-container">
+            <div className="state-icon">📦</div>
+            <h3 className="state-title">No Orders Found</h3>
+            <p className="state-message">You haven't placed any orders matching this filter yet.</p>
+            <button className="btn-primary" type="button" onClick={() => navigate('/')}>
+              Explore Restaurants
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && visible.length > 0 && (
+          <div className="orders-grid">
+            {visible.map((order) => {
+              const status = order.status || 'Placed';
+              const items = (order.items || [])
+                .map((item) => `${item.quantity || 1}x ${item.name || 'Dish'}`)
+                .join(', ');
+              return (
+                <article
+                  className="order-card"
+                  key={order.id}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`View order ${order.id} from ${order.restaurantName || 'Restaurant'}`}
+                  onClick={() => openOrderDetails(order.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      openOrderDetails(order.id);
+                    }
+                  }}
+                >
+                  <div className="order-card-header">
+                    <div className="order-restaurant-info">
+                      <div className="order-restaurant-avatar">🍲</div>
+                      <div>
+                        <h3 className="order-restaurant-name">{order.restaurantName || 'Restaurant'}</h3>
+                        <div className="order-id-meta">
+                          Order #{order.id} • {formatDateTime(order.timestamps?.createdAt || order.createdAt)}
+                        </div>
+                      </div>
+                    </div>
+                    <span className={`status-badge ${getStatusBadgeClass(status)}`}>{status}</span>
+                  </div>
+                  <div className="order-card-body">
+                    <p className="order-items-preview">{items || 'Delicious curated items'}</p>
+                  </div>
+                  <div className="order-card-footer">
+                    <div className="order-price-group">
+                      <span className="order-price-label">Total Amount</span>
+                      <span className="order-price-val">
+                        ₹{Number(order.pricing?.total || 0).toFixed(2)}
+                      </span>
+                    </div>
+                    <button className="btn-track-order" type="button">
+                      <span>Track &amp; Details</span>
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Component View: Chronological order history showing live tracking progress and receipt details.

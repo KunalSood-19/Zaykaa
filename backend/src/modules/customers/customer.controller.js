@@ -1,3 +1,7 @@
+/**
+ * @file customer.controller.js
+ * @description Controller actions for customer profiles, addresses, and order history.
+ */
 import { customerService } from './customer.service.js';
 import { orderService } from '../orders/order.service.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
@@ -45,3 +49,5 @@ export const getCustomerOrders = async (req, res, next) => {
     next(err);
   }
 };
+
+// Controller: Handles profile retrieval, address book updates, and preference sync.

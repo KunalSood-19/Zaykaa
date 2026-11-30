@@ -1,93 +1,135 @@
+/**
+ * @file auth.middleware.js
+ * @description Universal JWT authentication and role-based access control (RBAC) middleware.
+ */
 import jwt from 'jsonwebtoken';
-import { ApiError } from '../utils/apiError.js';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'zaykaa_super_secret_jwt_key_2026';
+import { getJwtSecret } from '../config/jwt.config.js';
+import defaultAuthRepository from '../modules/auth/auth.repository.js';
 
 /**
- * Universal Authentication Middleware
- * 1. Checks Authorization: Bearer <JWT>
- * 2. If valid JWT provided, extracts user payload and attaches to req.user
- * 3. Gracefully supports x-customer-id and default test customer for backward compatibility
+ * Creates authentication and authorization middleware instances with optional
+ * custom repository dependency (useful for unit testing with isolated stores).
+ *
+ * @param {import('../modules/auth/auth.repository.js').AuthRepository} [repository]
  */
-export const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const customerIdHeader = req.headers['x-customer-id'];
+export function createAuthMiddleware(repository = defaultAuthRepository) {
+  /**
+   * Middleware to authenticate incoming requests via strict Bearer JWT token.
+   * Loads active user from storage and attaches sanitized user to req.user.
+   */
+  const authenticateToken = async (req, res, next) => {
+    const authHeader = req.headers.authorization;
 
-  if (authHeader && typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Authentication token is required',
+        },
+      });
+    }
 
+    const token = authHeader.substring(7).trim();
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Authentication token is missing',
+        },
+      });
+    }
+
+    let decoded;
     try {
-      const decoded = jwt.verify(token, JWT_SECRET);
-      req.user = decoded;
-      return next();
+      const secret = getJwtSecret();
+      decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
     } catch (err) {
-      if (err.name === 'TokenExpiredError') {
-        return next(ApiError.unauthorized('Your session has expired. Please log in again.', 'TOKEN_EXPIRED'));
+      const isExpired = err.name === 'TokenExpiredError';
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: isExpired ? 'Authentication token has expired' : 'Invalid authentication token',
+        },
+      });
+    }
+
+    const userId = decoded?.userId || decoded?.id;
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Invalid authentication token payload',
+        },
+      });
+    }
+
+    // Load active user from persistence layer rather than trusting token claims alone
+    try {
+      const user = await repository.findById(userId);
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          error: {
+            code: 'UNAUTHORIZED',
+            message: 'User account no longer exists',
+          },
+        });
       }
-      return next(ApiError.unauthorized('Invalid or corrupted authentication token', 'INVALID_TOKEN'));
+
+      // Attach sanitized user object (excluding passwordHash)
+      // eslint-disable-next-line no-unused-vars
+      const { passwordHash, ...safeUser } = user;
+      req.user = safeUser;
+      return next();
+    } catch (dbErr) {
+      return next(dbErr);
     }
-  }
-
-  // Backward compatibility for Phase CE-1 testing & simulated headers
-  let resolvedId = null;
-  if (customerIdHeader && typeof customerIdHeader === 'string' && customerIdHeader.trim()) {
-    resolvedId = customerIdHeader.trim();
-  } else {
-    // Default test customer fallback for existing automated test suite compatibility
-    resolvedId = 'cust_8829';
-  }
-
-  req.user = {
-    id: resolvedId,
-    role: 'customer'
   };
 
-  next();
-};
+  /**
+   * Role-based authorization middleware generator.
+   * Accepts one or more required roles.
+   *
+   * @param {...(string|string[])} roles - Allowed role(s) (e.g. 'restaurant', or ['restaurant', 'delivery'])
+   */
+  const authorizeRoles = (...roles) => {
+    const allowedRoles = roles.flat().map((r) => String(r).trim());
 
-/**
- * Strict JWT Authentication Middleware (Requires valid Bearer token)
- */
-export const requireAuth = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
+    return (req, res, next) => {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          error: {
+            code: 'UNAUTHORIZED',
+            message: 'Authentication required before authorization',
+          },
+        });
+      }
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return next(ApiError.unauthorized('Authentication required. Please provide a Bearer token.', 'UNAUTHORIZED'));
-  }
+      if (!allowedRoles.includes(req.user.role)) {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'FORBIDDEN',
+            message: `Access denied: requires one of the following roles: [${allowedRoles.join(', ')}]`,
+          },
+        });
+      }
 
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    if (err.name === 'TokenExpiredError') {
-      return next(ApiError.unauthorized('Your session has expired. Please log in again.', 'TOKEN_EXPIRED'));
-    }
-    return next(ApiError.unauthorized('Invalid or corrupted authentication token', 'INVALID_TOKEN'));
-  }
-};
-
-/**
- * Role-Based Access Control (RBAC) Middleware
- * Usage: authorizeRoles('customer', 'restaurant')
- */
-export const authorizeRoles = (...allowedRoles) => {
-  return (req, res, next) => {
-    if (!req.user || !req.user.role) {
-      return next(ApiError.unauthorized('Authentication required to verify permissions', 'UNAUTHORIZED'));
-    }
-
-    if (!allowedRoles.includes(req.user.role)) {
-      return next(
-        ApiError.forbidden(
-          `Access forbidden: required role (${allowedRoles.join(' or ')}), your role is ${req.user.role}`,
-          'FORBIDDEN_ROLE'
-        )
-      );
-    }
-
-    next();
+      return next();
+    };
   };
-};
+
+  return { authenticateToken, authorizeRoles };
+}
+
+// Default singleton exports
+const defaultAuthMiddleware = createAuthMiddleware();
+export const authenticateToken = defaultAuthMiddleware.authenticateToken;
+export const requireAuth = authenticateToken;
+export const authorizeRoles = defaultAuthMiddleware.authorizeRoles;
+export default defaultAuthMiddleware;

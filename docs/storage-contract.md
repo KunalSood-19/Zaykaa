@@ -1,4 +1,21 @@
-# Zaykaa JSON Storage Engine & Repository Contract
+# Zaykaa storage contract
+
+The running application uses **MongoDB**, configured by `MONGODB_URI` and
+`MONGODB_DB_NAME`. The six collections are `users`, `customers`, `restaurants`,
+`menus`, `orders`, and `delivery_partners`. Each document has a unique public
+string `id`. MongoDB's internal `_id` is excluded from repository results.
+
+Profile linkage, order transitions, delivery claims and completion run in replica
+set transactions. The compatibility layer currently reads collection snapshots
+where older services use JavaScript predicates, and writes only the changed
+documents. This preserves the existing contracts but is not an indexed query
+strategy for high traffic.
+
+Startup requires successful database connectivity and index creation. The health
+endpoint checks the database and returns `503` if it is unavailable. No runtime
+fallback writes to local files. For import and test commands, see the README.
+
+## Historical CE-1 design (retired)
 
 This document specifies the technical design, serialization rules, atomic write protocols, and repository interfaces for the **CE-1 JSON Storage Engine** in **Zaykaa**.
 

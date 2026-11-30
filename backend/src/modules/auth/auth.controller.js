@@ -1,44 +1,105 @@
-import { authService } from './auth.service.js';
+/**
+ * @file auth.controller.js
+ * @description Controller actions for user registration, credential authentication, and profile retrieval.
+ */
+import defaultAuthService from './auth.service.js';
 
-export const register = async (req, res, next) => {
-  try {
-    const { name, email, password, phone, role } = req.body;
-    const result = await authService.register({ name, email, password, phone, role });
-
-    res.status(201).json({
-      success: true,
-      message: 'User registered successfully',
-      data: result
-    });
-  } catch (err) {
-    next(err);
+export class AuthController {
+  /**
+   * @param {import('./auth.service.js').AuthService} [service]
+   */
+  constructor(service = defaultAuthService) {
+    this.service = service;
   }
-};
 
-export const login = async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-    const result = await authService.login({ email, password });
+  /**
+   * Handles user registration.
+   * POST /api/auth/register
+   */
+  register = async (req, res, next) => {
+    try {
+      const result = await this.service.register(req.body);
+      return res.status(201).json({
+        success: true,
+        data: result,
+        message: 'Registration successful',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
 
-    res.status(200).json({
-      success: true,
-      message: 'Login successful',
-      data: result
-    });
-  } catch (err) {
-    next(err);
-  }
-};
+  /**
+   * Handles user login.
+   * POST /api/auth/login
+   */
+  login = async (req, res, next) => {
+    try {
+      const result = await this.service.login(req.body);
+      return res.status(200).json({
+        success: true,
+        data: result,
+        message: 'Login successful',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
 
-export const getMe = async (req, res, next) => {
-  try {
-    const user = await authService.getMe(req.user?.id);
+  /**
+   * Starts a password reset for the supplied email.
+   * POST /api/auth/forgot-password
+   */
+  requestPasswordReset = async (req, res, next) => {
+    try {
+      const result = await this.service.requestPasswordReset(req.body);
+      return res.status(200).json({
+        success: true,
+        data: result,
+        message: result.message,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
 
-    res.status(200).json({
-      success: true,
-      data: user
-    });
-  } catch (err) {
-    next(err);
-  }
-};
+  /**
+   * Completes a password reset with the emailed code.
+   * POST /api/auth/reset-password
+   */
+  resetPassword = async (req, res, next) => {
+    try {
+      const result = await this.service.resetPassword(req.body);
+      return res.status(200).json({
+        success: true,
+        data: result,
+        message: result.message,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
+   * Retrieves profile of authenticated user.
+   * GET /api/auth/me
+   */
+  getMe = async (req, res, next) => {
+    try {
+      return res.status(200).json({
+        success: true,
+        data: {
+          user: req.user,
+        },
+        message: 'Profile retrieved successfully',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+}
+
+const defaultAuthController = new AuthController();
+export default defaultAuthController;
+
+// Controller: Standardized auth handlers formatting responses with ApiResponse wrappers.

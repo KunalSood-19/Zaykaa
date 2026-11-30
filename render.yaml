@@ -1,0 +1,37 @@
+# Render blueprint: one free Web Service runs the Express API and serves the
+# React build, so all three portals deploy together.
+#
+# 1. Push this file.
+# 2. Render Dashboard -> New -> Blueprint -> pick this repository.
+# 3. Fill MONGODB_URI when prompted (Atlas free M0).
+#
+# Free services sleep after ~15 minutes idle. The server pings its own
+# RENDER_EXTERNAL_URL every 10 minutes to stay awake; see docs/DEPLOYMENT.md
+# for a free external cron as a backup.
+services:
+  - type: web
+    name: zaykaa
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --omit=dev
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: zaykaa
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 24h
+      # Demo-only: no email provider is configured yet, so the reset code is
+      # returned by the API. Remove this line once real email delivery exists.
+      - key: PASSWORD_RESET_DEMO
+        value: "true"

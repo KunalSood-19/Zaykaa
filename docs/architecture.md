@@ -142,3 +142,5 @@ To eliminate duplication and prevent status desynchronization:
 
 1. **API Independence:** Because the frontend and backend communicate strictly via REST JSON contracts, replacing Vanilla JS with React components in CE-2 requires zero backend structural changes.
 2. **Real-Time Extension (Final Evaluation):** The Express HTTP server instance created in `src/server.js` is already isolated from `src/app.js`, allowing Socket.io to attach seamlessly (`const io = new Server(server)`).
+
+<!-- Architecture: Component interactions, state management, and multi-tenant layout hierarchy -->

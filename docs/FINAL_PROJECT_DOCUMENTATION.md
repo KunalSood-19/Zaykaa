@@ -11,6 +11,8 @@
 **Date:** October 27, 2026  
 **Status:** Complete, Verified & Demo Ready  
 
+> **Migration note (November 2026):** The CE-1 frontend described in this document has since been rebuilt with React, React Router, and Vite. Portal paths such as `frontend/customer/*` refer to the original vanilla implementation retained here as the engineering record; the active source now lives under `frontend/src/apps/`, with shared styles in `frontend/src/styles/`.
+
 ---
 
 ## Table of Contents

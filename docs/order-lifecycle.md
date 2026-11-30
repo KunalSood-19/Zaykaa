@@ -137,3 +137,5 @@ A delivery partner can view available orders on their dashboard (`GET /api/partn
    - Resets `partner.activeOrderId = null`.
    - Increments `partner.totalDeliveries += 1`.
    - Order lifecycle reaches terminal state.
+
+<!-- Reference: Order state machine transitions validated across customer, kitchen, and courier -->

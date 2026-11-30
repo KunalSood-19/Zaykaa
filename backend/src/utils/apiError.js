@@ -1,4 +1,8 @@
 /**
+ * @file apiError.js
+ * @description Standardized application error class with HTTP status codes and machine-readable error tokens.
+ */
+/**
  * Standardized API Error Class for Zaykaa Platform
  * Integrates with centralized error handling middleware in app.js
  */
@@ -36,3 +40,5 @@ export class ApiError extends Error {
     return new ApiError(500, code, message);
   }
 }
+
+// Error Model: Standardized application error carrying HTTP status and structured code.

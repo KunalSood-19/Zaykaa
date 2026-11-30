@@ -1,3 +1,8 @@
+/**
+ * @file app.js
+ * @description Express application setup, security headers, and router composition.
+ */
+
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -6,12 +11,27 @@ import authRoutes from './modules/auth/auth.routes.js';
 import restaurantRoutes from './modules/restaurants/restaurant.routes.js';
 import customerRoutes from './modules/customers/customer.routes.js';
 import orderRoutes from './modules/orders/order.routes.js';
+import deliveryRoutes from './modules/delivery/delivery.routes.js';
+import store from './utils/mongoStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const frontendDir = path.resolve(__dirname, '../../frontend');
+const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
+const portalEntryPoints = {
+  customer: 'customer.html',
+  restaurant: 'restaurant.html',
+  delivery: 'delivery.html'
+};
 
 const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('X-Frame-Options', 'SAMEORIGIN');
+  if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // Middleware: JSON and URL-encoded body parsing
 app.use(express.json());
@@ -19,14 +39,27 @@ app.use(express.urlencoded({ extended: true }));
 
 // Redirect root '/' to customer portal
 app.get('/', (req, res) => {
-  res.redirect('/customer/index.html');
+  res.redirect('/customer');
 });
 
-// Serve static frontend files
-app.use(express.static(frontendDir));
+// Serve the React build (three independently styled portal entry points).
+app.use(express.static(frontendDistDir, { index: false }));
+
+// Client-side routes inside a portal return that portal's HTML shell.
+app.get(/^\/(customer|restaurant|delivery)(\/.*)?$/, (req, res, next) => {
+  const portal = req.path.split('/')[1];
+  res.sendFile(path.join(frontendDistDir, portalEntryPoints[portal]), err => {
+    if (err) next(err);
+  });
+});
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  try {
+    await store.db.command({ ping: 1 }, { timeoutMS: 3000 });
+  } catch {
+    return res.status(503).json({ success: false, message: 'Database unavailable' });
+  }
   res.status(200).json({
     success: true,
     message: 'Zaykaa API is running'
@@ -38,6 +71,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/partners', deliveryRoutes);
 
 // API 404 handler: matches any unhandled /api route
 app.use('/api', (req, res) => {
@@ -73,12 +107,13 @@ app.use((err, req, res, next) => {
     success: false,
     error: {
       code: errorCode,
-      message: err.message || 'An unexpected server error occurred',
+      message: statusCode >= 500 ? 'An unexpected server error occurred' : err.message,
       ...(err.details ? { details: err.details } : {}),
-      ...(isDevelopment && err.stack ? { stack: err.stack } : {})
+      ...(isDevelopment && statusCode < 500 && err.stack ? { stack: err.stack } : {})
     }
   });
 });
 
 export default app;
 
+// Note: portalEntryPoints defines static HTML fallbacks for multi-tenant portal views.

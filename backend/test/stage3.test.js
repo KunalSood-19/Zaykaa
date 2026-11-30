@@ -1,7 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import app from '../src/app.js';
-import { readJson, writeJson } from '../src/utils/jsonStorage.js';
+import { readJson, writeJson } from '../tests/support/jsonStorage.js';
 
 let server;
 let baseUrl;
@@ -528,3 +528,4 @@ describe('Stage 3 — Zaykaa Backend Foundation & Customer APIs', () => {
   });
 });
 
+// Test Suite: Stage 3 integration suite covering catalog browsing, cart operations, and checkout.

@@ -1,4 +1,8 @@
 /**
+ * @file apiResponse.js
+ * @description Standardized API response envelope formatters for success and error scenarios.
+ */
+/**
  * Standardized API Response Utilities for Zaykaa Platform
  * Adheres strictly to docs/api-contracts.md Section 1
  */
@@ -38,3 +42,5 @@ export const sendError = (res, { statusCode = 500, code = 'INTERNAL_SERVER_ERROR
 
   return res.status(statusCode).json(envelope);
 };
+
+// Response Model: Consistent JSON response envelope with success flag, payload, and error block.

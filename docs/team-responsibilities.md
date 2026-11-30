@@ -41,12 +41,12 @@ Both developers contribute meaningfully to both backend and frontend development
 | Module / Component | Responsible Member | Primary Files |
 | :--- | :--- | :--- |
 | **Auth Module** | **Shared** | `backend/src/modules/auth/*`, `backend/src/middleware/auth.middleware.js` |
-| **Customer Module** | **Member 1 (M1)** | `backend/src/modules/customers/*`, `frontend/customer/*` |
-| **Restaurant Module** | **Member 2 (M2)** | `backend/src/modules/restaurants/*`, `frontend/restaurant/*` |
-| **Menu Module** | **Member 2 (M2)** | `backend/src/modules/menus/*`, `frontend/restaurant/menu.js` |
+| **Customer Module** | **Member 1 (M1)** | `backend/src/modules/customers/*`, `frontend/src/apps/customer/*` |
+| **Restaurant Module** | **Member 2 (M2)** | `backend/src/modules/restaurants/*`, `frontend/src/apps/restaurant/*` |
+| **Menu Module** | **Member 2 (M2)** | `backend/src/modules/menus/*`, `frontend/src/apps/restaurant/pages/RestaurantMenuPage.jsx` |
 | **Order Module (Creation & Cancel)** | **Member 1 (M1)** | `order.controller.js` (create/cancel methods), `order.service.js` |
 | **Order Module (Queue & Prep Status)**| **Member 2 (M2)** | `order.controller.js` (status/queue methods), `order.service.js` |
-| **Delivery Module** | **Member 2 (M2)** | `backend/src/modules/delivery/*`, `frontend/delivery/*` |
+| **Delivery Module** | **Member 2 (M2)** | `backend/src/modules/delivery/*`, `frontend/src/apps/delivery/*` |
 | **Shared Storage Utility** | **Shared** | `backend/src/utils/jsonStore.js` |
 | **Shared Middleware & App Setup** | **Shared** | `backend/src/middleware/*`, `backend/src/app.js` |
 

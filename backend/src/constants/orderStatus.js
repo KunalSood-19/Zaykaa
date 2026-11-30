@@ -1,4 +1,8 @@
 /**
+ * @file orderStatus.js
+ * @description Canonical order status state machine definitions and terminal state sets.
+ */
+/**
  * Canonical Order Status Lifecycle Constants for Zaykaa Platform
  * Adheres strictly to docs/api-contracts.md Section 6 and docs/architecture.md Section 5
  */
@@ -31,3 +35,5 @@ export const CUSTOMER_CANCELLABLE_STATUSES = Object.freeze([
   ORDER_STATUS.PLACED,
   ORDER_STATUS.ACCEPTED
 ]);
+
+// Summary: Canonical order statuses representing end-to-end lifecycle from creation to delivery.
