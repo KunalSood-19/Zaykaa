@@ -8,6 +8,11 @@ import {
   validateMenuItemCreate,
   validateMenuItemUpdate,
 } from './menu.validation.js';
+import {
+  isVegDietaryType,
+  matchesDietaryFilter,
+  resolveDietaryType,
+} from '../../constants/dietary.js';
 
 export class MenuService {
   /**
@@ -74,6 +79,7 @@ export class MenuService {
     }
 
     // 4. Construct canonical MenuItem record (price strictly integer paise)
+    const dietaryType = resolveDietaryType(data);
     const itemData = {
       restaurantId,
       name: data.name.trim(),
@@ -81,7 +87,8 @@ export class MenuService {
       category: data.category.trim(),
       price: data.price,
       imageUrl: data.imageUrl || '',
-      isVeg: typeof data.isVeg === 'boolean' ? data.isVeg : false,
+      dietaryType,
+      isVeg: isVegDietaryType(dietaryType),
       isAvailable: typeof data.isAvailable === 'boolean' ? data.isAvailable : true,
     };
 
@@ -92,10 +99,10 @@ export class MenuService {
    * Retrieves flat list of menu items belonging to a restaurant (used by Restaurant Portal & M2 API).
    *
    * @param {string} restaurantId
-   * @param {{ availableOnly?: boolean|string, category?: string, isVeg?: boolean|string }} [options]
+   * @param {{ availableOnly?: boolean|string, category?: string, isVeg?: boolean|string, dietaryType?: string }} [options]
    * @returns {Promise<Array<object>>}
    */
-  async getMenuItems(restaurantId, { availableOnly, category, isVeg } = {}) {
+  async getMenuItems(restaurantId, { availableOnly, category, isVeg, dietaryType } = {}) {
     if (!restaurantId || typeof restaurantId !== 'string') {
       const err = new Error('Restaurant ID is required');
       err.statusCode = 400;
@@ -127,6 +134,15 @@ export class MenuService {
       items = items.filter((item) => Boolean(item.isVeg));
     }
 
+    if (dietaryType) {
+      items = items.filter((item) =>
+        matchesDietaryFilter(
+          item.dietaryType || (item.isVeg ? 'veg' : 'nonveg'),
+          dietaryType
+        )
+      );
+    }
+
     return items;
   }
 
@@ -134,10 +150,10 @@ export class MenuService {
    * Retrieves menu items grouped by category for Customer discovery portal.
    *
    * @param {string} restaurantId
-   * @param {{ category?: string, isVeg?: boolean|string, availableOnly?: boolean|string }} [options]
+   * @param {{ category?: string, isVeg?: boolean|string, dietaryType?: string, availableOnly?: boolean|string }} [options]
    * @returns {Promise<{ restaurantId: string, restaurantName: string, categories: Array<{ name: string, items: Array<object> }> }>}
    */
-  async getMenuByRestaurantId(restaurantId, { category, isVeg, availableOnly = true } = {}) {
+  async getMenuByRestaurantId(restaurantId, { category, isVeg, dietaryType, availableOnly = true } = {}) {
     if (!restaurantId || typeof restaurantId !== 'string') {
       const err = new Error('A valid restaurant ID is required');
       err.statusCode = 400;
@@ -160,6 +176,7 @@ export class MenuService {
       availableOnly: effectiveAvailableOnly,
       category,
       isVeg,
+      dietaryType,
     });
 
     const categoryMap = new Map();
@@ -278,6 +295,19 @@ export class MenuService {
     // 5. Sanitize updates to guarantee protected fields remain unmodified
     // eslint-disable-next-line no-unused-vars
     const { id: _id, restaurantId: _restaurantId, createdAt: _createdAt, updatedAt: _updatedAt, ...safeUpdates } = updateData;
+
+    // 6. Keep dietaryType and the legacy isVeg flag in sync on every edit so a
+    // classification can never be silently dropped (the previous persistence bug).
+    if ('dietaryType' in safeUpdates || 'isVeg' in safeUpdates) {
+      const nextType =
+        'dietaryType' in safeUpdates
+          ? resolveDietaryType({ dietaryType: safeUpdates.dietaryType })
+          : safeUpdates.isVeg
+            ? 'veg'
+            : 'nonveg';
+      safeUpdates.dietaryType = nextType;
+      safeUpdates.isVeg = isVegDietaryType(nextType);
+    }
 
     return this.menuRepository.update(existing.id || itemId, safeUpdates);
   }

@@ -40,18 +40,20 @@ export class MenuController {
   list = async (req, res, next) => {
     try {
       const restaurantId = req.params.id;
-      const { category, isVeg, availableOnly, grouped } = req.query;
+      const { category, isVeg, dietaryType, availableOnly, grouped } = req.query;
 
       const useGroupedFormat =
         grouped === 'true' ||
         grouped === true ||
         category !== undefined ||
-        isVeg !== undefined;
+        isVeg !== undefined ||
+        dietaryType !== undefined;
 
       if (useGroupedFormat) {
         const groupedData = await this.service.getMenuByRestaurantId(restaurantId, {
           category,
           isVeg,
+          dietaryType,
           availableOnly: availableOnly ?? true,
         });
         return res.status(200).json({
@@ -79,10 +81,11 @@ export class MenuController {
   getRestaurantMenu = async (req, res, next) => {
     try {
       const { id } = req.params;
-      const { category, isVeg, availableOnly } = req.query;
+      const { category, isVeg, dietaryType, availableOnly } = req.query;
       const data = await this.service.getMenuByRestaurantId(id, {
         category,
         isVeg,
+        dietaryType,
         availableOnly: availableOnly ?? true,
       });
       return res.status(200).json({
