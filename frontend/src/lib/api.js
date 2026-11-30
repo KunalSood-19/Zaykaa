@@ -167,11 +167,13 @@ class ApiClient {
     return this.request(endpoint, { ...options, method: 'DELETE' });
   }
 
-  async getRestaurants({ search, cuisine, isVeg, sortBy, page = 1, limit = 10 } = {}) {
+  async getRestaurants({ search, cuisine, isVeg, dietary, minRating, sortBy, page = 1, limit = 10 } = {}) {
     const query = new URLSearchParams();
     if (search) query.append('search', search.trim());
     if (cuisine && cuisine !== 'All') query.append('cuisine', cuisine.trim());
     if (isVeg) query.append('isVeg', 'true');
+    if (dietary && dietary !== 'all') query.append('dietary', dietary);
+    if (minRating) query.append('minRating', String(minRating));
     if (sortBy) query.append('sortBy', sortBy);
     if (page) query.append('page', page);
     if (limit) query.append('limit', limit);
@@ -192,12 +194,13 @@ class ApiClient {
     return res;
   }
 
-  async getRestaurantMenu(id, { category, isVeg, availableOnly = true } = {}) {
+  async getRestaurantMenu(id, { category, isVeg, dietaryType, availableOnly = true } = {}) {
     if (!id) throw new Error('Restaurant ID is required');
     const query = new URLSearchParams();
     query.append('grouped', 'true');
     if (category && category !== 'All') query.append('category', category.trim());
     if (isVeg) query.append('isVeg', 'true');
+    if (dietaryType && dietaryType !== 'all') query.append('dietaryType', dietaryType);
     if (availableOnly !== undefined) query.append('availableOnly', String(availableOnly));
     const res = await this.request(
       `/api/restaurants/${encodeURIComponent(id)}/menu?${query.toString()}`,
