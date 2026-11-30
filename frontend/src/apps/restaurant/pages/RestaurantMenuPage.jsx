@@ -277,3 +277,5 @@ export default function RestaurantMenuPage() {
     </section>
   );
 }
+
+// Component View: Dish inventory view allowing real-time price updates and out-of-stock toggling.
