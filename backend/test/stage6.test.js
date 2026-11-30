@@ -286,3 +286,5 @@ describe('Stage 6 — Zaykaa Customer Order History, Details & Status Tracking',
     });
   });
 });
+
+// Test Suite: Stage 6 suite validating restaurant order acceptance, preparation, and ready states.
