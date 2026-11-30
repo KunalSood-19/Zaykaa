@@ -252,3 +252,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+// Component View: Customer landing view featuring hero banner, cuisine filter chips, and restaurant grid.
