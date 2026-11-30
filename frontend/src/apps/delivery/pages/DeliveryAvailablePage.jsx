@@ -237,3 +237,5 @@ export default function DeliveryAvailablePage() {
     </section>
   );
 }
+
+// Component View: Feed of ready orders awaiting courier pickup with distance indicators.
