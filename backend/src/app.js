@@ -37,9 +37,11 @@ app.use((req, res, next) => {
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Redirect root '/' to customer portal
-app.get('/', (req, res) => {
-  res.redirect('/customer');
+// Public marketing homepage and brand pages (React landing app)
+app.get(['/', '/about', '/support', '/privacy', '/terms'], (req, res, next) => {
+  res.sendFile(path.join(frontendDistDir, 'index.html'), err => {
+    if (err) next(err);
+  });
 });
 
 // Serve the React build (three independently styled portal entry points).
