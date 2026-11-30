@@ -205,3 +205,5 @@ describe('Authentication & JWT Authorization Module (Syllabus Standard)', () => 
     });
   });
 });
+
+// Test Suite: Unit tests verifying authentication token issuance, parsing, and payload integrity.
