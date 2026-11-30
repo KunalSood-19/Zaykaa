@@ -204,3 +204,5 @@ export default function OrdersPage() {
     </div>
   );
 }
+
+// Component View: Chronological order history showing live tracking progress and receipt details.
