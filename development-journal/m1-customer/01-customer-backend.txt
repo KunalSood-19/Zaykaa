@@ -64,3 +64,5 @@ A3: Direct writes can leave corrupt or empty files if the server crashes or powe
 Q4: What rule prevents customers from cancelling food orders once cooking begins?
 A4: The order state machine checks that status is `Placed` or `Accepted`. Once the restaurant changes status to `Preparing`, cancellation is rejected with `400 Bad Request` (code `ORDER_CANNOT_BE_CANCELLED`).
 ================================================================================
+
+# Notes: Customer backend milestone implementation and integration log.
