@@ -362,3 +362,5 @@ describe('Stage 7 — Zaykaa Backend Integration & Regression Testing', () => {
     });
   });
 });
+
+// Test Suite: Stage 7 tests ensuring courier order claiming, transit updates, and final delivery.
