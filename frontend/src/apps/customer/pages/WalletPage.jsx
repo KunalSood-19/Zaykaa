@@ -136,3 +136,5 @@ export default function WalletPage() {
     </div>
   );
 }
+
+// Component View: Digital wallet management showing balance in paise and mock top-up triggers.
