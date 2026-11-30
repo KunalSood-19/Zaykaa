@@ -243,3 +243,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+// Component View: Customer account profile editor managing contact info and delivery addresses.
