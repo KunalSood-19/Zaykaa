@@ -330,3 +330,5 @@ export default function DeliveryActivePage() {
     </section>
   );
 }
+
+// Component View: Active delivery run navigator tracking pickup, transit, and delivery completion.
