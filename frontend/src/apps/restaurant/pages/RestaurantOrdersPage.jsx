@@ -230,3 +230,5 @@ export default function RestaurantOrdersPage() {
     </section>
   );
 }
+
+// Component View: Live kitchen queue enabling staff to mark orders PREPARING and READY.
