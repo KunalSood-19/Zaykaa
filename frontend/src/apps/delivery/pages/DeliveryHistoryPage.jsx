@@ -143,3 +143,5 @@ export default function DeliveryHistoryPage() {
     </section>
   );
 }
+
+// Component View: Historical log of completed delivery runs with timestamps and payout values.
