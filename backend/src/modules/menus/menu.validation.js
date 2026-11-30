@@ -9,6 +9,8 @@
  * strictly adhering to canonical data models and API contracts.
  */
 
+import { isValidDietaryType } from '../../constants/dietary.js';
+
 const PROTECTED_FIELDS = ['id', 'restaurantId', 'createdAt', 'updatedAt'];
 const ALLOWED_FIELDS = [
     'name',
@@ -18,6 +20,7 @@ const ALLOWED_FIELDS = [
     'imageUrl',
     'isAvailable',
     'isVeg',
+    'dietaryType',
 ];
 
 /**
@@ -165,6 +168,16 @@ export function validateMenuItemCreate(data) {
         }
     }
 
+    // 11. Validate 'dietaryType' (Optional, must be a supported classification)
+    if ('dietaryType' in data && data.dietaryType !== undefined && data.dietaryType !== null) {
+        if (!isValidDietaryType(data.dietaryType)) {
+            errors.push({
+                field: 'dietaryType',
+                message: 'dietaryType must be one of veg, nonveg, egg, vegan or jain',
+            });
+        }
+    }
+
     return {
         valid: errors.length === 0,
         errors,
@@ -293,6 +306,16 @@ export function validateMenuItemUpdate(data) {
     if ('isVeg' in data) {
         if (typeof data.isVeg !== 'boolean') {
             errors.push({ field: 'isVeg', message: 'isVeg must be a boolean value' });
+        }
+    }
+
+    // 12. Validate 'dietaryType' if present
+    if ('dietaryType' in data && data.dietaryType !== null) {
+        if (!isValidDietaryType(data.dietaryType)) {
+            errors.push({
+                field: 'dietaryType',
+                message: 'dietaryType must be one of veg, nonveg, egg, vegan or jain',
+            });
         }
     }
 
