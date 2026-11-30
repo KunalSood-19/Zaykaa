@@ -57,3 +57,5 @@ A3: Express evaluates routes in declaration order. If /:id came first, a request
 Q4: What HTTP status code should be returned when a non-owner tries to update a restaurant?
 A4: 403 Forbidden, because the user is authenticated but lacks permission for that specific resource.
 ================================================================================
+
+# Notes: Restaurant CRUD milestone implementation and integration log.
