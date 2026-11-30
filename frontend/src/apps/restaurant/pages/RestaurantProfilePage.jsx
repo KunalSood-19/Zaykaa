@@ -503,3 +503,5 @@ export default function RestaurantProfilePage() {
     </section>
   );
 }
+
+// Component View: Restaurant settings view for managing opening hours, contact info, and delivery range.
