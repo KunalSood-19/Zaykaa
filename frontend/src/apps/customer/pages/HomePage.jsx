@@ -24,7 +24,7 @@ export default function HomePage() {
   const [searchInput, setSearchInput] = useState(params.get('q') || '');
   const [search, setSearch] = useState(params.get('q') || '');
   const [cuisine, setCuisine] = useState('All');
-  const [isVeg, setIsVeg] = useState(false);
+  const [dietary, setDietary] = useState('all');
   const [sortBy, setSortBy] = useState('rating');
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +46,7 @@ export default function HomePage() {
     setLoading(true);
     setError(null);
     api
-      .getRestaurants({ search, cuisine, isVeg, sortBy, page: 1, limit: 20 })
+      .getRestaurants({ search, cuisine, dietary, sortBy, page: 1, limit: 20 })
       .then((response) => {
         if (id !== requestId.current) return;
         setRestaurants(Array.isArray(response.data) ? response.data : []);
@@ -61,7 +61,7 @@ export default function HomePage() {
     return () => {
       requestId.current += 1;
     };
-  }, [search, cuisine, isVeg, sortBy]);
+  }, [search, cuisine, dietary, sortBy]);
 
   const favouriteRestaurants = useMemo(
     () => restaurants.filter((restaurant) => favourites.includes(restaurant.id)),
@@ -72,7 +72,7 @@ export default function HomePage() {
     setSearchInput('');
     setSearch('');
     setCuisine('All');
-    setIsVeg(false);
+    setDietary('all');
     setSortBy('rating');
   };
 
@@ -118,6 +118,44 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="dietary-section" aria-label="Food preference filters">
+        <div className="dietary-bar" role="group" aria-label="Food preference">
+          {[
+            ['all', 'All'],
+            ['veg', 'Veg'],
+            ['nonveg', 'Non-Veg'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`dietary-pill ${dietary === value ? 'active' : ''}`}
+              aria-pressed={dietary === value}
+              onClick={() => setDietary(value)}
+            >
+              {value === 'veg' && <span className="dietary-dot is-veg" aria-hidden="true" />}
+              {value === 'nonveg' && <span className="dietary-dot is-nonveg" aria-hidden="true" />}
+              <span>{label}</span>
+            </button>
+          ))}
+          <span className="dietary-divider" aria-hidden="true" />
+          {[
+            ['egg', 'Eggetarian'],
+            ['vegan', 'Vegan'],
+            ['jain', 'Jain'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`dietary-chip ${dietary === value ? 'active' : ''}`}
+              aria-pressed={dietary === value}
+              onClick={() => setDietary((current) => (current === value ? 'all' : value))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="restaurants-section" aria-label="Restaurant Discovery Grid">
         <div className="section-top-row">
           <div className="section-title-wrap">
@@ -129,16 +167,6 @@ export default function HomePage() {
             </span>
           </div>
           <div className="section-controls-wrap">
-            <button
-              type="button"
-              id="veg-only-toggle"
-              className={`toggle-button ${isVeg ? 'active' : ''}`}
-              aria-pressed={isVeg}
-              onClick={() => setIsVeg((value) => !value)}
-            >
-              <span className="veg-badge-indicator" aria-hidden="true" />
-              <span>Pure Veg</span>
-            </button>
             <div className="sort-select-pill">
               <select
                 id="sort-select"
