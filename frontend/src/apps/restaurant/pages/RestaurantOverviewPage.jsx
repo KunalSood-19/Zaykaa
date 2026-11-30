@@ -196,3 +196,5 @@ export default function RestaurantOverviewPage() {
     </main>
   );
 }
+
+// Component View: Restaurant manager overview presenting active order metrics and revenue totals.
