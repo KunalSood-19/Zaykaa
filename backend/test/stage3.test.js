@@ -528,3 +528,4 @@ describe('Stage 3 — Zaykaa Backend Foundation & Customer APIs', () => {
   });
 });
 
+// Test Suite: Stage 3 integration suite covering catalog browsing, cart operations, and checkout.
