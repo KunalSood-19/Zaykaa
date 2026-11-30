@@ -9,6 +9,10 @@ import {
   validateRestaurantCreate,
   validateRestaurantUpdate,
 } from './restaurant.validation.js';
+import {
+  matchesDietaryFilter,
+  normalizeDietaryTags,
+} from '../../constants/dietary.js';
 
 export class RestaurantService {
   /**
@@ -189,6 +193,8 @@ export class RestaurantService {
         phone: data.phone.trim(),
         imageUrl: data.imageUrl || '',
         isOpen: typeof data.isOpen === 'boolean' ? data.isOpen : true,
+        isVegOnly: typeof data.isVegOnly === 'boolean' ? data.isVegOnly : false,
+        dietaryTags: normalizeDietaryTags(data.dietaryTags),
         createdAt: now,
         updatedAt: now,
       };
@@ -264,10 +270,16 @@ export class RestaurantService {
    * @param {object} [filters]
    * @returns {Promise<{ restaurants: Array<object>, meta: { page: number, limit: number, total: number } }>}
    */
-  async listRestaurants({ search, cuisine, isVeg, sortBy, page, limit } = {}) {
+  async listRestaurants({ search, cuisine, isVeg, dietary, minRating, sortBy, page, limit } = {}) {
     const searchLower = typeof search === 'string' && search.trim() ? search.trim().toLowerCase() : null;
     const cuisineLower = typeof cuisine === 'string' && cuisine.trim() ? cuisine.trim().toLowerCase() : null;
     const filterVeg = isVeg === true || isVeg === 'true' || isVeg === '1';
+    const dietaryFilter =
+      typeof dietary === 'string' && dietary.trim() && dietary.trim().toLowerCase() !== 'all'
+        ? dietary.trim().toLowerCase()
+        : null;
+    const parsedMinRating = Number(minRating);
+    const hasMinRating = Number.isFinite(parsedMinRating) && parsedMinRating > 0;
 
     const filtered = await this.repository.findAll((restaurant) => {
       const tags = Array.isArray(restaurant.cuisineTypes)
@@ -300,6 +312,28 @@ export class RestaurantService {
 
       // Vegetarian filter (if requested)
       if (filterVeg && !restaurant.isVegOnly) {
+        return false;
+      }
+
+      // Dietary classification filter (veg, nonveg, egg, vegan, jain)
+      if (dietaryFilter) {
+        const restaurantTags = Array.isArray(restaurant.dietaryTags) ? restaurant.dietaryTags : [];
+        if (dietaryFilter === 'nonveg') {
+          if (restaurant.isVegOnly) return false;
+          // Restaurants that publish tags must explicitly serve non-veg.
+          if (restaurantTags.length > 0 && !restaurantTags.includes('nonveg')) return false;
+        } else if (dietaryFilter === 'veg') {
+          const servesVeg =
+            restaurant.isVegOnly ||
+            restaurantTags.some((tag) => matchesDietaryFilter(tag, 'veg'));
+          if (!servesVeg) return false;
+        } else if (!restaurantTags.some((tag) => matchesDietaryFilter(tag, dietaryFilter))) {
+          return false;
+        }
+      }
+
+      // Minimum rating filter (restaurants without a rating are excluded)
+      if (hasMinRating && (Number(restaurant.rating) || 0) < parsedMinRating) {
         return false;
       }
 
@@ -441,6 +475,17 @@ export class RestaurantService {
         ...existing.address,
         ...safeUpdates.address,
       };
+    }
+
+    // Normalize dietary classification updates
+    if ('dietaryTags' in safeUpdates) {
+      safeUpdates.dietaryTags = normalizeDietaryTags(safeUpdates.dietaryTags);
+    }
+    const nextVegOnly =
+      'isVegOnly' in safeUpdates ? safeUpdates.isVegOnly : existing.isVegOnly;
+    if (nextVegOnly === true) {
+      const tags = safeUpdates.dietaryTags ?? normalizeDietaryTags(existing.dietaryTags);
+      safeUpdates.dietaryTags = [...new Set([...tags, 'veg'])];
     }
 
     return this.repository.update(id, {

@@ -31,16 +31,18 @@ export class RestaurantController {
   };
 
   /**
-   * Lists restaurants with optional discovery filtering (search, cuisine, isVeg, sortBy, page, limit).
+   * Lists restaurants with optional discovery filtering (search, cuisine, isVeg, dietary, minRating, sortBy, page, limit).
    * GET /api/restaurants
    */
   list = async (req, res, next) => {
     try {
-      const { search, cuisine, isVeg, sortBy, page, limit } = req.query;
+      const { search, cuisine, isVeg, dietary, minRating, sortBy, page, limit } = req.query;
       const { restaurants, meta } = await this.service.listRestaurants({
         search,
         cuisine,
         isVeg,
+        dietary,
+        minRating,
         sortBy,
         page,
         limit,
