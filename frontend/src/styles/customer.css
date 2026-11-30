@@ -3350,3 +3350,108 @@ button {
 }
 
 /* --- Customer View: Restaurant grid, category pills, search bar, and cart drawer --- */
+
+/* --- Prominent All / Veg / Non-Veg discovery control --- */
+.dietary-section {
+  margin: 1rem 0 0;
+}
+
+.dietary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.08));
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: 0 1px 2px rgba(20, 18, 14, 0.04);
+}
+
+.dietary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: var(--text-secondary, #57554e);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.dietary-pill:hover {
+  border-color: var(--brand-primary, #b8862b);
+}
+
+.dietary-pill.active {
+  background: var(--brand-primary, #b8862b);
+  border-color: var(--brand-primary, #b8862b);
+  color: var(--brand-btn-text, #fff);
+}
+
+.dietary-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+}
+
+.dietary-dot.is-veg {
+  color: var(--color-veg, #26794c);
+}
+
+.dietary-dot.is-nonveg {
+  color: var(--color-nonveg, #b91c1c);
+}
+
+.dietary-pill.active .dietary-dot {
+  color: currentColor;
+  background: currentColor;
+}
+
+.dietary-divider {
+  width: 1px;
+  height: 1.5rem;
+  background: var(--border-subtle, rgba(0, 0, 0, 0.12));
+  margin: 0 0.25rem;
+}
+
+.dietary-chip {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px dashed var(--border-medium, rgba(0, 0, 0, 0.18));
+  background: transparent;
+  color: var(--text-muted, #7a786e);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.dietary-chip:hover,
+.dietary-chip.active {
+  border-style: solid;
+  border-color: var(--brand-primary, #b8862b);
+  color: var(--brand-primary, #b8862b);
+  background: rgba(184, 134, 43, 0.08);
+}
+
+@media (max-width: 640px) {
+  .dietary-bar {
+    gap: 0.4rem;
+  }
+
+  .dietary-pill {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
+  }
+
+  .dietary-divider {
+    display: none;
+  }
+}
+

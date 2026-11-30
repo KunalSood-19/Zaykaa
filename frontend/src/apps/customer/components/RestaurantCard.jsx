@@ -1,6 +1,14 @@
 import Icon from '../../../components/Icon.jsx';
 import { resolveRestaurantImage } from '../lib/restaurantImage.js';
 
+const dietaryLabels = {
+  veg: 'Veg',
+  nonveg: 'Non-Veg',
+  egg: 'Egg',
+  vegan: 'Vegan',
+  jain: 'Jain',
+};
+
 export default function RestaurantCard({ restaurant, favourite, onToggleFavourite, onOpen }) {
   const isOpen = Boolean(restaurant.isOpen);
   const rating = restaurant.rating ? Number(restaurant.rating).toFixed(1) : '4.5';
@@ -73,6 +81,15 @@ export default function RestaurantCard({ restaurant, favourite, onToggleFavourit
             ? restaurant.cuisines.join(', ')
             : 'North Indian'}
         </p>
+        {Array.isArray(restaurant.dietaryTags) && restaurant.dietaryTags.length > 0 && (
+          <div className="card-dietary-tags">
+            {restaurant.dietaryTags.slice(0, 3).map((tag) => (
+              <span key={tag} className={`dietary-badge is-${tag}`}>
+                {dietaryLabels[tag] || tag}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="card-meta-row">
           <div className="meta-rating" title="Customer Rating">
             <span className="star-icon">★</span>

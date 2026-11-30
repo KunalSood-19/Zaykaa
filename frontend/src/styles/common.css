@@ -220,3 +220,64 @@
 }
 
 /* --- Utilities: Common card layouts, badges, modal backdrops, and button variants --- */
+
+/* --- Dietary classification badges (shared by every portal) --- */
+.dietary-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.dietary-badge::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dietary-badge.is-veg {
+  color: var(--color-veg, #26794c);
+  background: rgba(38, 121, 76, 0.1);
+  border-color: rgba(38, 121, 76, 0.3);
+}
+
+.dietary-badge.is-nonveg {
+  color: var(--color-nonveg, #b91c1c);
+  background: rgba(185, 28, 28, 0.1);
+  border-color: rgba(185, 28, 28, 0.3);
+}
+
+.dietary-badge.is-egg {
+  color: #b45309;
+  background: rgba(180, 83, 9, 0.1);
+  border-color: rgba(180, 83, 9, 0.3);
+}
+
+.dietary-badge.is-vegan {
+  color: #0f766e;
+  background: rgba(15, 118, 110, 0.1);
+  border-color: rgba(15, 118, 110, 0.3);
+}
+
+.dietary-badge.is-jain {
+  color: #9a3412;
+  background: rgba(154, 52, 18, 0.1);
+  border-color: rgba(154, 52, 18, 0.3);
+}
+
+.card-dietary-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.5rem;
+}
+
