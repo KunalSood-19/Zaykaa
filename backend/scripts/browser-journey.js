@@ -8,6 +8,12 @@ import { startMemoryMongo } from './memory-mongo.js';
 
 const testDb = 'zj_' + randomUUID().replaceAll('-', '');
 process.env.JWT_SECRET = randomUUID();
+// This deterministic journey must never open the external Razorpay checkout.
+// Payments have their own suite; here the order is saved unpaid, which is the
+// same behaviour as a deployment with no payment keys.
+delete process.env.RAZORPAY_KEY_ID;
+delete process.env.RAZORPAY_KEY_SECRET;
+delete process.env.RAZORPAY_WEBHOOK_SECRET;
 const memory = process.env.ZAYKAA_MEMORY_DB === '1'
   ? await startMemoryMongo({ dbName: testDb })
   : null;
