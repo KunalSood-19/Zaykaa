@@ -5,6 +5,7 @@ import { useCart } from '../../context/CartContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { useCustomerUI } from './CustomerUI.jsx';
 import Icon from '../../components/Icon.jsx';
+import { SupportButton } from '../../components/SupportWidget.jsx';
 import { initials } from '../../lib/format.js';
 import useSidebarState from '../../lib/useSidebarState.js';
 
@@ -209,6 +210,8 @@ export default function CustomerLayout({ children }) {
                   {cart.itemCount}
                 </span>
               </button>
+
+              <SupportButton />
 
               <div className="user-auth-wrap" ref={menuRef}>
                 {isAuthenticated ? (

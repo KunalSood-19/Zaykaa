@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../../context/AuthContext.jsx';
 import { ThemeProvider } from '../../context/ThemeContext.jsx';
 import ToastViewport from '../../components/ToastViewport.jsx';
-import SupportWidget from '../../components/SupportWidget.jsx';
+import SupportWidget, { SupportProvider } from '../../components/SupportWidget.jsx';
 import { showToast } from '../../lib/toast.js';
 import DeliveryLayout from './DeliveryLayout.jsx';
 import { DeliveryWorkspaceProvider } from './DeliveryWorkspace.jsx';
@@ -47,10 +47,12 @@ export default function DeliveryApp() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter basename="/delivery">
-          <DeliveryShell />
-          <ToastViewport />
-        </BrowserRouter>
+        <SupportProvider>
+          <BrowserRouter basename="/delivery">
+            <DeliveryShell />
+            <ToastViewport />
+          </BrowserRouter>
+        </SupportProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../../context/AuthContext.jsx';
 import { ThemeProvider } from '../../context/ThemeContext.jsx';
 import ToastViewport from '../../components/ToastViewport.jsx';
-import SupportWidget from '../../components/SupportWidget.jsx';
+import SupportWidget, { SupportProvider } from '../../components/SupportWidget.jsx';
 import { showToast } from '../../lib/toast.js';
 import RestaurantLayout from './RestaurantLayout.jsx';
 import { RestaurantWorkspaceProvider } from './RestaurantWorkspace.jsx';
@@ -47,10 +47,12 @@ export default function RestaurantApp() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter basename="/restaurant">
-          <RestaurantShell />
-          <ToastViewport />
-        </BrowserRouter>
+        <SupportProvider>
+          <BrowserRouter basename="/restaurant">
+            <RestaurantShell />
+            <ToastViewport />
+          </BrowserRouter>
+        </SupportProvider>
       </AuthProvider>
     </ThemeProvider>
   );

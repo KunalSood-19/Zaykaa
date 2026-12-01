@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { useDeliveryWorkspace } from './DeliveryWorkspace.jsx';
 import Icon from '../../components/Icon.jsx';
+import { SupportButton } from '../../components/SupportWidget.jsx';
 import { initials } from '../../lib/format.js';
 import useSidebarState from '../../lib/useSidebarState.js';
 
@@ -148,6 +149,8 @@ export default function DeliveryLayout({ children }) {
           </div>
 
           <div className="delivery-header-right">
+            <SupportButton />
+
             <button type="button" className="theme-toggle-btn" aria-label="Toggle theme" onClick={toggleTheme}>
               <span className="theme-toggle-icon">{activeTheme === 'dark' ? '☀️' : '🌙'}</span>
               <span className="theme-toggle-label desktop-only">

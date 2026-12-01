@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import Icon from '../../components/Icon.jsx';
+import { SupportButton } from '../../components/SupportWidget.jsx';
 import { initials } from '../../lib/format.js';
 import useSidebarState from '../../lib/useSidebarState.js';
 
@@ -132,6 +133,7 @@ export default function AdminLayout({ children }) {
                 {activeTheme === 'dark' ? 'Light' : 'Dark'}
               </span>
             </button>
+            <SupportButton />
           </div>
         </header>
 

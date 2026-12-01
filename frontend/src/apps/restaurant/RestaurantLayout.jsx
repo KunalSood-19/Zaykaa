@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { useRestaurantWorkspace } from './RestaurantWorkspace.jsx';
 import Icon from '../../components/Icon.jsx';
+import { SupportButton } from '../../components/SupportWidget.jsx';
 import { initials } from '../../lib/format.js';
 import useSidebarState from '../../lib/useSidebarState.js';
 
@@ -126,13 +127,14 @@ export default function RestaurantLayout({ children }) {
 
           <div className="header-right">
             <span className="header-rest-title">{restaurant?.name || 'Loading...'}</span>
-
             {restaurant && (
               <span className={`status-indicator ${isOpen ? 'open' : 'closed'}`}>
                 <span className="indicator-dot" />
                 <span className="indicator-text">{isOpen ? 'Kitchen Open' : 'Kitchen Closed'}</span>
               </span>
             )}
+
+            <SupportButton />
 
             <button type="button" className="theme-toggle-btn" aria-label="Toggle theme" onClick={toggleTheme}>
               <span className="theme-toggle-icon">{activeTheme === 'dark' ? '☀️' : '🌙'}</span>

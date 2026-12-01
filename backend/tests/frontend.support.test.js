@@ -14,7 +14,8 @@ describe('Support assistant UI and contracts', () => {
       'frontend/src/apps/admin/AdminApp.jsx',
     ]) {
       const source = await read(app);
-      assert.match(source, /import SupportWidget from '\.\.\/\.\.\/components\/SupportWidget\.jsx'/);
+      assert.match(source, /import SupportWidget, \{ SupportProvider \} from '\.\.\/\.\.\/components\/SupportWidget\.jsx'/);
+      assert.match(source, /<SupportProvider>/);
       assert.match(source, /<SupportWidget \/>/);
     }
 
@@ -22,6 +23,29 @@ describe('Support assistant UI and contracts', () => {
       const entrySource = await read(`frontend/src/entries/${entry}.jsx`);
       assert.match(entrySource, /import '\.\.\/styles\/support\.css'/);
     }
+  });
+
+  test('support opens from a header button, not a floating launcher', async () => {
+    for (const layout of [
+      'frontend/src/apps/customer/CustomerLayout.jsx',
+      'frontend/src/apps/restaurant/RestaurantLayout.jsx',
+      'frontend/src/apps/delivery/DeliveryLayout.jsx',
+      'frontend/src/apps/admin/AdminLayout.jsx',
+    ]) {
+      const source = await read(layout);
+      assert.match(source, /import \{ SupportButton \} from '\.\.\/\.\.\/components\/SupportWidget\.jsx'/);
+      assert.match(source, /<SupportButton \/>/);
+    }
+
+    const widget = await read('frontend/src/components/SupportWidget.jsx');
+    assert.match(widget, /export function SupportButton/);
+    assert.match(widget, /data-support-trigger/);
+    assert.doesNotMatch(widget, /support-launcher/);
+
+    const css = await read('frontend/src/styles/support.css');
+    assert.match(css, /\.support-header-btn/);
+    assert.match(css, /\.support-panel \{[\s\S]*?position: fixed;/);
+    assert.doesNotMatch(css, /\.support-launcher/);
   });
 
   test('the widget hides itself for guests and never shows provider keys', async () => {
@@ -34,6 +58,8 @@ describe('Support assistant UI and contracts', () => {
     assert.match(service, /provider: this\.aiConfig\.provider/);
     assert.match(service, /configured: this\.aiConfig\.configured/);
     assert.doesNotMatch(service, /apiKey: this\.aiConfig/);
+    assert.match(service, /Strictly private/);
+    assert.doesNotMatch(service, /user\.role !== 'admin' && String\(conversation\.userId\)/);
   });
 
   test('the client calls the support endpoints and can escalate', async () => {

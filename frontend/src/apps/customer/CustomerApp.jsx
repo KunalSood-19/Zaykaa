@@ -3,7 +3,7 @@ import { AuthProvider } from '../../context/AuthContext.jsx';
 import { CartProvider } from '../../context/CartContext.jsx';
 import { ThemeProvider } from '../../context/ThemeContext.jsx';
 import ToastViewport from '../../components/ToastViewport.jsx';
-import SupportWidget from '../../components/SupportWidget.jsx';
+import SupportWidget, { SupportProvider } from '../../components/SupportWidget.jsx';
 import CustomerLayout from './CustomerLayout.jsx';
 import { CustomerUIProvider } from './CustomerUI.jsx';
 import HomePage from './pages/HomePage.jsx';
@@ -32,15 +32,17 @@ export default function CustomerApp() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <CartProvider>
-          <BrowserRouter basename="/customer">
-            <CustomerUIProvider>
-              <CustomerRoutes />
-              <SupportWidget />
-              <ToastViewport />
-            </CustomerUIProvider>
-          </BrowserRouter>
-        </CartProvider>
+        <SupportProvider>
+          <CartProvider>
+            <BrowserRouter basename="/customer">
+              <CustomerUIProvider>
+                <CustomerRoutes />
+                <SupportWidget />
+                <ToastViewport />
+              </CustomerUIProvider>
+            </BrowserRouter>
+          </CartProvider>
+        </SupportProvider>
       </AuthProvider>
     </ThemeProvider>
   );
