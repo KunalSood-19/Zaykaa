@@ -35,3 +35,12 @@ services:
       # returned by the API. Remove this line once real email delivery exists.
       - key: PASSWORD_RESET_DEMO
         value: "true"
+      # Razorpay test credentials. Paste them in the Render dashboard; they are
+      # never committed. Payments stay disabled until both are present.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      # Optional: only needed once a Razorpay webhook points at /api/payments/webhook.
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
