@@ -401,6 +401,30 @@ describe('Support conversation workflow', () => {
     assert.ok(rider.body.data.quickReplies.includes('How do I claim an order?'));
   });
 
+  test('an admin cannot read another account\'s support conversation', async () => {
+    const created = await call('/api/support/conversations', {
+      method: 'POST',
+      token: customerToken,
+      body: { orderId },
+    });
+    const conversationId = created.body.data.id;
+
+    await assert.rejects(
+      () =>
+        supportService.getConversation(
+          { id: 'usr_admin_probe', role: 'admin' },
+          conversationId
+        ),
+      (err) => err.statusCode === 403 && err.code === 'FORBIDDEN'
+    );
+
+    const listed = await supportService.listConversations({
+      id: 'usr_admin_probe',
+      role: 'admin',
+    });
+    assert.equal(listed.length, 0);
+  });
+
   test('conversations are private and history is append-only', async () => {
     const created = await call('/api/support/conversations', {
       method: 'POST',

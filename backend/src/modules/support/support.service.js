@@ -424,7 +424,10 @@ export class SupportService {
     if (!conversation) {
       throw httpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
     }
-    if (user.role !== 'admin' && String(conversation.userId) !== String(user.id)) {
+    // Strictly private: even an admin cannot read another account's support
+    // conversation. There is no admin support inbox and no way to enumerate
+    // conversation ids.
+    if (String(conversation.userId) !== String(user.id)) {
       throw httpError(403, 'FORBIDDEN', 'This conversation belongs to another account');
     }
     return conversation;

@@ -18,6 +18,11 @@ and support never goes silent.
 The UI labels the current mode as **Guided assistant** (rules) or **AI
 assistant** (provider). Keys are never returned to the browser.
 
+Out of the box there is **no AI model in use**: the assistant is the deterministic
+rules engine. Configure a provider key only if you want an LLM to phrase replies.
+In AI mode the provider receives the same minimal context described above — order
+status, restaurant name and aggregate counts — never emails, phones or addresses.
+
 ### Configuration
 
 ```bash
@@ -51,8 +56,13 @@ SUPPORT_AI_BASE_URL=https://api.openai.com/v1   # optional override
 Every route requires sign-in. A conversation can only be anchored to an order
 the caller actually took part in: customers must own it, restaurants must own
 the listing, couriers must be the assigned partner. Conversations are private to
-their owner (admins may read for moderation) and history is append-only — there
-is no delete route.
+their owner — even an admin cannot read another account's conversation, and
+there is no endpoint that enumerates anyone else's chats. History is
+append-only: there is no delete route.
+
+Each profile gets its own conversation and its own quick replies. The browser
+stores the conversation id under a per-user key, so signing into a different
+profile never shows the previous profile's history.
 
 Messages are capped at 1000 characters and a conversation at 120 messages.
 
