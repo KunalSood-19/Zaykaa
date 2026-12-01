@@ -38,6 +38,15 @@ export class AuthRepository {
   }
 
   /**
+   * Finds all users matching an optional predicate (admin directory).
+   * @param {Function} [filterFn]
+   * @returns {Promise<Array<object>>}
+   */
+  async findAll(filterFn) {
+    return this.store.findAll(this.collection, filterFn);
+  }
+
+  /**
    * Creates a new user record.
    * @param {object} userData
    * @returns {Promise<object>}
