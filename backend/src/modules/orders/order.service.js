@@ -8,6 +8,11 @@ import defaultDeliveryRepository from '../delivery/delivery.repository.js';
 import defaultMenuRepository from '../menus/menu.repository.js';
 import defaultCustomerRepository from '../customers/customer.repository.js';
 import { ORDER_STATUS, CUSTOMER_CANCELLABLE_STATUSES } from '../../constants/orderStatus.js';
+import {
+  PAYMENT_CURRENCY,
+  PAYMENT_PROVIDER,
+  PAYMENT_STATUS,
+} from '../../constants/payments.js';
 
 export const RESTAURANT_TRANSITIONS = {
   Placed: ['Accepted', 'Rejected'],
@@ -16,6 +21,28 @@ export const RESTAURANT_TRANSITIONS = {
 };
 
 export const TERMINAL_STATUSES = ['Delivered', 'Rejected', 'Cancelled'];
+
+/**
+ * A paid order that is rejected or cancelled must still be refunded by a human.
+ * Mark the payment Refund Pending instead of silently dropping the money.
+ *
+ * @param {object} order
+ * @param {string} timestamp
+ * @returns {object|null} the replacement payment block, or null when nothing changed
+ */
+function refundPendingPayment(order, timestamp) {
+  const payment = order?.payment;
+  if (!payment) return null;
+  // A partly refunded order still has money to return, so cancelling it also
+  // needs a human refund decision.
+  if (![PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(payment.status)) return null;
+  return {
+    ...payment,
+    status: PAYMENT_STATUS.REFUND_PENDING,
+    refundPendingAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
 
 // Canonical delivery fee in integer paise (₹40.00 = 4000 paise)
 const FLAT_DELIVERY_FEE_PAISE = 4000;
@@ -235,6 +262,21 @@ export class OrderService {
         deliveryFee,
         tax,
         total,
+      },
+      // Payment starts unpaid; the payments module marks it Paid only after a
+      // Razorpay signature and the provider's captured payment both check out.
+      payment: {
+        provider: PAYMENT_PROVIDER,
+        method: null,
+        status: PAYMENT_STATUS.PENDING,
+        amount: total,
+        currency: PAYMENT_CURRENCY,
+        razorpayOrderId: null,
+        razorpayPaymentId: null,
+        paidAt: null,
+        failedAt: null,
+        failureReason: '',
+        refunds: [],
       },
       deliveryAddress: {
         street: street.trim(),
@@ -463,9 +505,11 @@ export class OrderService {
 
       const now = new Date().toISOString();
       const createdAt = order.timestamps?.createdAt || order.createdAt || now;
+      const pendingRefund = refundPendingPayment(order, now);
       const updatedOrder = {
         ...order,
         status: trimmedStatus,
+        ...(pendingRefund ? { payment: pendingRefund } : {}),
         createdAt,
         updatedAt: now,
         timestamps: {
@@ -536,9 +580,11 @@ export class OrderService {
 
       const now = new Date().toISOString();
       const createdAt = order.timestamps?.createdAt || order.createdAt || now;
+      const pendingRefund = refundPendingPayment(order, now);
       const updatedOrder = {
         ...order,
         status: ORDER_STATUS.CANCELLED,
+        ...(pendingRefund ? { payment: pendingRefund } : {}),
         cancellationReason:
           typeof reason === 'string' && reason.trim() ? reason.trim() : 'Cancelled by customer',
         createdAt,

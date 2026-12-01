@@ -17,6 +17,7 @@ import complaintRoutes from './modules/complaints/complaint.routes.js';
 import appealRoutes from './modules/suspensions/appeal.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import supportRoutes from './modules/support/support.routes.js';
+import paymentRoutes from './modules/payments/payments.routes.js';
 import store from './utils/mongoStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -39,8 +40,17 @@ app.use((req, res, next) => {
   next();
 });
 
-// Middleware: JSON and URL-encoded body parsing
-app.use(express.json());
+// Middleware: JSON and URL-encoded body parsing. The raw bytes are kept only
+// for the payment webhook, whose signature is computed over the exact body.
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      if ((req.originalUrl || '').split('?')[0] === '/api/payments/webhook') {
+        req.rawBody = Buffer.from(buf);
+      }
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true }));
 
 // Public marketing homepage and brand pages (React landing app)
@@ -85,6 +95,7 @@ app.use('/api/complaints', complaintRoutes);
 app.use('/api/appeals', appealRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/support', supportRoutes);
+app.use('/api/payments', paymentRoutes);
 
 // API 404 handler: matches any unhandled /api route
 app.use('/api', (req, res) => {
