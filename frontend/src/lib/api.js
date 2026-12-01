@@ -609,6 +609,44 @@ class ApiClient {
     return this.post('/api/appeals', payload, { rawEnvelope: true });
   }
 
+  // ---------------------------------------------------------------------------
+  // Support assistant (provider-agnostic with a rule-based fallback)
+  // ---------------------------------------------------------------------------
+
+  getSupportStatus() {
+    return this.get('/api/support/status', { rawEnvelope: true });
+  }
+
+  getSupportConversations() {
+    return this.get('/api/support/conversations', { rawEnvelope: true });
+  }
+
+  getSupportConversation(conversationId) {
+    return this.get(`/api/support/conversations/${encodeURIComponent(conversationId)}`, {
+      rawEnvelope: true,
+    });
+  }
+
+  startSupportConversation(payload = {}) {
+    return this.post('/api/support/conversations', payload, { rawEnvelope: true });
+  }
+
+  sendSupportMessage(conversationId, message) {
+    return this.post(
+      `/api/support/conversations/${encodeURIComponent(conversationId)}/messages`,
+      { message },
+      { rawEnvelope: true }
+    );
+  }
+
+  escalateSupportConversation(conversationId, payload = {}) {
+    return this.post(
+      `/api/support/conversations/${encodeURIComponent(conversationId)}/escalate`,
+      payload,
+      { rawEnvelope: true }
+    );
+  }
+
   logout() {
     clearSession();
     try {

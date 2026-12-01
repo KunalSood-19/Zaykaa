@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '../../context/AuthContext.jsx';
 import { ThemeProvider } from '../../context/ThemeContext.jsx';
 import ToastViewport from '../../components/ToastViewport.jsx';
+import SupportWidget from '../../components/SupportWidget.jsx';
 import { showToast } from '../../lib/toast.js';
 import AdminLayout from './AdminLayout.jsx';
 import AdminAuthModal from './AdminAuthModal.jsx';
@@ -41,6 +42,7 @@ function AdminShell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AdminLayout>
+      <SupportWidget />
     </>
   );
 }

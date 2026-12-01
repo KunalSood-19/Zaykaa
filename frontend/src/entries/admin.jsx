@@ -7,6 +7,7 @@ import '../styles/common.css';
 // so the internal console matches the rest of the platform.
 import '../styles/restaurant.css';
 import '../styles/admin.css';
+import '../styles/support.css';
 import AdminApp from '../apps/admin/AdminApp.jsx';
 
 createRoot(document.getElementById('root')).render(
