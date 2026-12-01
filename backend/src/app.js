@@ -13,6 +13,9 @@ import customerRoutes from './modules/customers/customer.routes.js';
 import orderRoutes from './modules/orders/order.routes.js';
 import deliveryRoutes from './modules/delivery/delivery.routes.js';
 import reviewRoutes from './modules/reviews/review.routes.js';
+import complaintRoutes from './modules/complaints/complaint.routes.js';
+import appealRoutes from './modules/suspensions/appeal.routes.js';
+import adminRoutes from './modules/admin/admin.routes.js';
 import store from './utils/mongoStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -21,7 +24,8 @@ const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
 const portalEntryPoints = {
   customer: 'customer.html',
   restaurant: 'restaurant.html',
-  delivery: 'delivery.html'
+  delivery: 'delivery.html',
+  admin: 'admin.html'
 };
 
 const app = express();
@@ -49,7 +53,7 @@ app.get(['/', '/about', '/support', '/privacy', '/terms'], (req, res, next) => {
 app.use(express.static(frontendDistDir, { index: false }));
 
 // Client-side routes inside a portal return that portal's HTML shell.
-app.get(/^\/(customer|restaurant|delivery)(\/.*)?$/, (req, res, next) => {
+app.get(/^\/(customer|restaurant|delivery|admin)(\/.*)?$/, (req, res, next) => {
   const portal = req.path.split('/')[1];
   res.sendFile(path.join(frontendDistDir, portalEntryPoints[portal]), err => {
     if (err) next(err);
@@ -76,6 +80,9 @@ app.use('/api/customers', customerRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/partners', deliveryRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/appeals', appealRoutes);
+app.use('/api/admin', adminRoutes);
 
 // API 404 handler: matches any unhandled /api route
 app.use('/api', (req, res) => {

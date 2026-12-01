@@ -487,6 +487,128 @@ class ApiClient {
     return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/deliver`);
   }
 
+  // ---------------------------------------------------------------------------
+  // Admin control centre
+  // ---------------------------------------------------------------------------
+
+  getAdminOverview() {
+    return this.get('/api/admin/overview', { rawEnvelope: true });
+  }
+
+  getAdminUsers({ role, search, page = 1, limit = 25 } = {}) {
+    const query = new URLSearchParams();
+    if (role) query.append('role', role);
+    if (search) query.append('search', search);
+    query.append('page', page);
+    query.append('limit', limit);
+    return this.get(`/api/admin/users?${query.toString()}`, { rawEnvelope: true });
+  }
+
+  getAdminSubjects({ type, search } = {}) {
+    const query = new URLSearchParams();
+    if (type) query.append('type', type);
+    if (search) query.append('search', search);
+    return this.get(`/api/admin/subjects?${query.toString()}`, { rawEnvelope: true });
+  }
+
+  getAdminDossier(subjectType, subjectId) {
+    return this.get(
+      `/api/admin/dossier/${encodeURIComponent(subjectType)}/${encodeURIComponent(subjectId)}`,
+      { rawEnvelope: true }
+    );
+  }
+
+  getAdminComplaints({ status, subjectType, subjectId, severity, page = 1, limit = 25 } = {}) {
+    const query = new URLSearchParams();
+    if (status) query.append('status', status);
+    if (subjectType) query.append('subjectType', subjectType);
+    if (subjectId) query.append('subjectId', subjectId);
+    if (severity) query.append('severity', severity);
+    query.append('page', page);
+    query.append('limit', limit);
+    return this.get(`/api/admin/complaints?${query.toString()}`, { rawEnvelope: true });
+  }
+
+  updateAdminComplaint(complaintId, payload) {
+    return this.patch(`/api/admin/complaints/${encodeURIComponent(complaintId)}`, payload, {
+      rawEnvelope: true,
+    });
+  }
+
+  getAdminSuspensions({ status, subjectType, subjectId, page = 1, limit = 25 } = {}) {
+    const query = new URLSearchParams();
+    if (status) query.append('status', status);
+    if (subjectType) query.append('subjectType', subjectType);
+    if (subjectId) query.append('subjectId', subjectId);
+    query.append('page', page);
+    query.append('limit', limit);
+    return this.get(`/api/admin/suspensions?${query.toString()}`, { rawEnvelope: true });
+  }
+
+  createAdminSuspension(payload) {
+    return this.post('/api/admin/suspensions', payload, { rawEnvelope: true });
+  }
+
+  liftAdminSuspension(suspensionId, reason) {
+    return this.post(
+      `/api/admin/suspensions/${encodeURIComponent(suspensionId)}/lift`,
+      { reason },
+      { rawEnvelope: true }
+    );
+  }
+
+  getAdminAppeals({ status, page = 1, limit = 25 } = {}) {
+    const query = new URLSearchParams();
+    if (status) query.append('status', status);
+    query.append('page', page);
+    query.append('limit', limit);
+    return this.get(`/api/admin/appeals?${query.toString()}`, { rawEnvelope: true });
+  }
+
+  decideAdminAppeal(appealId, payload) {
+    return this.post(
+      `/api/admin/appeals/${encodeURIComponent(appealId)}/decision`,
+      payload,
+      { rawEnvelope: true }
+    );
+  }
+
+  getAdminAuditLogs({ targetType, targetId, action, page = 1, limit = 25 } = {}) {
+    const query = new URLSearchParams();
+    if (targetType) query.append('targetType', targetType);
+    if (targetId) query.append('targetId', targetId);
+    if (action) query.append('action', action);
+    query.append('page', page);
+    query.append('limit', limit);
+    return this.get(`/api/admin/audit-logs?${query.toString()}`, { rawEnvelope: true });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Complaints and the suspension appeal path (any signed-in account)
+  // ---------------------------------------------------------------------------
+
+  fileComplaint(payload) {
+    return this.post('/api/complaints', payload, { rawEnvelope: true });
+  }
+
+  getMyComplaints() {
+    return this.get('/api/complaints/me', { rawEnvelope: true });
+  }
+
+  getComplaint(complaintId) {
+    return this.get(`/api/complaints/${encodeURIComponent(complaintId)}`, {
+      rawEnvelope: true,
+    });
+  }
+
+  getMyAppeal() {
+    return this.get('/api/appeals/me', { rawEnvelope: true });
+  }
+
+  submitAppeal(payload) {
+    return this.post('/api/appeals', payload, { rawEnvelope: true });
+  }
+
   logout() {
     clearSession();
     try {

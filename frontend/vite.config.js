@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
-const portals = ['customer', 'restaurant', 'delivery'];
+const portals = ['customer', 'restaurant', 'delivery', 'admin'];
 
 // Allow clean portal URLs during development while keeping three separate
 // stylesheets (the portals were designed independently and share class names).
@@ -37,6 +37,7 @@ export default defineConfig({
         customer: resolve(import.meta.dirname, 'customer.html'),
         restaurant: resolve(import.meta.dirname, 'restaurant.html'),
         delivery: resolve(import.meta.dirname, 'delivery.html'),
+        admin: resolve(import.meta.dirname, 'admin.html'),
       },
     },
   },
