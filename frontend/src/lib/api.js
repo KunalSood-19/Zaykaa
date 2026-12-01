@@ -43,6 +43,20 @@ function adaptMenuItemForCustomer(item) {
   };
 }
 
+function adaptPaymentForCustomer(payment) {
+  if (!payment || typeof payment !== 'object') return payment;
+  return {
+    ...payment,
+    amount: paiseToRupees(payment.amount),
+    refunds: Array.isArray(payment.refunds)
+      ? payment.refunds.map((refund) => ({
+          ...refund,
+          amount: paiseToRupees(refund.amount),
+        }))
+      : [],
+  };
+}
+
 function adaptOrderForCustomer(order) {
   if (!order || typeof order !== 'object') return order;
   const pricing = order.pricing || {};
@@ -51,6 +65,9 @@ function adaptOrderForCustomer(order) {
     items: Array.isArray(order.items)
       ? order.items.map((item) => ({ ...item, price: paiseToRupees(item.price) }))
       : [],
+    ...(order.payment && typeof order.payment === 'object'
+      ? { payment: adaptPaymentForCustomer(order.payment) }
+      : {}),
     pricing: {
       ...pricing,
       subtotal: paiseToRupees(pricing.subtotal),
@@ -285,6 +302,43 @@ class ApiClient {
   }
 
   // ---------------------------------------------------------------------------
+  // Razorpay payments and refunds
+  // ---------------------------------------------------------------------------
+
+  getPaymentConfig() {
+    return this.get('/api/payments/config');
+  }
+
+  createPaymentIntent(orderId) {
+    return this.post(`/api/payments/orders/${encodeURIComponent(orderId)}/intent`, {});
+  }
+
+  async verifyPayment(orderId, payload) {
+    const result = await this.post(
+      `/api/payments/orders/${encodeURIComponent(orderId)}/verify`,
+      payload
+    );
+    // The confirmation screen reuses this order immediately, so convert the
+    // paise it was stored in before it is rendered.
+    if (result?.order) result.order = adaptOrderForCustomer(result.order);
+    if (result?.payment) result.payment = adaptPaymentForCustomer(result.payment);
+    return result;
+  }
+
+  async getOrderPayment(orderId) {
+    const result = await this.get(`/api/payments/orders/${encodeURIComponent(orderId)}`);
+    if (result?.payment) result.payment = adaptPaymentForCustomer(result.payment);
+    return result;
+  }
+
+  refundOrder(orderId, payload) {
+    return this.post(
+      `/api/payments/orders/${encodeURIComponent(orderId)}/refund`,
+      payload
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // Verified ratings and reviews
   // ---------------------------------------------------------------------------
 
@@ -516,6 +570,15 @@ class ApiClient {
       `/api/admin/dossier/${encodeURIComponent(subjectType)}/${encodeURIComponent(subjectId)}`,
       { rawEnvelope: true }
     );
+  }
+
+  getAdminPaymentOrders({ status, search, page = 1, limit = 25 } = {}) {
+    const query = new URLSearchParams();
+    if (status) query.append('status', status);
+    if (search) query.append('search', search);
+    query.append('page', page);
+    query.append('limit', limit);
+    return this.get(`/api/admin/payment-orders?${query.toString()}`, { rawEnvelope: true });
   }
 
   getAdminComplaints({ status, subjectType, subjectId, severity, page = 1, limit = 25 } = {}) {

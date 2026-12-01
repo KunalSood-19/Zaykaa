@@ -3597,6 +3597,57 @@ button {
   background: rgba(217, 154, 31, 0.18);
 }
 
+/* Payment state on an order card */
+.order-payment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.order-payment-badge.paid {
+  background: rgba(31, 107, 59, 0.12);
+  color: #1f6b3b;
+  border: 1px solid rgba(31, 107, 59, 0.35);
+}
+
+.order-payment-badge.pending {
+  background: rgba(217, 154, 31, 0.1);
+  color: #96660f;
+  border: 1px solid rgba(217, 154, 31, 0.35);
+}
+
+.order-payment-badge.failed {
+  background: rgba(190, 48, 48, 0.1);
+  color: #a52626;
+  border: 1px solid rgba(190, 48, 48, 0.35);
+}
+
+.btn-pay-order {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(31, 107, 59, 0.45);
+  background: #1f6b3b;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-pay-order:hover {
+  background: #185630;
+}
+
+.btn-pay-order:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 .btn-details-rate {
   padding: 0.45rem 0.9rem;
   border-radius: 999px;

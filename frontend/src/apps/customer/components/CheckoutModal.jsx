@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/api.js';
+import { openRazorpayCheckout } from '../../../lib/razorpay.js';
+import { showToast } from '../../../lib/toast.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCart } from '../../../context/CartContext.jsx';
 import Icon from '../../../components/Icon.jsx';
 
 export default function CheckoutModal({ open, onClose, onPlaced }) {
   const cart = useCart();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('Ludhiana');
   const [pincode, setPincode] = useState('141002');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [stage, setStage] = useState('');
   const errorRef = useRef(null);
 
   useEffect(() => {
@@ -77,6 +80,8 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
 
     setSubmitting(true);
     setError('');
+    setStage('Creating your order…');
+    let createdOrder = null;
     try {
       const response = await api.createOrder({
         restaurantId: cart.restaurantId,
@@ -90,12 +95,50 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
       if (!response?.success || !response.data) {
         throw new Error(response?.error?.message || 'Failed to place order.');
       }
+      createdOrder = response.data;
+
+      // The order now exists. Clearing the cart here prevents a retry from
+      // creating a second order if the payment is cancelled.
       cart.clearCart();
-      onPlaced(response.data);
+
+      setStage('Opening secure payment…');
+      const config = await api.getPaymentConfig();
+      if (!config?.enabled) {
+        // No keys on this deployment: keep the order, but be explicit that it is
+        // unpaid. This is a real state, not a simulated payment.
+        showToast('Order saved as unpaid — online payments are not configured.', 'info');
+        setStage('');
+        onPlaced(createdOrder);
+        return;
+      }
+
+      const intent = await api.createPaymentIntent(createdOrder.id);
+      const callback = await openRazorpayCheckout({
+        keyId: intent.keyId || config.keyId,
+        razorpayOrderId: intent.razorpayOrderId,
+        amount: intent.amount,
+        currency: intent.currency || 'INR',
+        description: `Order #${createdOrder.id}`,
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+          contact: user?.phone || '',
+        },
+        notes: { orderId: createdOrder.id },
+      });
+
+      setStage('Confirming payment…');
+      const verified = await api.verifyPayment(createdOrder.id, callback);
+      setStage('');
+      onPlaced(verified?.order || createdOrder);
     } catch (err) {
-      setError(err.message || 'Unable to create order. Please try again.');
+      const savedNote = createdOrder
+        ? ` Order ${createdOrder.id} is saved as unpaid — open My Orders to complete payment.`
+        : '';
+      setError(`${err.message || 'Unable to complete payment.'}${savedNote}`);
     } finally {
       setSubmitting(false);
+      setStage('');
     }
   };
 
@@ -251,13 +294,14 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
                 gap: '0.75rem',
               }}
             >
-              <span style={{ fontSize: '1.25rem' }}>💵</span>
+              <span style={{ fontSize: '1.25rem' }}>🔒</span>
               <div>
                 <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700 }}>
-                  Pay on Delivery (Cash / UPI)
+                  Secure online payment via Razorpay
                 </div>
                 <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
-                  No online card required for Phase CE-1. Pay safely at your door.
+                  UPI, cards and netbanking. Payment is verified on our server before your order is
+                  confirmed.
                 </div>
               </div>
             </div>
@@ -271,9 +315,7 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
                 disabled={submitting}
               >
                 <span id="checkout-submit-text">
-                  {submitting
-                    ? 'Placing Order...'
-                    : `Confirm & Place Order • ₹${cart.total.toFixed(2)}`}
+                  {submitting ? stage || 'Processing…' : `Pay ₹${cart.total.toFixed(2)}`}
                 </span>
               </button>
             </div>

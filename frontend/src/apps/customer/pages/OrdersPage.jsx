@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../../lib/api.js';
+import { openRazorpayCheckout } from '../../../lib/razorpay.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCustomerUI } from '../CustomerUI.jsx';
 import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
@@ -23,7 +24,7 @@ const activeStatuses = [
 ];
 
 export default function OrdersPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { openOrderDetails, openReviews, openAuth } = useCustomerUI();
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
@@ -31,6 +32,8 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [payingId, setPayingId] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -65,6 +68,41 @@ export default function OrdersPage() {
     if (filter === 'cancelled') return status === 'cancelled' || status === 'rejected';
     return true;
   });
+
+  const canPay = (order) => {
+    if (!order?.payment) return false;
+    const orderStatus = String(order.status || '').toLowerCase();
+    if (['cancelled', 'rejected', 'delivered'].includes(orderStatus)) return false;
+    return ['pending', 'failed'].includes(String(order.payment.status || '').toLowerCase());
+  };
+
+  const payNow = async (order) => {
+    if (payingId) return;
+    setPayingId(order.id);
+    setPaymentError('');
+    try {
+      const intent = await api.createPaymentIntent(order.id);
+      const callback = await openRazorpayCheckout({
+        keyId: intent.keyId,
+        razorpayOrderId: intent.razorpayOrderId,
+        amount: intent.amount,
+        currency: intent.currency || 'INR',
+        description: `Order #${order.id}`,
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+          contact: user?.phone || '',
+        },
+        notes: { orderId: order.id },
+      });
+      await api.verifyPayment(order.id, callback);
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setPaymentError(err.message || 'Payment could not be completed.');
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   if (!isAuthenticated) {
     return (
@@ -116,6 +154,11 @@ export default function OrdersPage() {
       </div>
 
       <div className="orders-content-area">
+        {paymentError && (
+          <div className="error-banner" role="alert" style={{ marginBottom: '1rem' }}>
+            {paymentError}
+          </div>
+        )}
         {loading && (
           <div className="orders-skeleton-grid">
             <div className="order-skeleton-card shimmer" />
@@ -182,6 +225,21 @@ export default function OrdersPage() {
                   </div>
                   <div className="order-card-body">
                     <p className="order-items-preview">{items || 'Delicious curated items'}</p>
+                    {order.payment?.status && (
+                      <span
+                        className={`order-payment-badge ${
+                          order.payment.status === 'Paid'
+                            ? 'paid'
+                            : order.payment.status === 'Failed'
+                              ? 'failed'
+                              : 'pending'
+                        }`}
+                      >
+                        {order.payment.status === 'Paid'
+                          ? '● Payment successful'
+                          : `Payment: ${order.payment.status}`}
+                      </span>
+                    )}
                   </div>
                   <div className="order-card-footer">
                     <div className="order-price-group">
@@ -191,6 +249,21 @@ export default function OrdersPage() {
                       </span>
                     </div>
                     <div className="order-card-actions">
+                      {canPay(order) && (
+                        <button
+                          className="btn-pay-order"
+                          type="button"
+                          disabled={payingId === order.id}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            payNow(order);
+                          }}
+                        >
+                          {payingId === order.id
+                            ? 'Opening…'
+                            : `Pay ₹${Number(order.pricing?.total || 0).toFixed(2)}`}
+                        </button>
+                      )}
                       {status.toLowerCase() === 'delivered' && (
                         <button
                           className="btn-rate-order"
