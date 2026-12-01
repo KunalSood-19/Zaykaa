@@ -12,6 +12,7 @@ import restaurantRoutes from './modules/restaurants/restaurant.routes.js';
 import customerRoutes from './modules/customers/customer.routes.js';
 import orderRoutes from './modules/orders/order.routes.js';
 import deliveryRoutes from './modules/delivery/delivery.routes.js';
+import reviewRoutes from './modules/reviews/review.routes.js';
 import store from './utils/mongoStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -74,6 +75,7 @@ app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/partners', deliveryRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // API 404 handler: matches any unhandled /api route
 app.use('/api', (req, res) => {
