@@ -5,6 +5,23 @@
 import jwt from 'jsonwebtoken';
 import { getJwtSecret } from '../config/jwt.config.js';
 import defaultAuthRepository from '../modules/auth/auth.repository.js';
+import { isSuspensionActive } from '../constants/moderation.js';
+
+/**
+ * Paths a suspended account may still use: identity, the appeal itself and
+ * complaints. Everything else is blocked so a suspension is enforced on every
+ * endpoint rather than only in the UI.
+ *
+ * @param {string} pathname
+ * @returns {boolean}
+ */
+function isAllowedWhileSuspended(pathname) {
+  return (
+    pathname === '/api/auth/me' ||
+    pathname.startsWith('/api/appeals') ||
+    pathname.startsWith('/api/complaints')
+  );
+}
 
 /**
  * Creates authentication and authorization middleware instances with optional
@@ -84,6 +101,31 @@ export function createAuthMiddleware(repository = defaultAuthRepository) {
       // eslint-disable-next-line no-unused-vars
       const { passwordHash, ...safeUser } = user;
       req.user = safeUser;
+
+      // Enforce account suspension on every authenticated endpoint, while
+      // keeping the appeal path open.
+      const pathname = String(req.originalUrl || '').split('?')[0];
+      if (
+        safeUser.role !== 'admin' &&
+        isSuspensionActive(safeUser.suspension) &&
+        !isAllowedWhileSuspended(pathname)
+      ) {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'ACCOUNT_SUSPENDED',
+            message:
+              'This account is suspended. Submit an appeal to restore access.',
+            details: {
+              suspensionId: safeUser.suspension.id,
+              reason: safeUser.suspension.reason,
+              endsAt: safeUser.suspension.endsAt,
+              appealPath: '/appeal',
+            },
+          },
+        });
+      }
+
       return next();
     } catch (dbErr) {
       return next(dbErr);
