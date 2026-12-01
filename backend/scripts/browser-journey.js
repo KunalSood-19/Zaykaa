@@ -120,6 +120,23 @@ try {
   await d.getByRole('button', { name: /Depart Restaurant/ }).click();
   await d.getByRole('button', { name: /Confirm Delivery Handover/ }).click();
   await status('Delivered');
+
+  // Verified ratings: only the delivered order can be reviewed, once per side.
+  await c.getByRole('button', { name: /Rate your order/ }).click();
+  const restaurantReview = c.locator('.review-subject-card').first();
+  await restaurantReview.locator('.review-star').nth(4).click();
+  await restaurantReview.locator('.review-comment-input').fill('The thali was fresh and hot.');
+  await restaurantReview.getByRole('button', { name: 'Submit review', exact: true }).click();
+  await restaurantReview.getByText(/Verified order/).waitFor();
+  await c.getByRole('button', { name: 'Close reviews', exact: true }).click();
+
+  await r.getByRole('link', { name: /Guest Reviews/ }).click();
+  await r.getByText('The thali was fresh and hot.', { exact: true }).waitFor();
+  await r.getByRole('button', { name: 'Reply publicly', exact: true }).click();
+  await r.locator('.review-reply-form textarea').fill('Thank you for the kind words!');
+  await r.getByRole('button', { name: 'Publish reply', exact: true }).click();
+  await r.getByText('Thank you for the kind words!', { exact: true }).waitFor();
+
   const rows = name => store.readCollection(name);
   const orders = await rows('orders');
   assert.equal(orders.length,1);
@@ -130,8 +147,17 @@ try {
   assert.equal(order.deliveryPartnerId,partner.id);
   assert.equal(partner.activeOrderId,null);
   assert.equal(partner.totalDeliveries,1);
+  const [review] = await rows('reviews');
+  assert.equal(review.orderId,order.id);
+  assert.equal(review.subjectType,'restaurant');
+  assert.equal(review.rating,5);
+  assert.equal(review.verified,true);
+  assert.equal(review.reply.message,'Thank you for the kind words!');
+  const [restaurant] = await store.findAll('restaurants', entry => entry.id === order.restaurantId);
+  assert.equal(restaurant.rating,5);
+  assert.equal(restaurant.ratingCount,1);
   assert.deepEqual([...errors],[]);
-  console.log('PASS: three UI registrations, onboarding, menu, checkout, claim, delivery, automatic tracking and persisted totals.');
+  console.log('PASS: three UI registrations, onboarding, menu, checkout, claim, delivery, automatic tracking, verified review, restaurant reply and persisted totals.');
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));
