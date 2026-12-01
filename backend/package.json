@@ -11,6 +11,7 @@
     "test:journey": "node scripts/browser-journey.js",
     "test:journey:memory": "ZAYKAA_MEMORY_DB=1 node scripts/browser-journey.js",
     "test:admin:memory": "ZAYKAA_MEMORY_DB=1 node scripts/admin-journey.js",
+    "test:support:memory": "ZAYKAA_MEMORY_DB=1 node scripts/support-journey.js",
     "dev:memory": "node scripts/dev-memory.js",
     "admin:create": "node scripts/create-admin.js",
     "test:claims": "node scripts/verify-claim-concurrency.js",
