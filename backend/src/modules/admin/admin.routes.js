@@ -36,6 +36,7 @@ export function createAdminRouter(
   router.post('/appeals/:appealId/decision', controller.decideAppeal);
 
   router.get('/audit-logs', controller.auditLogs);
+  router.get('/payment-orders', controller.paymentOrders);
 
   return router;
 }

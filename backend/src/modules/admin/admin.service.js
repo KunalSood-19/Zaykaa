@@ -318,6 +318,71 @@ export class AdminService {
   }
 
   /**
+   * Orders with payment information, newest first. Refund-pending orders are
+   * what the trust team actually acts on, so they can be filtered directly.
+   *
+   * @param {{ status?: string, search?: string, page?: number|string, limit?: number|string }} [filters]
+   * @returns {Promise<{ orders: Array<object>, meta: object }>}
+   */
+  async listPaymentOrders({ status, search, page = 1, limit = 25 } = {}) {
+    const orders = await this.orderRepository.findAll();
+    const normalisedStatus = typeof status === 'string' ? status.trim().toLowerCase() : '';
+    const needle = typeof search === 'string' ? search.trim().toLowerCase() : '';
+
+    const filtered = orders.filter((order) => {
+      const payment = order.payment;
+      if (!payment || typeof payment !== 'object') return false;
+
+      if (normalisedStatus && normalisedStatus !== 'all') {
+        const paymentStatus = String(payment.status || '').toLowerCase();
+        if (normalisedStatus === 'refund_pending') {
+          if (paymentStatus !== 'refund pending') return false;
+        } else if (normalisedStatus === 'paid') {
+          if (paymentStatus !== 'paid') return false;
+        } else if (normalisedStatus === 'refunded') {
+          if (!['refunded', 'partially refunded'].includes(paymentStatus)) return false;
+        } else if (normalisedStatus === 'unpaid') {
+          if (!['pending', 'failed'].includes(paymentStatus)) return false;
+        } else if (paymentStatus !== normalisedStatus) {
+          return false;
+        }
+      }
+
+      if (needle) {
+        return [order.id, order.customerName, order.restaurantName, payment.razorpayPaymentId]
+          .some((value) => String(value || '').toLowerCase().includes(needle));
+      }
+      return true;
+    });
+
+    filtered.sort(
+      (a, b) =>
+        new Date(b.timestamps?.createdAt || b.createdAt || 0).getTime() -
+        new Date(a.timestamps?.createdAt || a.createdAt || 0).getTime()
+    );
+
+    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+    const parsedLimit = Math.max(1, Math.min(100, parseInt(limit, 10) || 25));
+    const start = (parsedPage - 1) * parsedLimit;
+    const pageRows = filtered.slice(start, start + parsedLimit);
+
+    return {
+      orders: pageRows.map((order) => ({
+        id: order.id,
+        customerId: order.customerId,
+        customerName: order.customerName || '',
+        restaurantId: order.restaurantId,
+        restaurantName: order.restaurantName || '',
+        orderStatus: order.status,
+        createdAt: order.timestamps?.createdAt || order.createdAt || null,
+        pricing: order.pricing || {},
+        payment: order.payment,
+      })),
+      meta: { page: parsedPage, limit: parsedLimit, total: filtered.length },
+    };
+  }
+
+  /**
    * @param {object} filters
    * @returns {Promise<object>}
    */

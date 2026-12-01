@@ -187,6 +187,24 @@ export class AdminController {
   };
 
   /**
+   * GET /api/admin/payment-orders
+   */
+  paymentOrders = async (req, res, next) => {
+    try {
+      const { status, search, page, limit } = req.query;
+      const result = await this.service.listPaymentOrders({ status, search, page, limit });
+      return res.status(200).json({
+        success: true,
+        data: result.orders,
+        meta: result.meta,
+        message: 'Payment orders retrieved',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
    * GET /api/admin/audit-logs
    */
   auditLogs = async (req, res, next) => {
