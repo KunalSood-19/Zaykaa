@@ -13,6 +13,7 @@ const navItems = [
   { to: '/subjects', label: 'Accounts & Dossiers', icon: '🗂️' },
   { to: '/suspensions', label: 'Suspensions', icon: '⛔' },
   { to: '/appeals', label: 'Appeals', icon: '⚖️' },
+  { to: '/payments', label: 'Payments & Refunds', icon: '💳' },
   { to: '/audit', label: 'Audit History', icon: '🧾' },
 ];
 
@@ -22,6 +23,7 @@ const titles = {
   '/subjects': 'Accounts & Trust Dossiers',
   '/suspensions': 'Suspension Register',
   '/appeals': 'Appeal Review',
+  '/payments': 'Payments & Refunds',
   '/audit': 'Audit History',
 };
 

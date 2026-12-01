@@ -256,6 +256,16 @@ a.admin-stat-card:hover {
   gap: 0.35rem;
 }
 
+.admin-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-search .form-input {
+  min-width: 16rem;
+}
+
 .admin-filter {
   padding: 0.4rem 0.8rem;
   border-radius: 999px;
@@ -299,6 +309,12 @@ a.admin-stat-card:hover {
   letter-spacing: 0.02em;
   text-transform: capitalize;
   white-space: nowrap;
+}
+
+.admin-chip.order-id {
+  text-transform: none;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  letter-spacing: 0;
 }
 
 .admin-chip.ok,
