@@ -16,6 +16,7 @@ import reviewRoutes from './modules/reviews/review.routes.js';
 import complaintRoutes from './modules/complaints/complaint.routes.js';
 import appealRoutes from './modules/suspensions/appeal.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
+import supportRoutes from './modules/support/support.routes.js';
 import store from './utils/mongoStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -83,6 +84,7 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/appeals', appealRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/support', supportRoutes);
 
 // API 404 handler: matches any unhandled /api route
 app.use('/api', (req, res) => {
