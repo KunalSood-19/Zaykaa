@@ -963,3 +963,133 @@
 }
 
 /* --- Restaurant Portal: Kitchen order cards, menu item forms, and revenue charts --- */
+
+/* --- Restaurant Reviews: reply inbox and rating summary --- */
+.review-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.2rem;
+  border-radius: 1rem;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.1));
+}
+
+.review-summary-score {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.review-summary-score > strong {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: #a87413;
+}
+
+.review-summary-score > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--text-muted, #7a786e);
+  font-size: 0.78rem;
+}
+
+.review-summary-counts {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.review-summary-counts div {
+  display: flex;
+  flex-direction: column;
+}
+
+.review-summary-counts strong {
+  font-size: 1.2rem;
+}
+
+.review-summary-counts span {
+  color: var(--text-muted, #7a786e);
+  font-size: 0.74rem;
+}
+
+.review-sort-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.review-inbox-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.review-inbox-card {
+  padding: 1.1rem 1.2rem;
+  border-radius: 1rem;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.1));
+}
+
+.review-inbox-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.review-inbox-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.review-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: rgba(184, 134, 43, 0.14);
+  color: #a87413;
+  font-weight: 800;
+}
+
+.review-inbox-identity > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.review-inbox-date {
+  color: var(--text-muted, #7a786e);
+  font-size: 0.72rem;
+}
+
+.review-inbox-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-inbox-comment {
+  margin: 0.7rem 0 0.25rem;
+  color: var(--text-secondary, #57554e);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.review-reply-form {
+  margin-top: 0.75rem;
+}
+
+.review-reply-form .form-input {
+  width: 100%;
+  resize: vertical;
+}

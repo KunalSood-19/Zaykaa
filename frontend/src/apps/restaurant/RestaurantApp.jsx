@@ -10,6 +10,7 @@ import RestaurantAuthModal from './components/RestaurantAuthModal.jsx';
 import RestaurantOverviewPage from './pages/RestaurantOverviewPage.jsx';
 import RestaurantOrdersPage from './pages/RestaurantOrdersPage.jsx';
 import RestaurantMenuPage from './pages/RestaurantMenuPage.jsx';
+import RestaurantReviewsPage from './pages/RestaurantReviewsPage.jsx';
 import RestaurantProfilePage from './pages/RestaurantProfilePage.jsx';
 
 function RestaurantShell() {
@@ -30,6 +31,7 @@ function RestaurantShell() {
           <Route path="/" element={<RestaurantOverviewPage />} />
           <Route path="/orders" element={<RestaurantOrdersPage />} />
           <Route path="/menu" element={<RestaurantMenuPage />} />
+          <Route path="/reviews" element={<RestaurantReviewsPage />} />
           <Route path="/profile" element={<RestaurantProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
