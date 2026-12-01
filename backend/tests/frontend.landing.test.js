@@ -17,6 +17,13 @@ describe('Public landing page', () => {
     assert.match(config, /landing: resolve\(import\.meta\.dirname, 'index\.html'\)/);
   });
 
+  test('never ships a fallback entry that redirects the root to a portal', async () => {
+    const entries = await fs.readdir(new URL('frontend/src/entries', root));
+    assert.equal(entries.includes('main.jsx'), false);
+    const html = await read('frontend/index.html');
+    assert.doesNotMatch(html, /entries\/main\.jsx/);
+  });
+
   test('the server serves the landing shell at the marketing routes', async () => {
     const app = await read('backend/src/app.js');
     assert.match(app, /app\.get\(\['\/', '\/about', '\/support', '\/privacy', '\/terms'\]/);
