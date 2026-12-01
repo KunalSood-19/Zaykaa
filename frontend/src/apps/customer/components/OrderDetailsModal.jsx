@@ -26,7 +26,7 @@ function activeIndex(status) {
   return 0;
 }
 
-export default function OrderDetailsModal({ orderId, onClose }) {
+export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -140,6 +140,17 @@ export default function OrderDetailsModal({ orderId, onClose }) {
               <span>Refresh Status</span>
             </button>
           </div>
+          {status.toLowerCase() === 'delivered' && onRate && (
+            <div className="details-toolbar-right">
+              <button
+                className="btn-details-rate"
+                type="button"
+                onClick={() => onRate(orderId)}
+              >
+                ★ Rate your order
+              </button>
+            </div>
+          )}
           {!terminal && (
             <div className="details-toolbar-right">
               <button className="btn-details-cancel" type="button" onClick={() => setCancelOpen(true)}>

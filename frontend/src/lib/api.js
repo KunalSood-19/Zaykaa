@@ -284,6 +284,55 @@ class ApiClient {
     return res;
   }
 
+  // ---------------------------------------------------------------------------
+  // Verified ratings and reviews
+  // ---------------------------------------------------------------------------
+
+  getReviewEligibility(orderId) {
+    return this.get(`/api/reviews/eligibility/${encodeURIComponent(orderId)}`, {
+      rawEnvelope: true,
+    });
+  }
+
+  getOrderReviews(orderId) {
+    return this.get(`/api/reviews/order/${encodeURIComponent(orderId)}`, {
+      rawEnvelope: true,
+    });
+  }
+
+  getMyReviews() {
+    return this.get('/api/reviews/me', { rawEnvelope: true });
+  }
+
+  createReview(payload) {
+    return this.post('/api/reviews', payload, { rawEnvelope: true });
+  }
+
+  updateReview(reviewId, payload) {
+    return this.patch(`/api/reviews/${encodeURIComponent(reviewId)}`, payload, {
+      rawEnvelope: true,
+    });
+  }
+
+  replyToReview(reviewId, message) {
+    return this.post(
+      `/api/reviews/${encodeURIComponent(reviewId)}/reply`,
+      { message },
+      { rawEnvelope: true }
+    );
+  }
+
+  getRestaurantReviews(restaurantId, { page = 1, limit = 10, sortBy = 'recent' } = {}) {
+    const query = new URLSearchParams();
+    query.append('page', page);
+    query.append('limit', limit);
+    query.append('sortBy', sortBy);
+    return this.get(
+      `/api/reviews/restaurant/${encodeURIComponent(restaurantId)}?${query.toString()}`,
+      { rawEnvelope: true }
+    );
+  }
+
   async register({ name, email, password, phone, role = 'customer' }) {
     const res = await this.request('/api/auth/register', {
       method: 'POST',

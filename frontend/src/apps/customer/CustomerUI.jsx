@@ -5,6 +5,7 @@ import CheckoutModal from './components/CheckoutModal.jsx';
 import OrderConfirmationModal from './components/OrderConfirmationModal.jsx';
 import ConflictModal from './components/ConflictModal.jsx';
 import OrderDetailsModal from './components/OrderDetailsModal.jsx';
+import ReviewModal from './components/ReviewModal.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import OffersModal from './components/OffersModal.jsx';
 
@@ -18,6 +19,7 @@ export function CustomerUIProvider({ children }) {
   const [authTab, setAuthTab] = useState('login');
   const [confirmationOrder, setConfirmationOrder] = useState(null);
   const [detailsOrderId, setDetailsOrderId] = useState(null);
+  const [reviewOrderId, setReviewOrderId] = useState(null);
   const [conflict, setConflict] = useState(null);
   const [offersOpen, setOffersOpen] = useState(false);
 
@@ -35,6 +37,10 @@ export function CustomerUIProvider({ children }) {
       },
       openConfirmation: setConfirmationOrder,
       openOrderDetails: setDetailsOrderId,
+      openReviews: (orderId) => {
+        setDetailsOrderId(null);
+        setReviewOrderId(orderId);
+      },
       openConflict: setConflict,
       openOffers: () => setOffersOpen(true),
     }),
@@ -69,6 +75,14 @@ export function CustomerUIProvider({ children }) {
       <OrderDetailsModal
         orderId={detailsOrderId}
         onClose={() => setDetailsOrderId(null)}
+        onRate={(orderId) => {
+          setDetailsOrderId(null);
+          setReviewOrderId(orderId);
+        }}
+      />
+      <ReviewModal
+        orderId={reviewOrderId}
+        onClose={() => setReviewOrderId(null)}
       />
       <ConflictModal
         conflict={conflict}

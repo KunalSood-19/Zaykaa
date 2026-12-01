@@ -281,3 +281,117 @@
   margin: 0.35rem 0 0.5rem;
 }
 
+
+/* --- Reviews: shared verified-rating primitives --- */
+.review-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(38, 121, 76, 0.1);
+  color: var(--color-veg, #26794c);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.review-star-display {
+  display: inline-flex;
+  gap: 0.1rem;
+  font-size: 1rem;
+  color: rgba(148, 140, 120, 0.35);
+}
+
+.review-star-display .is-filled,
+.restaurant-review-stars {
+  color: #d99a1f;
+}
+
+.restaurant-review-stars {
+  letter-spacing: 0.05em;
+  font-size: 0.95rem;
+}
+
+.restaurant-review-stars .is-empty {
+  color: rgba(148, 140, 120, 0.35);
+}
+
+.review-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+}
+
+.review-tag {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-medium, rgba(0, 0, 0, 0.14));
+  background: transparent;
+  color: var(--text-muted, #7a786e);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.review-tag:hover:not(:disabled) {
+  border-color: var(--brand-primary, #b8862b);
+  color: var(--brand-primary, #b8862b);
+}
+
+.review-tag.is-selected {
+  border-color: var(--brand-primary, #b8862b);
+  background: rgba(184, 134, 43, 0.12);
+  color: var(--brand-primary, #b8862b);
+}
+
+.review-tag.is-static {
+  cursor: default;
+  text-transform: capitalize;
+}
+
+.review-reply {
+  margin-top: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-left: 3px solid var(--brand-primary, #b8862b);
+  border-radius: 0 0.6rem 0.6rem 0;
+  background: rgba(184, 134, 43, 0.07);
+}
+
+.review-reply-author {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--brand-primary, #b8862b);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.review-reply p {
+  margin: 0;
+  color: var(--text-secondary, #57554e);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.review-meta-line {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted, #7a786e);
+  font-size: 0.72rem;
+}
+
+.review-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+
+.review-form-errors,
+.form-error {
+  margin: 0.4rem 0 0;
+  color: var(--color-danger, #b91c1c);
+  font-size: 0.8rem;
+  font-weight: 600;
+}

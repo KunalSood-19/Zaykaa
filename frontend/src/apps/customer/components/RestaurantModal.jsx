@@ -11,6 +11,8 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
   const [vegOnly, setVegOnly] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [reviewSummary, setReviewSummary] = useState(null);
 
   useEffect(() => {
     if (!restaurantId) return undefined;
@@ -41,6 +43,29 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
       document.body.style.overflow = '';
     };
   }, [restaurantId, vegOnly]);
+
+  useEffect(() => {
+    if (!restaurantId) return undefined;
+    let cancelled = false;
+    setReviews([]);
+    setReviewSummary(null);
+    api
+      .getRestaurantReviews(restaurantId, { limit: 3 })
+      .then((response) => {
+        if (cancelled) return;
+        setReviews(Array.isArray(response.data) ? response.data : []);
+        setReviewSummary(response.summary || null);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReviews([]);
+          setReviewSummary(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurantId]);
 
   useEffect(() => {
     if (!restaurantId) return undefined;
@@ -163,6 +188,41 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
               <h4 style={{ fontSize: '1.1rem', marginBottom: '0.25rem' }}>No Menu Items Available</h4>
               <p style={{ fontSize: '0.9rem' }}>This restaurant currently has no items matching your criteria.</p>
             </div>
+          )}
+
+          {!loading && !error && reviews.length > 0 && (
+            <section className="restaurant-review-section" aria-label="Verified customer reviews">
+              <div className="restaurant-review-head">
+                <h4 className="menu-category-heading">Verified reviews</h4>
+                {reviewSummary && (
+                  <span className="restaurant-review-summary">
+                    <strong>★ {Number(reviewSummary.rating).toFixed(1)}</strong>
+                    <span>{reviewSummary.ratingCount} rating{reviewSummary.ratingCount === 1 ? '' : 's'}</span>
+                  </span>
+                )}
+              </div>
+              <div className="restaurant-review-list">
+                {reviews.map((review) => (
+                  <article className="restaurant-review-card" key={review.id}>
+                    <div className="restaurant-review-meta">
+                      <span className="restaurant-review-stars" aria-label={`${review.rating} out of 5`}>
+                        {'★'.repeat(review.rating)}
+                        <span className="is-empty">{'★'.repeat(5 - review.rating)}</span>
+                      </span>
+                      <span className="restaurant-review-author">{review.reviewerName}</span>
+                      {review.verified && <span className="review-verified-pill">Verified order</span>}
+                    </div>
+                    {review.comment && <p className="restaurant-review-comment">{review.comment}</p>}
+                    {review.reply && (
+                      <div className="review-reply">
+                        <span className="review-reply-author">{review.reply.authorName} replied</span>
+                        <p>{review.reply.message}</p>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            </section>
           )}
 
           {!loading &&

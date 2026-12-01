@@ -24,7 +24,7 @@ const activeStatuses = [
 
 export default function OrdersPage() {
   const { isAuthenticated } = useAuth();
-  const { openOrderDetails, openAuth } = useCustomerUI();
+  const { openOrderDetails, openReviews, openAuth } = useCustomerUI();
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState('all');
@@ -190,10 +190,24 @@ export default function OrdersPage() {
                         ₹{Number(order.pricing?.total || 0).toFixed(2)}
                       </span>
                     </div>
-                    <button className="btn-track-order" type="button">
-                      <span>Track &amp; Details</span>
-                      <span aria-hidden="true">→</span>
-                    </button>
+                    <div className="order-card-actions">
+                      {status.toLowerCase() === 'delivered' && (
+                        <button
+                          className="btn-rate-order"
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openReviews(order.id);
+                          }}
+                        >
+                          ★ Rate
+                        </button>
+                      )}
+                      <button className="btn-track-order" type="button">
+                        <span>Track &amp; Details</span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
