@@ -115,41 +115,41 @@
   transform: translateY(1px) scale(0.99);
 }
 
-.landing-btn-primary {
+.landing-page .landing-btn-primary {
   background: var(--landing-green);
   color: #fff;
   box-shadow: 0 10px 24px -12px rgba(29, 59, 42, 0.7);
 }
 
-.landing-btn-primary:hover {
+.landing-page .landing-btn-primary:hover {
   background: #244a35;
   transform: translateY(-1px);
 }
 
-.landing-btn-ghost {
+.landing-page .landing-btn-ghost {
   color: var(--landing-ink);
 }
 
-.landing-btn-ghost:hover {
+.landing-page .landing-btn-ghost:hover {
   background: rgba(31, 36, 31, 0.06);
 }
 
-.landing-btn-outline {
+.landing-page .landing-btn-outline {
   border-color: var(--landing-ink);
   color: var(--landing-ink);
 }
 
-.landing-btn-outline:hover {
+.landing-page .landing-btn-outline:hover {
   background: var(--landing-ink);
   color: #fff;
 }
 
-.landing-btn-light {
+.landing-page .landing-btn-light {
   background: #fff;
   color: var(--landing-green);
 }
 
-.landing-btn-light:hover {
+.landing-page .landing-btn-light:hover {
   background: var(--landing-gold-soft);
 }
 
