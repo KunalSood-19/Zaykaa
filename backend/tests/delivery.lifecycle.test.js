@@ -831,4 +831,67 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
     assert.equal(deliveredBody.data.estimate.delayed, false);
     assert.equal(deliveredBody.data.timeline.every((step) => step.state === 'completed'), true);
   });
+
+  test('19. The available pool is ranked and carries honest distance and ETA fields', async () => {
+    await restaurantRepository.update(restaurant.id, {
+      location: { latitude: 12.9716, longitude: 77.5946 },
+    });
+    await deliveryService.updateLocation(deliveryUser1.id, {
+      latitude: 12.9352,
+      longitude: 77.6245,
+    });
+
+    const accepted = await createMockOrder({ status: 'Accepted' });
+    const ready = await createMockOrder({ status: 'Ready for Pickup' });
+
+    const res = await fetch(`${baseUrlPartners}/orders/available`, {
+      headers: { Authorization: `Bearer ${deliveryToken1}` },
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.data.length, 2);
+    assert.equal(body.data[0].id, ready.id, 'ready order should rank above an accepted one');
+    assert.equal(body.data[0].priorityRank, 1);
+    assert.ok(body.data[0].priorityScore > body.data[1].priorityScore);
+    assert.ok(body.data[0].pickupDistanceKm !== null);
+    assert.ok(body.data[0].pickupEtaMinutes >= 1);
+    assert.ok(body.data[0].tripMinutes > 0);
+    assert.equal(body.data[0].customerPhone, undefined);
+    assert.equal(body.data[0].payment, undefined);
+    assert.equal(body.data[1].id, accepted.id);
+  });
+
+  test('20. Dashboard performance reports delivery time and on-time rate from real orders', async () => {
+    await deliveryService.updateLocation(deliveryUser1.id, {
+      latitude: 12.9352,
+      longitude: 77.6245,
+    });
+    const finishedAt = new Date().toISOString();
+    const startedAt = new Date(Date.now() - 28 * 60000).toISOString();
+    const promisedAt = new Date(Date.now() + 10 * 60000).toISOString();
+    await createMockOrder({
+      status: 'Delivered',
+      deliveryPartnerId: partnerProfile1.id,
+      timestamps: { createdAt: startedAt, updatedAt: finishedAt },
+      deliveryPromise: {
+        promisedAt,
+        totalMinutes: 38,
+      },
+    });
+
+    const res = await fetch(`${baseUrlPartners}/dashboard`, {
+      headers: { Authorization: `Bearer ${deliveryToken1}` },
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.data.performance.totalDeliveries, 1);
+    assert.ok(
+      body.data.performance.averageDeliveryMinutes >= 27 &&
+        body.data.performance.averageDeliveryMinutes <= 29,
+      `expected ~28 minutes, got ${body.data.performance.averageDeliveryMinutes}`
+    );
+    assert.equal(body.data.performance.onTimeRate, 100);
+    assert.equal(body.data.performance.onTimeSample, 1);
+    assert.equal(body.data.performance.locationShared, true);
+  });
 });

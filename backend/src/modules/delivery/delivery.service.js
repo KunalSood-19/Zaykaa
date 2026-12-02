@@ -9,6 +9,10 @@ import defaultAuthRepository, { AuthRepository } from '../auth/auth.repository.j
 import { generateId } from '../../utils/mongoStore.js';
 import { appendStatusHistory } from '../../constants/orderStatus.js';
 import {
+  buildDeliveryEstimate,
+  rankAvailableOrders,
+} from './intelligence.js';
+import {
   validateDeliveryPartnerCreate,
   validateDeliveryPartnerUpdate,
   validateLocationUpdate,
@@ -374,10 +378,47 @@ export class DeliveryService {
       availableOrders = await this.getAvailableOrders(userId);
     }
 
+    const deliveredOrders = await this.orderRepository.findAll(
+      (o) => o.deliveryPartnerId === partner.id && o.status === 'Delivered'
+    );
+    const durations = deliveredOrders
+      .map((order) => {
+        const started = new Date(order.timestamps?.createdAt || order.createdAt || 0).getTime();
+        const finished = new Date(order.timestamps?.updatedAt || order.updatedAt || 0).getTime();
+        return Number.isFinite(started) && Number.isFinite(finished) && finished > started
+          ? (finished - started) / 60000
+          : null;
+      })
+      .filter((minutes) => minutes !== null);
+
+    const promisedOrders = deliveredOrders.filter((order) => order.deliveryPromise?.promisedAt);
+    const onTimeOrders = promisedOrders.filter((order) => {
+      const finished = new Date(order.timestamps?.updatedAt || order.updatedAt || 0).getTime();
+      const promised = new Date(order.deliveryPromise.promisedAt).getTime();
+      return Number.isFinite(finished) && Number.isFinite(promised) && finished <= promised;
+    });
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayDeliveries = deliveredOrders.filter((order) =>
+      String(order.timestamps?.updatedAt || order.updatedAt || '').startsWith(todayKey)
+    ).length;
+
     return {
       partner,
       activeOrder,
       availableOrders,
+      performance: {
+        totalDeliveries: deliveredOrders.length,
+        todayDeliveries,
+        averageDeliveryMinutes: durations.length
+          ? Math.round(durations.reduce((total, minutes) => total + minutes, 0) / durations.length)
+          : null,
+        onTimeRate: promisedOrders.length
+          ? Math.round((onTimeOrders.length / promisedOrders.length) * 100)
+          : null,
+        onTimeSample: promisedOrders.length,
+        locationShared: Boolean(partner.currentLocation),
+      },
     };
   }
 
@@ -402,35 +443,52 @@ export class DeliveryService {
       (o) => o.deliveryPartnerId === null && ELIGIBLE_STATUSES.includes(o.status)
     );
 
-    // Sort descending by createdAt (newest first)
-    orders.sort((a, b) => {
-      const timeA = new Date(a.timestamps?.createdAt || a.createdAt || 0).getTime();
-      const timeB = new Date(b.timestamps?.createdAt || b.createdAt || 0).getTime();
-      return timeB - timeA;
-    });
-
-    // Enrich with restaurant pickup info and sanitize customer personal phone
-    const enriched = await Promise.all(
-      orders.map(async (order) => {
-        const restaurant = await this.restaurantRepository.findById(order.restaurantId);
-        return {
-          id: order.id,
-          restaurantId: order.restaurantId,
-          restaurantName: order.restaurantName,
-          pickupAddress: restaurant?.address || null,
-          restaurantPhone: restaurant?.phone || null,
-          deliveryAddress: order.deliveryAddress,
-          items: order.items,
-          pricing: order.pricing,
-          status: order.status,
-          createdAt: order.timestamps?.createdAt || order.createdAt,
-          updatedAt: order.timestamps?.updatedAt || order.updatedAt,
-          timestamps: order.timestamps,
-        };
-      })
+    const restaurantIds = [...new Set(orders.map((order) => order.restaurantId).filter(Boolean))];
+    const restaurants = await Promise.all(
+      restaurantIds.map((id) => this.restaurantRepository.findById(id))
+    );
+    const restaurantsById = new Map(
+      restaurants.filter(Boolean).map((restaurant) => [restaurant.id, restaurant])
     );
 
-    return enriched;
+    // Rank ready and older orders first, with proximity only when the courier
+    // has shared a location. The response is still whitelisted: customer phone
+    // and payment data must never leak into the open pool.
+    const ranked = rankAvailableOrders(partner, orders, restaurantsById, new Date());
+
+    return ranked.map((order) => {
+      const restaurant = restaurantsById.get(order.restaurantId) || null;
+      const estimate = buildDeliveryEstimate({
+        order,
+        restaurant,
+        partner,
+        now: new Date(),
+      });
+
+      return {
+        id: order.id,
+        restaurantId: order.restaurantId,
+        restaurantName: order.restaurantName,
+        pickupAddress: restaurant?.address || null,
+        restaurantPhone: restaurant?.phone || null,
+        deliveryAddress: order.deliveryAddress,
+        items: order.items,
+        pricing: order.pricing,
+        status: order.status,
+        createdAt: order.timestamps?.createdAt || order.createdAt,
+        updatedAt: order.timestamps?.updatedAt || order.updatedAt,
+        timestamps: order.timestamps,
+        priorityScore: order.priorityScore,
+        priorityRank: order.priorityRank,
+        priorityReasons: order.priorityReasons,
+        pickupDistanceKm: order.pickupDistanceKm,
+        pickupEtaMinutes: order.pickupEtaMinutes,
+        dropDistanceKm: estimate.distanceKm,
+        dropDistanceBasis: estimate.distanceBasis,
+        tripMinutes: estimate.totalMinutes,
+        customerEtaMinutes: estimate.remainingMinutes,
+      };
+    });
   }
 
   /**
@@ -457,6 +515,7 @@ export class DeliveryService {
       ...order,
       pickupAddress: restaurant?.address || null,
       restaurantPhone: restaurant?.phone || null,
+      estimate: buildDeliveryEstimate({ order, restaurant, partner, now: new Date() }),
     };
   }
 
@@ -500,18 +559,19 @@ export class DeliveryService {
       ? await this.authRepository.findById(userId)
       : null;
 
-    // Fast pre-check before serialization
-    if (!partner.isAvailable) {
-      const err = new Error('Partner is currently offline and cannot accept orders');
-      err.statusCode = 400;
-      err.code = 'PARTNER_UNAVAILABLE';
-      throw err;
-    }
-
+    // Fast pre-check before serialization. A busy partner is reported as busy
+    // first so two concurrent claims always produce one ACTIVE_ORDER_RESTRICTION.
     if (partner.activeOrderId !== null) {
       const err = new Error('A partner with an active order cannot claim another order');
       err.statusCode = 400;
       err.code = 'ACTIVE_ORDER_RESTRICTION';
+      throw err;
+    }
+
+    if (!partner.isAvailable) {
+      const err = new Error('Partner is currently offline and cannot accept orders');
+      err.statusCode = 400;
+      err.code = 'PARTNER_UNAVAILABLE';
       throw err;
     }
 
