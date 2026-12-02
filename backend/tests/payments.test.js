@@ -966,4 +966,34 @@ describe('Payments: checkout, refunds and webhooks', () => {
     assert.equal(accepted.status, 200);
     assert.equal(accepted.body.data.handled, true);
   });
+
+  test('HTTP: the callback URL forwards provider results to the customer page', async () => {
+    const getResponse = await fetch(
+      `${baseUrl}/api/payments/callback?orderId=ord_cb&razorpay_order_id=order_cb&razorpay_payment_id=pay_cb&razorpay_signature=sig_cb`,
+      { redirect: 'manual' }
+    );
+    assert.equal(getResponse.status, 302);
+    const location = getResponse.headers.get('location');
+    assert.match(location, /^\/customer\/payment-callback\?/);
+    const params = new URLSearchParams(location.split('?')[1]);
+    assert.equal(params.get('orderId'), 'ord_cb');
+    assert.equal(params.get('razorpay_order_id'), 'order_cb');
+    assert.equal(params.get('razorpay_payment_id'), 'pay_cb');
+    assert.equal(params.get('razorpay_signature'), 'sig_cb');
+
+    // Razorpay documents a POST for callback URLs and may nest failures.
+    const postResponse = await fetch(`${baseUrl}/api/payments/callback?orderId=ord_cb`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        error: { code: 'BAD_REQUEST_ERROR', description: 'Payment failed at the bank' },
+      }),
+    });
+    assert.equal(postResponse.status, 302);
+    const postParams = new URLSearchParams(postResponse.headers.get('location').split('?')[1]);
+    assert.equal(postParams.get('orderId'), 'ord_cb');
+    assert.equal(postParams.get('error_code'), 'BAD_REQUEST_ERROR');
+    assert.equal(postParams.get('error_description'), 'Payment failed at the bank');
+  });
 });

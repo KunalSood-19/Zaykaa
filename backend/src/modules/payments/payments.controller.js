@@ -51,6 +51,48 @@ export class PaymentController {
     }
   };
 
+  /**
+   * GET|POST /api/payments/callback
+   *
+   * Razorpay sends redirect-based payments back here. The provider documents a
+   * POST for callback URLs but standard redirect flows use a GET, so this
+   * forwards both to the customer page as a GET and lets the browser verify.
+   */
+  callback = (req, res) => {
+    const query = req.query && typeof req.query === 'object' ? req.query : {};
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const read = (key) => {
+      if (typeof query[key] === 'string' && query[key]) return query[key];
+      if (typeof body[key] === 'string' && body[key]) return body[key];
+      return '';
+    };
+
+    const params = new URLSearchParams();
+    const orderId = read('orderId');
+    if (orderId) params.set('orderId', orderId);
+    for (const key of ['razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature']) {
+      const value = read(key);
+      if (value) params.set(key, value);
+    }
+
+    // Failed payments arrive as error[code] / error[description] or as a
+    // nested error object, depending on the flow.
+    const errorObject = body.error && typeof body.error === 'object' ? body.error : null;
+    const description =
+      read('error[description]') ||
+      read('error_description') ||
+      (typeof errorObject?.description === 'string' ? errorObject.description : '');
+    const code =
+      read('error[code]') ||
+      read('error_code') ||
+      (typeof errorObject?.code === 'string' ? errorObject.code : '');
+    if (description) params.set('error_description', description);
+    if (code) params.set('error_code', code);
+
+    const suffix = params.toString();
+    return res.redirect(302, `/customer/payment-callback${suffix ? `?${suffix}` : ''}`);
+  };
+
   /** POST /api/payments/orders/:orderId/refund */
   refund = async (req, res, next) => {
     try {

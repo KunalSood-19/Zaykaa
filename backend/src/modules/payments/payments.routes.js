@@ -26,6 +26,10 @@ export function createPaymentRouter(
   // Webhook must be registered before the authenticated order routes.
   router.post('/webhook', controller.webhook);
 
+  // Razorpay return path for redirect-based payment methods.
+  router.get('/callback', controller.callback);
+  router.post('/callback', controller.callback);
+
   router.post(
     '/orders/:orderId/intent',
     auth.authenticateToken,
