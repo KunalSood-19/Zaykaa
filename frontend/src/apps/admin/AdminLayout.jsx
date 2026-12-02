@@ -14,6 +14,7 @@ const navItems = [
   { to: '/suspensions', label: 'Suspensions', icon: '⛔' },
   { to: '/appeals', label: 'Appeals', icon: '⚖️' },
   { to: '/payments', label: 'Payments & Refunds', icon: '💳' },
+  { to: '/delivery', label: 'Delivery Dispatch', icon: '🛵' },
   { to: '/audit', label: 'Audit History', icon: '🧾' },
 ];
 
@@ -24,6 +25,7 @@ const titles = {
   '/suspensions': 'Suspension Register',
   '/appeals': 'Appeal Review',
   '/payments': 'Payments & Refunds',
+  '/delivery': 'Delivery Dispatch',
   '/audit': 'Audit History',
 };
 

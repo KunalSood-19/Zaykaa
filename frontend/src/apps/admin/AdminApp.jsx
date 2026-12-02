@@ -14,6 +14,7 @@ import AdminSuspensionsPage from './pages/AdminSuspensionsPage.jsx';
 import AdminAppealsPage from './pages/AdminAppealsPage.jsx';
 import AdminAuditPage from './pages/AdminAuditPage.jsx';
 import AdminPaymentsPage from './pages/AdminPaymentsPage.jsx';
+import AdminDeliveryPage from './pages/AdminDeliveryPage.jsx';
 
 function AdminShell() {
   const { isAuthenticated, role, logout } = useAuth();
@@ -40,6 +41,7 @@ function AdminShell() {
           <Route path="/suspensions" element={<AdminSuspensionsPage />} />
           <Route path="/appeals" element={<AdminAppealsPage />} />
           <Route path="/payments" element={<AdminPaymentsPage />} />
+          <Route path="/delivery" element={<AdminDeliveryPage />} />
           <Route path="/audit" element={<AdminAuditPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
