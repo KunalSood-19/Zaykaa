@@ -395,3 +395,99 @@
   font-size: 0.8rem;
   font-weight: 600;
 }
+
+/* Dependency-free live map (OpenStreetMap raster tiles) */
+.live-map {
+  position: relative;
+  width: 100%;
+  height: var(--live-map-height, 260px);
+  border-radius: var(--radius-lg, 12px);
+  overflow: hidden;
+  border: 1px solid var(--color-border, #e5e0d5);
+  background: #e8e2d6;
+}
+
+.live-map-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.live-map-legend {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #3a3a32;
+}
+
+.live-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.live-map-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.live-map-caption {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.4rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 0.72rem;
+  color: #3a3a32;
+}
+
+.live-map-attribution {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 0.62rem;
+  color: #555;
+  text-decoration: none;
+}
+
+/* Distance / readiness chips in the courier order pool */
+.dispatch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.dispatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-surface-hover, #f4f1e9);
+  border: 1px solid var(--color-border, #e5e0d5);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-secondary, #5c5a52);
+}
+
+.dispatch-chip.is-ready {
+  background: rgba(21, 128, 61, 0.1);
+  border-color: rgba(21, 128, 61, 0.3);
+  color: #15803d;
+}

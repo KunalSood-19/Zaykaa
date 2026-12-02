@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../../lib/api.js';
 import Icon from '../../../components/Icon.jsx';
+import LiveMap from '../../../components/LiveMap.jsx';
 import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
 
 const steps = [
@@ -8,9 +9,27 @@ const steps = [
   { key: 'accepted', label: 'Confirmed', desc: 'Restaurant confirmed' },
   { key: 'preparing', label: 'Cooking', desc: 'Prepared with fresh ingredients' },
   { key: 'ready for pickup', label: 'Food Packed', desc: 'Waiting for pickup' },
+  { key: 'picked up', label: 'Picked Up', desc: 'Courier collected your food' },
   { key: 'out for delivery', label: 'En Route', desc: 'Delivery partner on the way' },
   { key: 'delivered', label: 'Delivered', desc: 'Enjoy your cravings!' },
 ];
+
+const STEP_COPY = {
+  Placed: { label: 'Order Placed', desc: 'Received & sent to kitchen' },
+  Accepted: { label: 'Confirmed', desc: 'Restaurant confirmed' },
+  Preparing: { label: 'Cooking', desc: 'Prepared with fresh ingredients' },
+  'Ready for Pickup': { label: 'Food Packed', desc: 'Waiting for pickup' },
+  'Picked Up': { label: 'Picked Up', desc: 'Courier collected your food' },
+  'Out for Delivery': { label: 'En Route', desc: 'Delivery partner on the way' },
+  Delivered: { label: 'Delivered', desc: 'Enjoy your cravings!' },
+};
+
+function formatClock(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
 
 function isTerminal(status) {
   return ['delivered', 'cancelled', 'rejected'].includes(String(status || '').toLowerCase());
@@ -28,6 +47,7 @@ function activeIndex(status) {
 
 export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   const [order, setOrder] = useState(null);
+  const [tracking, setTracking] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -42,9 +62,13 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
     const load = async (silent = false) => {
       if (!silent) setLoading(true);
       try {
-        const response = await api.getOrderById(orderId);
+        const [response, trackingResponse] = await Promise.all([
+          api.getOrderById(orderId),
+          api.getOrderTracking(orderId).catch(() => null),
+        ]);
         if (cancelled) return;
         setOrder(response.data);
+        setTracking(trackingResponse?.data || null);
         setError(null);
         if (!isTerminal(response.data?.status)) {
           timer = window.setTimeout(() => load(true), 8000);
@@ -75,6 +99,15 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   const status = order?.status || 'Placed';
   const terminal = isTerminal(status);
   const currentStep = activeIndex(status);
+  const timelineSteps = tracking?.timeline?.length
+    ? tracking.timeline
+    : steps.map((step, index) => ({
+        key: step.key,
+        label: step.label,
+        state:
+          index < currentStep ? 'completed' : index === currentStep ? 'current' : 'upcoming',
+        at: null,
+      }));
 
   const cancel = async () => {
     setCancelling(true);
@@ -126,8 +159,12 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
               onClick={async () => {
                 setLoading(true);
                 try {
-                  const response = await api.getOrderById(orderId);
+                  const [response, trackingResponse] = await Promise.all([
+                    api.getOrderById(orderId),
+                    api.getOrderTracking(orderId).catch(() => null),
+                  ]);
                   setOrder(response.data);
+                  setTracking(trackingResponse?.data || null);
                   setError(null);
                 } catch (err) {
                   setError(err);
@@ -197,28 +234,100 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="timeline-stepper">
-                    {steps.map((step, index) => {
-                      const stateClass =
-                        index < currentStep
-                          ? 'step-completed'
-                          : index === currentStep
-                            ? 'step-current'
-                            : 'step-upcoming';
-                      return (
-                        <div className={`timeline-step ${stateClass}`} key={step.key}>
-                          <div className="step-indicator">
-                            <div className="step-dot">{index < currentStep ? '✓' : index + 1}</div>
-                            {index < steps.length - 1 && <div className="step-line" />}
-                          </div>
-                          <div className="step-content">
-                            <div className="step-title">{step.label}</div>
-                            <div className="step-desc">{step.desc}</div>
-                          </div>
+                  <>
+                    {tracking?.estimate && (
+                      <div
+                        className={`tracking-eta-banner${tracking.estimate.delayed ? ' is-delayed' : ''}`}
+                      >
+                        <div className="tracking-eta-main">
+                          <span className="tracking-eta-label">
+                            {tracking.isTerminal
+                              ? 'Delivered'
+                              : tracking.estimate.delayed
+                                ? 'Running late'
+                                : 'Estimated arrival'}
+                          </span>
+                          <span className="tracking-eta-value">
+                            {tracking.isTerminal
+                              ? 'Enjoy your meal'
+                              : formatClock(tracking.estimate.etaAt)}
+                          </span>
                         </div>
-                      );
-                    })}
-                  </div>
+                        {!tracking.isTerminal && (
+                          <span className="tracking-eta-meta">
+                            {tracking.estimate.remainingMinutes} min remaining ·{' '}
+                            {tracking.estimate.distanceKm !== null
+                              ? `${tracking.estimate.distanceKm} km away`
+                              : 'Distance unavailable'}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {tracking && !tracking.isTerminal && (
+                      <LiveMap
+                        points={[
+                          tracking.restaurant?.location
+                            ? {
+                                ...tracking.restaurant.location,
+                                kind: 'restaurant',
+                                label: tracking.restaurant.name || 'Restaurant',
+                              }
+                            : null,
+                          tracking.courier?.currentLocation
+                            ? {
+                                ...tracking.courier.currentLocation,
+                                kind: 'courier',
+                                label: tracking.courier.name || 'Courier',
+                              }
+                            : null,
+                          tracking.deliveryAddress?.location
+                            ? {
+                                ...tracking.deliveryAddress.location,
+                                kind: 'customer',
+                                label: 'Delivery address',
+                              }
+                            : null,
+                        ].filter(Boolean)}
+                        height={230}
+                        caption={
+                          tracking.courier?.locationUpdatedAt
+                            ? `Courier location updated ${formatClock(tracking.courier.locationUpdatedAt)}`
+                            : 'Route overview'
+                        }
+                      />
+                    )}
+                    <div className="timeline-stepper">
+                      {timelineSteps.map((step, index, list) => {
+                        const copy = STEP_COPY[step.key] || {
+                          label: step.label || step.key,
+                          desc: '',
+                        };
+                        const stateClass =
+                          step.state === 'completed'
+                            ? 'step-completed'
+                            : step.state === 'current'
+                              ? 'step-current'
+                              : 'step-upcoming';
+                        return (
+                          <div className={`timeline-step ${stateClass}`} key={step.key || step.label}>
+                            <div className="step-indicator">
+                              <div className="step-dot">
+                                {step.state === 'completed' ? '✓' : index + 1}
+                              </div>
+                              {index < list.length - 1 && <div className="step-line" />}
+                            </div>
+                            <div className="step-content">
+                              <div className="step-title">{copy.label}</div>
+                              <div className="step-desc">{copy.desc}</div>
+                              {step.at && (
+                                <div className="step-time">{formatClock(step.at)}</div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
               </div>
 
@@ -250,6 +359,31 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
                       : '—'}
                   </div>
                 </div>
+                {tracking?.courier && (
+                  <div className="info-card">
+                    <div className="info-card-header">
+                      <span className="info-card-icon">🛵</span>
+                      <span className="info-card-title">Your Delivery Partner</span>
+                    </div>
+                    <div className="info-card-primary">
+                      <span>{tracking.courier.name}</span>
+                      {tracking.courier.ratingCount > 0 && (
+                        <span className="phone-badge">
+                          ★ {Number(tracking.courier.rating).toFixed(1)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="info-card-secondary">
+                      {tracking.courier.vehicleType || 'Delivery partner'}
+                      {tracking.courier.phone ? ` · ${tracking.courier.phone}` : ''}
+                    </div>
+                    {tracking.courier.locationUpdatedAt && (
+                      <div className="info-card-secondary">
+                        Live location shared {formatClock(tracking.courier.locationUpdatedAt)}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="details-section">

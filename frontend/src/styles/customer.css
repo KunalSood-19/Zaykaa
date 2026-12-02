@@ -2348,6 +2348,94 @@ button {
   padding: 0.5rem 0;
 }
 
+.tracking-eta-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(184, 134, 43, 0.1);
+  border: 1px solid rgba(184, 134, 43, 0.28);
+}
+
+.tracking-eta-banner.is-delayed {
+  background: rgba(214, 69, 69, 0.1);
+  border-color: rgba(214, 69, 69, 0.3);
+}
+
+.tracking-eta-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.tracking-eta-label {
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.tracking-eta-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+}
+
+.tracking-eta-meta {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.step-time {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  margin-top: 0.15rem;
+}
+
+.location-optin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.85rem;
+  margin-bottom: 0.75rem;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-hover);
+}
+
+.location-optin-copy {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.location-optin-icon {
+  font-size: 1.15rem;
+}
+
+.location-optin-title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.location-optin-desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.location-optin-error {
+  color: var(--color-danger);
+  margin: -0.35rem 0 0.75rem;
+}
+
 .timeline-step {
   display: flex;
   gap: 1rem;
@@ -3722,4 +3810,8 @@ button {
   color: var(--text-secondary, #57554e);
   font-size: 0.86rem;
   line-height: 1.5;
+}
+
+.details-section .live-map {
+  margin-bottom: 1rem;
 }

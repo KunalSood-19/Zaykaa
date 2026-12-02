@@ -291,6 +291,10 @@ class ApiClient {
     return res;
   }
 
+  getOrderTracking(id) {
+    return this.get(`/api/orders/${encodeURIComponent(id)}/tracking`);
+  }
+
   async cancelOrder(id, reason = '') {
     const res = await this.request(`/api/orders/${encodeURIComponent(id)}/cancel`, {
       method: 'POST',
@@ -509,6 +513,10 @@ class ApiClient {
     return this.patch('/api/partners/availability', { isAvailable });
   }
 
+  updatePartnerLocation(latitude, longitude) {
+    return this.patch('/api/partners/location', { latitude, longitude });
+  }
+
   getPartnerDashboard() {
     return this.get('/api/partners/dashboard');
   }
@@ -644,6 +652,25 @@ class ApiClient {
     query.append('page', page);
     query.append('limit', limit);
     return this.get(`/api/admin/audit-logs?${query.toString()}`, { rawEnvelope: true });
+  }
+
+  getAdminDeliveryBoard() {
+    return this.get('/api/admin/delivery/board', { rawEnvelope: true });
+  }
+
+  getAdminDeliverySuggestions(orderId) {
+    return this.get(
+      `/api/admin/delivery/orders/${encodeURIComponent(orderId)}/suggestions`,
+      { rawEnvelope: true }
+    );
+  }
+
+  assignAdminDelivery(orderId, partnerId, reason) {
+    return this.post(
+      `/api/admin/delivery/orders/${encodeURIComponent(orderId)}/assign`,
+      { partnerId, reason },
+      { rawEnvelope: true }
+    );
   }
 
   // ---------------------------------------------------------------------------

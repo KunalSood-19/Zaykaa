@@ -12,6 +12,9 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('Ludhiana');
   const [pincode, setPincode] = useState('141002');
+  const [coords, setCoords] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [stage, setStage] = useState('');
@@ -55,6 +58,29 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
 
   if (!open) return null;
 
+  const shareLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGeoError('This browser cannot share a location. Your order still works with a city-level ETA.');
+      return;
+    }
+    setLocating(true);
+    setGeoError('');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoords({
+          latitude: Number(position.coords.latitude.toFixed(6)),
+          longitude: Number(position.coords.longitude.toFixed(6)),
+        });
+        setLocating(false);
+      },
+      () => {
+        setGeoError('We could not read your location. Your order still works with a city-level ETA.');
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     if (!cart.items.length) {
@@ -90,6 +116,7 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
           street: street.trim(),
           city: city.trim(),
           pincode: pincode.trim(),
+          ...(coords ? { location: coords } : {}),
         },
       });
       if (!response?.success || !response.data) {
@@ -283,6 +310,41 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
                 />
               </div>
             </div>
+
+            <div className="location-optin">
+              <div className="location-optin-copy">
+                <span className="location-optin-icon">📍</span>
+                <div>
+                  <div className="location-optin-title">
+                    {coords ? 'Exact location shared' : 'Share your exact location (optional)'}
+                  </div>
+                  <div className="location-optin-desc">
+                    {coords
+                      ? 'We use this only to calculate a more accurate arrival time.'
+                      : 'Helps us give you an accurate ETA. Your address still works without it.'}
+                  </div>
+                </div>
+              </div>
+              {coords ? (
+                <button
+                  type="button"
+                  className="btn-outline btn-sm"
+                  onClick={() => setCoords(null)}
+                >
+                  Remove
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-outline btn-sm"
+                  onClick={shareLocation}
+                  disabled={locating}
+                >
+                  {locating ? 'Locating…' : 'Use my location'}
+                </button>
+              )}
+            </div>
+            {geoError && <p className="form-hint location-optin-error">{geoError}</p>}
 
             <div
               style={{
