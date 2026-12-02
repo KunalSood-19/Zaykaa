@@ -38,6 +38,11 @@ export function createAdminRouter(
   router.get('/audit-logs', controller.auditLogs);
   router.get('/payment-orders', controller.paymentOrders);
 
+  // Live dispatch board and manual assignment (audited).
+  router.get('/delivery/board', controller.deliveryBoard);
+  router.get('/delivery/orders/:orderId/suggestions', controller.deliverySuggestions);
+  router.post('/delivery/orders/:orderId/assign', controller.assignDelivery);
+
   return router;
 }
 

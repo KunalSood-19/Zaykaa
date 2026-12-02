@@ -13,8 +13,13 @@ import defaultAuditService from '../audit/audit.service.js';
 import {
   COMPLAINT_CLOSED_STATUSES,
   SUSPENSION_STATUS,
+  AUDIT_ACTIONS,
   effectiveSuspensionStatus,
 } from '../../constants/moderation.js';
+import {
+  buildDeliveryEstimate,
+  scorePartnerForOrder,
+} from '../delivery/intelligence.js';
 
 function sanitizeUser(user) {
   if (!user) return null;
@@ -379,6 +384,318 @@ export class AdminService {
         payment: order.payment,
       })),
       meta: { page: parsedPage, limit: parsedLimit, total: filtered.length },
+    };
+  }
+
+  /**
+   * Live dispatch board: every in-flight order with its ETA, delay flag and
+   * courier load, plus the fleet snapshot an operator needs to intervene.
+   *
+   * @returns {Promise<object>}
+   */
+  async getDeliveryBoard() {
+    const ACTIVE_STATUSES = ['Accepted', 'Preparing', 'Ready for Pickup', 'Picked Up', 'Out for Delivery'];
+    const [orders, partners, restaurants, users] = await Promise.all([
+      this.orderRepository.findAll((order) => ACTIVE_STATUSES.includes(order.status)),
+      this.deliveryRepository.findAll(),
+      this.restaurantRepository.findAll(),
+      this.authRepository.findAll ? this.authRepository.findAll() : [],
+    ]);
+
+    const restaurantById = new Map(restaurants.map((restaurant) => [restaurant.id, restaurant]));
+    const partnerById = new Map(partners.map((partner) => [partner.id, partner]));
+    const userById = new Map(users.map((user) => [user.id, user]));
+    const now = new Date();
+
+    const rows = orders.map((order) => {
+      const restaurant = restaurantById.get(order.restaurantId) || null;
+      const partner = order.deliveryPartnerId
+        ? partnerById.get(order.deliveryPartnerId) || null
+        : null;
+      const partnerUser = partner ? userById.get(partner.userId) : null;
+      const estimate = buildDeliveryEstimate({ order, restaurant, partner, now });
+
+      return {
+        id: order.id,
+        status: order.status,
+        restaurantId: order.restaurantId,
+        restaurantName: order.restaurantName || restaurant?.name || '',
+        customerName: order.customerName || '',
+        deliveryAddress: order.deliveryAddress || null,
+        total: Number(order.pricing?.total) || 0,
+        assigned: Boolean(order.deliveryPartnerId),
+        deliveryPartnerId: order.deliveryPartnerId || null,
+        courierName:
+          order.deliveryPartnerName || partnerUser?.name || (partner ? 'Delivery partner' : null),
+        courierVehicle: order.deliveryVehicleType || partner?.vehicleType || '',
+        courierPhone: order.deliveryPartnerPhone || partnerUser?.phone || '',
+        courierLocation: partner?.currentLocation || null,
+        courierLocationUpdatedAt: partner?.locationUpdatedAt || null,
+        assignedAt: order.assignedAt || null,
+        createdAt: order.timestamps?.createdAt || order.createdAt || null,
+        estimate,
+      };
+    });
+
+    rows.sort((a, b) => {
+      if (a.estimate.delayed !== b.estimate.delayed) return b.estimate.delayed ? 1 : -1;
+      const aPromised = new Date(a.estimate.promisedAt || 0).getTime();
+      const bPromised = new Date(b.estimate.promisedAt || 0).getTime();
+      return aPromised - bPromised;
+    });
+
+    const couriers = partners
+      .map((partner) => ({
+        id: partner.id,
+        name: userById.get(partner.userId)?.name || 'Delivery partner',
+        phone: userById.get(partner.userId)?.phone || '',
+        vehicleType: partner.vehicleType || '',
+        isAvailable: partner.isAvailable === true,
+        activeOrderId: partner.activeOrderId || null,
+        totalDeliveries: Number(partner.totalDeliveries) || 0,
+        rating: Number(partner.rating) || 0,
+        ratingCount: Number(partner.ratingCount) || 0,
+        currentLocation: partner.currentLocation || null,
+        locationUpdatedAt: partner.locationUpdatedAt || null,
+      }))
+      .sort((a, b) => {
+        const aFree = a.isAvailable && !a.activeOrderId ? 1 : 0;
+        const bFree = b.isAvailable && !b.activeOrderId ? 1 : 0;
+        return bFree - aFree || b.totalDeliveries - a.totalDeliveries;
+      });
+
+    return {
+      generatedAt: now.toISOString(),
+      counts: {
+        active: rows.length,
+        unassigned: rows.filter((row) => !row.assigned).length,
+        delayed: rows.filter((row) => row.estimate.delayed).length,
+        availableCouriers: couriers.filter((courier) => courier.isAvailable && !courier.activeOrderId).length,
+        busyCouriers: couriers.filter((courier) => courier.activeOrderId).length,
+        offlineCouriers: couriers.filter((courier) => !courier.isAvailable && !courier.activeOrderId).length,
+      },
+      orders: rows,
+      couriers,
+    };
+  }
+
+  /**
+   * Ranks free couriers for one unassigned order. Ineligible couriers are kept
+   * in the response with a reason so an operator understands an empty pool.
+   *
+   * @param {string} orderId
+   * @returns {Promise<object>}
+   */
+  async getAssignmentSuggestions(orderId) {
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) {
+      const err = new Error(`Order with ID '${orderId}' not found`);
+      err.statusCode = 404;
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+    if (order.deliveryPartnerId) {
+      const err = new Error('Order is already assigned to a delivery partner');
+      err.statusCode = 409;
+      err.code = 'CONFLICT';
+      throw err;
+    }
+    if (!['Accepted', 'Preparing', 'Ready for Pickup'].includes(order.status)) {
+      const err = new Error(
+        `Order with status '${order.status}' is not eligible for delivery assignment`
+      );
+      err.statusCode = 400;
+      err.code = 'ORDER_NOT_ELIGIBLE';
+      throw err;
+    }
+
+    const [restaurant, partners, users] = await Promise.all([
+      this.restaurantRepository.findById(order.restaurantId),
+      this.deliveryRepository.findAll(),
+      this.authRepository.findAll ? this.authRepository.findAll() : [],
+    ]);
+    const userById = new Map(users.map((user) => [user.id, user]));
+    const now = new Date();
+
+    const suggestions = partners
+      .map((partner) => {
+        const score = scorePartnerForOrder(partner, restaurant, order, now);
+        const user = userById.get(partner.userId);
+        return {
+          partnerId: partner.id,
+          name: user?.name || 'Delivery partner',
+          phone: user?.phone || '',
+          vehicleType: partner.vehicleType || '',
+          totalDeliveries: Number(partner.totalDeliveries) || 0,
+          rating: Number(partner.rating) || 0,
+          ratingCount: Number(partner.ratingCount) || 0,
+          currentLocation: partner.currentLocation || null,
+          locationUpdatedAt: partner.locationUpdatedAt || null,
+          ...score,
+        };
+      })
+      .sort((a, b) => {
+        if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+        return b.score - a.score;
+      });
+
+    return {
+      order: {
+        id: order.id,
+        status: order.status,
+        restaurantId: order.restaurantId,
+        restaurantName: order.restaurantName || restaurant?.name || '',
+        deliveryAddress: order.deliveryAddress || null,
+        createdAt: order.timestamps?.createdAt || order.createdAt || null,
+      },
+      restaurant: restaurant
+        ? {
+            id: restaurant.id,
+            name: restaurant.name,
+            address: restaurant.address || null,
+            location: restaurant.location || null,
+          }
+        : null,
+      suggestions,
+    };
+  }
+
+  /**
+   * Atomically assigns a free courier to an eligible order and records why.
+   * The courier's active order and the order's assignment move together, so a
+   * crash cannot leave both sides disagreeing.
+   *
+   * @param {string} orderId
+   * @param {string} partnerId
+   * @param {{ reason?: string, actor: { id: string, name?: string, role?: string } }} input
+   * @returns {Promise<object>}
+   */
+  async assignDeliveryPartner(orderId, partnerId, { reason, actor } = {}) {
+    if (!partnerId || typeof partnerId !== 'string') {
+      const err = new Error('A valid partnerId is required');
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+    if (typeof reason !== 'string' || reason.trim().length < 5) {
+      const err = new Error('Give a reason for this assignment (at least 5 characters)');
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      throw err;
+    }
+    if (!actor?.id) {
+      const err = new Error('An authenticated admin is required');
+      err.statusCode = 401;
+      err.code = 'UNAUTHORIZED';
+      throw err;
+    }
+
+    const store = this.orderRepository.store;
+    const ordersCollection = this.orderRepository.collection;
+    const partnersCollection = this.deliveryRepository.collection;
+
+    const assigned = await store._serializeMulti(
+      [ordersCollection, partnersCollection],
+      async () => {
+        const orders = await store.readCollection(ordersCollection);
+        const orderIndex = orders.findIndex((order) => order.id === orderId);
+        if (orderIndex === -1) {
+          const err = new Error(`Order with ID '${orderId}' not found`);
+          err.statusCode = 404;
+          err.code = 'NOT_FOUND';
+          throw err;
+        }
+        const order = orders[orderIndex];
+        if (order.deliveryPartnerId) {
+          const err = new Error('Order is already assigned to a delivery partner');
+          err.statusCode = 409;
+          err.code = 'CONFLICT';
+          throw err;
+        }
+        if (!['Accepted', 'Preparing', 'Ready for Pickup'].includes(order.status)) {
+          const err = new Error(
+            `Order with status '${order.status}' is not eligible for delivery assignment`
+          );
+          err.statusCode = 400;
+          err.code = 'ORDER_NOT_ELIGIBLE';
+          throw err;
+        }
+
+        const partners = await store.readCollection(partnersCollection);
+        const partnerIndex = partners.findIndex((partner) => partner.id === partnerId);
+        if (partnerIndex === -1) {
+          const err = new Error(`Delivery partner with ID '${partnerId}' not found`);
+          err.statusCode = 404;
+          err.code = 'NOT_FOUND';
+          throw err;
+        }
+        const partner = partners[partnerIndex];
+        if (!partner.isAvailable) {
+          const err = new Error('Partner is currently offline and cannot be assigned');
+          err.statusCode = 400;
+          err.code = 'PARTNER_UNAVAILABLE';
+          throw err;
+        }
+        if (partner.activeOrderId) {
+          const err = new Error('Partner already has an active order');
+          err.statusCode = 400;
+          err.code = 'ACTIVE_ORDER_RESTRICTION';
+          throw err;
+        }
+
+        const partnerUser = await this.authRepository.findById(partner.userId);
+        const now = new Date().toISOString();
+
+        const updatedOrder = {
+          ...order,
+          deliveryPartnerId: partner.id,
+          deliveryPartnerName: partnerUser?.name || '',
+          deliveryPartnerPhone: partnerUser?.phone || '',
+          deliveryVehicleType: partner.vehicleType || '',
+          assignedAt: now,
+          updatedAt: now,
+          timestamps: {
+            createdAt: order.timestamps?.createdAt || order.createdAt || now,
+            updatedAt: now,
+          },
+        };
+        const updatedPartner = {
+          ...partner,
+          activeOrderId: order.id,
+          isAvailable: false,
+          updatedAt: now,
+        };
+
+        orders[orderIndex] = updatedOrder;
+        partners[partnerIndex] = updatedPartner;
+
+        await store._writeAtomic(ordersCollection, orders);
+        await store._writeAtomic(partnersCollection, partners);
+
+        return { order: updatedOrder, partner: updatedPartner, partnerUser };
+      }
+    );
+
+    await this.auditService.record({
+      actor,
+      action: AUDIT_ACTIONS.DELIVERY_ASSIGNED,
+      targetType: 'order',
+      targetId: orderId,
+      reason: reason.trim(),
+      metadata: {
+        partnerId: assigned.partner.id,
+        partnerName: assigned.partnerUser?.name || '',
+        previousStatus: assigned.order.status,
+      },
+    });
+
+    return {
+      order: assigned.order,
+      partner: {
+        id: assigned.partner.id,
+        name: assigned.partnerUser?.name || 'Delivery partner',
+        vehicleType: assigned.partner.vehicleType || '',
+      },
     };
   }
 

@@ -59,6 +59,7 @@ export const AUDIT_ACTIONS = Object.freeze({
   APPEAL_OVERTURNED: 'appeal.overturned',
   COMPLAINT_STATUS_CHANGED: 'complaint.status_changed',
   ADMIN_PROVISIONED: 'admin.provisioned',
+  DELIVERY_ASSIGNED: 'delivery.partner_assigned',
 });
 
 /** Which subjects a role may complain about, and what a complaint is about. */

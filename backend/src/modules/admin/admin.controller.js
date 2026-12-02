@@ -205,6 +205,58 @@ export class AdminController {
   };
 
   /**
+   * GET /api/admin/delivery/board
+   */
+  deliveryBoard = async (req, res, next) => {
+    try {
+      const data = await this.service.getDeliveryBoard();
+      return res.status(200).json({
+        success: true,
+        data,
+        message: 'Delivery board retrieved',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
+   * GET /api/admin/delivery/orders/:orderId/suggestions
+   */
+  deliverySuggestions = async (req, res, next) => {
+    try {
+      const data = await this.service.getAssignmentSuggestions(req.params.orderId);
+      return res.status(200).json({
+        success: true,
+        data,
+        message: 'Assignment suggestions retrieved',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
+   * POST /api/admin/delivery/orders/:orderId/assign
+   */
+  assignDelivery = async (req, res, next) => {
+    try {
+      const { partnerId, reason } = req.body || {};
+      const data = await this.service.assignDeliveryPartner(req.params.orderId, partnerId, {
+        reason,
+        actor: req.user,
+      });
+      return res.status(200).json({
+        success: true,
+        data,
+        message: 'Delivery partner assigned',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
    * GET /api/admin/audit-logs
    */
   auditLogs = async (req, res, next) => {
