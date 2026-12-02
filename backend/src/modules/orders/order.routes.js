@@ -43,7 +43,10 @@ export function createOrderRouter(
   // 4. Customer cancels an order before preparation begins
   router.post('/:id/cancel', ...customerGuard, controller.cancelOrder);
 
-  // 5. Shared order details (customer who placed it, restaurant fulfilling it, or assigned delivery partner)
+  // 5. Live tracking (customer owner, restaurant owner or assigned courier)
+  router.get('/:id/tracking', auth.authenticateToken, controller.getOrderTracking);
+
+  // 6. Shared order details (customer who placed it, restaurant fulfilling it, or assigned delivery partner)
   router.get('/:id', auth.authenticateToken, controller.getOrderById);
 
   return router;

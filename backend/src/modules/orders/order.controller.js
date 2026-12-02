@@ -74,6 +74,23 @@ export class OrderController {
   };
 
   /**
+   * Retrieves live tracking details for an authorised order participant.
+   * GET /api/orders/:id/tracking
+   */
+  getOrderTracking = async (req, res, next) => {
+    try {
+      const tracking = await this.service.getOrderTracking(req.params.id, req.user);
+      return res.status(200).json({
+        success: true,
+        data: tracking,
+        message: 'Order tracking retrieved successfully',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
    * Updates preparation status of an order for a restaurant.
    * PATCH /api/orders/:id/status
    */

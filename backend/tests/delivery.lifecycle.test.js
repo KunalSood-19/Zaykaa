@@ -741,4 +741,94 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
     const completeOrder = await orderRepository.findById(order.id);
     assert.equal(completeOrder.status, 'Delivered');
   });
+
+  test('17. Live tracking returns an ETA, a stage timeline and enforces ownership', async () => {
+    const order = await createMockOrder({ status: 'Placed' });
+
+    const res = await fetch(`${baseUrlOrders}/${order.id}/tracking`, {
+      headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.data.orderId, order.id);
+    assert.equal(body.data.status, 'Placed');
+    assert.equal(body.data.timeline.length, 7);
+    assert.equal(body.data.timeline[0].key, 'Placed');
+    assert.equal(body.data.timeline[0].state, 'current');
+    assert.ok(body.data.estimate.totalMinutes > 0);
+    assert.ok(body.data.estimate.etaAt);
+    assert.equal(body.data.courier, null);
+
+    const forbidden = await fetch(`${baseUrlOrders}/${order.id}/tracking`, {
+      headers: { Authorization: `Bearer ${deliveryTokenNoProfile}` },
+    });
+    assert.equal(forbidden.status, 403);
+
+    const missing = await fetch(`${baseUrlOrders}/ord_missing/tracking`, {
+      headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal(missing.status, 404);
+  });
+
+  test('18. Tracking exposes the courier after assignment and settles once delivered', async () => {
+    const order = await createMockOrder({ status: 'Placed' });
+
+    for (const status of ['Accepted', 'Preparing']) {
+      const res = await fetch(`${baseUrlOrders}/${order.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${restaurantToken}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      assert.equal(res.status, 200);
+    }
+
+    const claim = await fetch(`${baseUrlPartners}/orders/${order.id}/accept`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${deliveryToken1}` },
+    });
+    assert.equal(claim.status, 200);
+
+    const assigned = await fetch(`${baseUrlOrders}/${order.id}/tracking`, {
+      headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal(assigned.status, 200);
+    const assignedBody = await assigned.json();
+    assert.equal(assignedBody.data.courier.name, 'Ravi Express');
+    assert.equal(assignedBody.data.courier.phone, '+91 98765 44401');
+    assert.equal(assignedBody.data.courier.vehicleType, 'Motorcycle');
+    assert.equal(assignedBody.data.timeline.find((step) => step.key === 'Preparing').state, 'current');
+    assert.ok(assignedBody.data.estimate.remainingMinutes > 0);
+
+    for (const status of ['Ready for Pickup']) {
+      const res = await fetch(`${baseUrlOrders}/${order.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${restaurantToken}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      assert.equal(res.status, 200);
+    }
+    for (const action of ['pickup', 'out-for-delivery', 'deliver']) {
+      const res = await fetch(`${baseUrlPartners}/orders/${order.id}/${action}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${deliveryToken1}` },
+      });
+      assert.equal(res.status, 200);
+    }
+
+    const delivered = await fetch(`${baseUrlOrders}/${order.id}/tracking`, {
+      headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal(delivered.status, 200);
+    const deliveredBody = await delivered.json();
+    assert.equal(deliveredBody.data.status, 'Delivered');
+    assert.equal(deliveredBody.data.estimate.remainingMinutes, 0);
+    assert.equal(deliveredBody.data.estimate.delayed, false);
+    assert.equal(deliveredBody.data.timeline.every((step) => step.state === 'completed'), true);
+  });
 });

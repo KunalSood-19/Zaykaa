@@ -13,7 +13,12 @@ import {
   PAYMENT_PROVIDER,
   PAYMENT_STATUS,
 } from '../../constants/payments.js';
-import { buildDeliveryPromise, normalizeLocation } from '../delivery/intelligence.js';
+import {
+  buildDeliveryEstimate,
+  buildDeliveryPromise,
+  buildTrackingTimeline,
+  normalizeLocation,
+} from '../delivery/intelligence.js';
 
 export const RESTAURANT_TRANSITIONS = {
   Placed: ['Accepted', 'Rejected'],
@@ -438,6 +443,66 @@ export class OrderService {
    */
   async getOrderById(orderId, currentUserId, userRole = 'customer') {
     return this.getOrderDetails(orderId, { id: currentUserId, role: userRole });
+  }
+
+  /**
+   * Returns a live tracking view for an authorised order participant: stage
+   * timeline, ETA, delay flag and courier contact details once assigned.
+   *
+   * @param {string} orderId
+   * @param {{ id: string, role: string }} user
+   * @returns {Promise<object>}
+   */
+  async getOrderTracking(orderId, user) {
+    const order = await this.getOrderDetails(orderId, user);
+    const [restaurant, partner] = await Promise.all([
+      this.restaurantRepository.findById(order.restaurantId),
+      order.deliveryPartnerId
+        ? this.deliveryRepository.findById(order.deliveryPartnerId)
+        : Promise.resolve(null),
+    ]);
+
+    const estimate = buildDeliveryEstimate({
+      order,
+      restaurant,
+      partner,
+      now: new Date(),
+    });
+
+    const activeTransit = ['Picked Up', 'Out for Delivery'].includes(order.status);
+    const courier = partner
+      ? {
+          name: order.deliveryPartnerName || 'Delivery partner',
+          phone: order.deliveryPartnerPhone || '',
+          vehicleType: order.deliveryVehicleType || partner.vehicleType || '',
+          rating: Number.isFinite(Number(partner.rating)) ? Number(partner.rating) : null,
+          ratingCount: Number(partner.ratingCount) || 0,
+          currentLocation: activeTransit ? partner.currentLocation || null : null,
+          locationUpdatedAt: activeTransit ? partner.locationUpdatedAt || null : null,
+        }
+      : null;
+
+    return {
+      orderId: order.id,
+      status: order.status,
+      isTerminal: estimate.isTerminal,
+      paymentStatus: order.payment?.status || null,
+      timeline: buildTrackingTimeline(order),
+      estimate,
+      courier,
+      restaurant: restaurant
+        ? {
+            id: restaurant.id,
+            name: restaurant.name,
+            address: restaurant.address || null,
+            location: restaurant.location || null,
+          }
+        : null,
+      deliveryAddress: order.deliveryAddress || null,
+      cancellationReason: order.cancellationReason || '',
+      createdAt: order.timestamps?.createdAt || order.createdAt || null,
+      updatedAt: order.timestamps?.updatedAt || order.updatedAt || null,
+    };
   }
 
   /**
