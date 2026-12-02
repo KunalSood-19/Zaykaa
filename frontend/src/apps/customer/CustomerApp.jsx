@@ -8,6 +8,7 @@ import CustomerLayout from './CustomerLayout.jsx';
 import { CustomerUIProvider } from './CustomerUI.jsx';
 import HomePage from './pages/HomePage.jsx';
 import OrdersPage from './pages/OrdersPage.jsx';
+import PaymentCallbackPage from './pages/PaymentCallbackPage.jsx';
 import FavouritesPage from './pages/FavouritesPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import WalletPage from './pages/WalletPage.jsx';
@@ -19,6 +20,7 @@ function CustomerRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/browse" element={<HomePage />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/payment-callback" element={<PaymentCallbackPage />} />
         <Route path="/favourites" element={<FavouritesPage />} />
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/profile" element={<ProfilePage />} />

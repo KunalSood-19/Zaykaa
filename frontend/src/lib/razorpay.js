@@ -44,9 +44,28 @@ export function loadRazorpayCheckout() {
 }
 
 /**
+ * Builds the absolute URL Razorpay should return redirect-based payments to.
+ *
+ * The order id travels as a query parameter so the return page knows which
+ * order to verify; Razorpay appends its own signed fields to the same URL.
+ *
+ * @param {string} orderId
+ * @returns {string | undefined}
+ */
+export function buildPaymentCallbackUrl(orderId) {
+  if (typeof window === 'undefined' || !orderId) return undefined;
+  // The API route accepts both GET and POST, then forwards to the customer
+  // page as a GET. Razorpay documents POST for callback URLs, while redirect
+  // flows use GET, so handling both keeps the return path reliable.
+  const url = new URL('/api/payments/callback', window.location.origin);
+  url.searchParams.set('orderId', orderId);
+  return url.toString();
+}
+
+/**
  * Opens Razorpay Checkout and resolves with the signed callback payload.
  *
- * @param {{ keyId: string, razorpayOrderId: string, amount: number, currency?: string, name?: string, description?: string, prefill?: object, notes?: object, themeColor?: string }} options
+ * @param {{ keyId: string, razorpayOrderId: string, amount: number, currency?: string, name?: string, description?: string, prefill?: object, notes?: object, themeColor?: string, callbackUrl?: string }} options
  * @returns {Promise<{ razorpay_order_id: string, razorpay_payment_id: string, razorpay_signature: string }>}
  */
 export async function openRazorpayCheckout({
@@ -59,6 +78,7 @@ export async function openRazorpayCheckout({
   prefill = {},
   notes = {},
   themeColor = '#1f6b3b',
+  callbackUrl,
 }) {
   if (!keyId) throw new Error('Payments are not configured');
   if (!razorpayOrderId) throw new Error('A payment order is required');
@@ -76,6 +96,10 @@ export async function openRazorpayCheckout({
       prefill,
       notes,
       theme: { color: themeColor },
+      // Netbanking (and some UPI flows) navigate the whole tab instead of
+      // calling the handler, so Razorpay must send the browser back to a page
+      // that can verify the signed result. Card/UPI flows still use handler.
+      ...(callbackUrl ? { callback_url: callbackUrl } : {}),
       handler: (response) => resolve(response),
       modal: {
         ondismiss: () => {

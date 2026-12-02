@@ -30,7 +30,7 @@ describe('Payments frontend contract', () => {
 
   test('checkout creates the order, opens Razorpay and verifies the signature server-side', async () => {
     const checkout = await read('frontend/src/apps/customer/components/CheckoutModal.jsx');
-    assert.match(checkout, /import \{ openRazorpayCheckout \} from '\.\.\/\.\.\/\.\.\/lib\/razorpay\.js'/);
+    assert.match(checkout, /import \{ buildPaymentCallbackUrl, openRazorpayCheckout \} from '\.\.\/\.\.\/\.\.\/lib\/razorpay\.js'/);
     assert.match(checkout, /api\.createOrder\(/);
     assert.match(checkout, /api\.createPaymentIntent\(createdOrder\.id\)/);
     assert.match(checkout, /openRazorpayCheckout\(\{/);
@@ -49,12 +49,34 @@ describe('Payments frontend contract', () => {
     assert.doesNotMatch(helper, /key_secret|keySecret/i);
   });
 
+  test('redirect-based payments return to a verified callback page', async () => {
+    const helper = await read('frontend/src/lib/razorpay.js');
+    assert.match(helper, /callback_url: callbackUrl/);
+    assert.match(helper, /\/api\/payments\/callback/);
+
+    const checkout = await read('frontend/src/apps/customer/components/CheckoutModal.jsx');
+    assert.match(checkout, /callbackUrl: buildPaymentCallbackUrl\(createdOrder\.id\)/);
+
+    const orders = await read('frontend/src/apps/customer/pages/OrdersPage.jsx');
+    assert.match(orders, /callbackUrl: buildPaymentCallbackUrl\(order\.id\)/);
+
+    const page = await read('frontend/src/apps/customer/pages/PaymentCallbackPage.jsx');
+    assert.match(page, /\.verifyPayment\(orderId/);
+    assert.match(page, /razorpay_signature/);
+    assert.match(page, /error_description/);
+
+    const app = await read('frontend/src/apps/customer/CustomerApp.jsx');
+    assert.match(app, /PaymentCallbackPage/);
+    assert.match(app, /path="\/payment-callback"/);
+  });
+
   test('no payment secret can leak into the browser bundle sources', async () => {
     const files = [
       'frontend/src/lib/api.js',
       'frontend/src/lib/razorpay.js',
       'frontend/src/apps/customer/components/CheckoutModal.jsx',
       'frontend/src/apps/customer/pages/OrdersPage.jsx',
+      'frontend/src/apps/customer/pages/PaymentCallbackPage.jsx',
       'frontend/src/apps/admin/pages/AdminPaymentsPage.jsx',
     ];
     for (const file of files) {

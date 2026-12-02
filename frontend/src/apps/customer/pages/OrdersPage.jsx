@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../../lib/api.js';
-import { openRazorpayCheckout } from '../../../lib/razorpay.js';
+import { buildPaymentCallbackUrl, openRazorpayCheckout } from '../../../lib/razorpay.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCustomerUI } from '../CustomerUI.jsx';
 import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
@@ -94,6 +94,7 @@ export default function OrdersPage() {
           contact: user?.phone || '',
         },
         notes: { orderId: order.id },
+        callbackUrl: buildPaymentCallbackUrl(order.id),
       });
       await api.verifyPayment(order.id, callback);
       setReloadKey((key) => key + 1);

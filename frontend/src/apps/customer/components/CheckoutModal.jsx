@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/api.js';
-import { openRazorpayCheckout } from '../../../lib/razorpay.js';
+import { buildPaymentCallbackUrl, openRazorpayCheckout } from '../../../lib/razorpay.js';
 import { showToast } from '../../../lib/toast.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCart } from '../../../context/CartContext.jsx';
@@ -125,6 +125,7 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
           contact: user?.phone || '',
         },
         notes: { orderId: createdOrder.id },
+        callbackUrl: buildPaymentCallbackUrl(createdOrder.id),
       });
 
       setStage('Confirming payment…');
