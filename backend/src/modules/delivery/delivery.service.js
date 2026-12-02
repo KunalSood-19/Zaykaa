@@ -7,9 +7,11 @@ import defaultOrderRepository from '../orders/order.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
 import defaultAuthRepository, { AuthRepository } from '../auth/auth.repository.js';
 import { generateId } from '../../utils/mongoStore.js';
+import { appendStatusHistory } from '../../constants/orderStatus.js';
 import {
   validateDeliveryPartnerCreate,
   validateDeliveryPartnerUpdate,
+  validateLocationUpdate,
 } from './delivery.validation.js';
 
 export class DeliveryService {
@@ -494,6 +496,9 @@ export class DeliveryService {
     }
 
     const partner = await this.getProfileByUserId(userId);
+    const partnerUser = this.authRepository?.findById
+      ? await this.authRepository.findById(userId)
+      : null;
 
     // Fast pre-check before serialization
     if (!partner.isAvailable) {
@@ -578,6 +583,10 @@ export class DeliveryService {
         const updatedOrder = {
           ...currentOrder,
           deliveryPartnerId: currentPartner.id,
+          deliveryPartnerName: partnerUser?.name || '',
+          deliveryPartnerPhone: partnerUser?.phone || '',
+          deliveryVehicleType: currentPartner.vehicleType || '',
+          assignedAt: now,
           updatedAt: now,
           timestamps: {
             createdAt: currentOrder.timestamps?.createdAt || currentOrder.createdAt || now,
@@ -672,6 +681,7 @@ export class DeliveryService {
         const updatedOrder = {
           ...order,
           status: 'Picked Up',
+          statusHistory: appendStatusHistory(order, 'Picked Up', now, 'delivery'),
           updatedAt: now,
           timestamps: {
             createdAt: order.timestamps?.createdAt || order.createdAt || now,
@@ -752,6 +762,7 @@ export class DeliveryService {
         const updatedOrder = {
           ...order,
           status: 'Out for Delivery',
+          statusHistory: appendStatusHistory(order, 'Out for Delivery', now, 'delivery'),
           updatedAt: now,
           timestamps: {
             createdAt: order.timestamps?.createdAt || order.createdAt || now,
@@ -847,6 +858,7 @@ export class DeliveryService {
         const updatedOrder = {
           ...order,
           status: 'Delivered',
+          statusHistory: appendStatusHistory(order, 'Delivered', now, 'delivery'),
           updatedAt: now,
           timestamps: {
             createdAt: order.timestamps?.createdAt || order.createdAt || now,
@@ -949,6 +961,37 @@ export class DeliveryService {
     } = updateData;
 
     return this.deliveryRepository.update(partner.id, safeUpdates);
+  }
+
+  /**
+   * Stores the courier's last shared location so dispatch can rank nearby
+   * pickups. This is intentionally a dedicated endpoint: profile updates may
+   * never write location fields.
+   *
+   * @param {string} userId
+   * @param {{ latitude: number, longitude: number }} data
+   * @returns {Promise<object>}
+   */
+  async updateLocation(userId, data) {
+    const validation = validateLocationUpdate(data);
+    if (!validation.valid) {
+      const err = new Error(validation.errors[0]?.message || 'Invalid location');
+      err.statusCode = 400;
+      err.code = 'VALIDATION_ERROR';
+      err.details = validation.errors;
+      throw err;
+    }
+
+    const partner = await this.getProfileByUserId(userId);
+    const now = new Date().toISOString();
+
+    return this.deliveryRepository.update(partner.id, {
+      currentLocation: {
+        latitude: Number(data.latitude),
+        longitude: Number(data.longitude),
+      },
+      locationUpdatedAt: now,
+    });
   }
 
   /**

@@ -36,4 +36,18 @@ export const CUSTOMER_CANCELLABLE_STATUSES = Object.freeze([
   ORDER_STATUS.ACCEPTED
 ]);
 
+/**
+ * Appends one immutable status event to an order's tracking history.
+ *
+ * @param {object} order
+ * @param {string} status
+ * @param {string} at ISO timestamp
+ * @param {string} [by]
+ * @returns {Array<{ status: string, at: string, by: string }>}
+ */
+export function appendStatusHistory(order, status, at, by = 'system') {
+  const existing = Array.isArray(order?.statusHistory) ? order.statusHistory : [];
+  return [...existing, { status, at, by }];
+}
+
 // Summary: Canonical order statuses representing end-to-end lifecycle from creation to delivery.

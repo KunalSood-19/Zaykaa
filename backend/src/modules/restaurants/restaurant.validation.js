@@ -22,9 +22,11 @@ const ALLOWED_CREATE_FIELDS = [
     'isOpen',
     'isVegOnly',
     'dietaryTags',
+    'location',
 ];
 const ALLOWED_UPDATE_FIELDS = ALLOWED_CREATE_FIELDS;
 const ALLOWED_ADDRESS_FIELDS = ['street', 'city', 'pincode'];
+const ALLOWED_LOCATION_FIELDS = ['latitude', 'longitude'];
 
 // Indian pincode: 6 digits, first digit non-zero (100000 - 999999)
 const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
@@ -54,6 +56,36 @@ function isValidImageUrl(url) {
         trimmed.startsWith('http://') ||
         trimmed.startsWith('https://')
     );
+}
+
+/**
+ * Validates an optional `location` object used for distance and ETA estimates.
+ * A null value is accepted so an owner can clear a mistaken pin.
+ */
+function validateLocationField(location, errors) {
+    if (location === null || location === undefined) return;
+    if (typeof location !== 'object' || Array.isArray(location)) {
+        errors.push({ field: 'location', message: 'Location must be a valid JSON object' });
+        return;
+    }
+
+    for (const key of Object.keys(location)) {
+        if (!ALLOWED_LOCATION_FIELDS.includes(key)) {
+            errors.push({
+                field: `location.${key}`,
+                message: `Unknown field '${key}' in location is not permitted`,
+            });
+        }
+    }
+
+    const latitude = Number(location.latitude);
+    const longitude = Number(location.longitude);
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        errors.push({ field: 'location.latitude', message: 'Latitude must be between -90 and 90' });
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        errors.push({ field: 'location.longitude', message: 'Longitude must be between -180 and 180' });
+    }
 }
 
 /**
@@ -206,7 +238,12 @@ export function validateRestaurantCreate(data) {
         }
     }
 
-    // 8. Validate 'phone' (Required, 10–15 digits)
+    // 8. Validate optional 'location' for distance and ETA estimates
+    if ('location' in data) {
+        validateLocationField(data.location, errors);
+    }
+
+    // 9. Validate 'phone' (Required, 10–15 digits)
     if (!('phone' in data) || data.phone === undefined || data.phone === null) {
         errors.push({ field: 'phone', message: 'Phone number is required' });
     } else if (!isValidPhone(data.phone)) {
@@ -427,7 +464,12 @@ export function validateRestaurantUpdate(data) {
         }
     }
 
-    // 9. Validate 'phone' if present
+    // 9. Validate optional 'location' if present
+    if ('location' in data) {
+        validateLocationField(data.location, errors);
+    }
+
+    // 10. Validate 'phone' if present
     if ('phone' in data) {
         if (!isValidPhone(data.phone)) {
             errors.push({

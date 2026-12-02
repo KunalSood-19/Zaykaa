@@ -7,12 +7,13 @@ import defaultRestaurantRepository from '../restaurants/restaurant.repository.js
 import defaultDeliveryRepository from '../delivery/delivery.repository.js';
 import defaultMenuRepository from '../menus/menu.repository.js';
 import defaultCustomerRepository from '../customers/customer.repository.js';
-import { ORDER_STATUS, CUSTOMER_CANCELLABLE_STATUSES } from '../../constants/orderStatus.js';
+import { ORDER_STATUS, CUSTOMER_CANCELLABLE_STATUSES, appendStatusHistory } from '../../constants/orderStatus.js';
 import {
   PAYMENT_CURRENCY,
   PAYMENT_PROVIDER,
   PAYMENT_STATUS,
 } from '../../constants/payments.js';
+import { buildDeliveryPromise, normalizeLocation } from '../delivery/intelligence.js';
 
 export const RESTAURANT_TRANSITIONS = {
   Placed: ['Accepted', 'Rejected'],
@@ -105,7 +106,7 @@ export class OrderService {
       throw err;
     }
 
-    const { street, city, pincode } = deliveryAddress;
+    const { street, city, pincode, location } = deliveryAddress;
     if (!street || typeof street !== 'string' || !street.trim()) {
       const err = new Error('Delivery address street is required');
       err.statusCode = 400;
@@ -123,6 +124,19 @@ export class OrderService {
       err.statusCode = 400;
       err.code = 'VALIDATION_ERROR';
       throw err;
+    }
+
+    let deliveryLocation = null;
+    if (location !== undefined && location !== null) {
+      deliveryLocation = normalizeLocation(location);
+      if (!deliveryLocation) {
+        const err = new Error(
+          'Delivery address location must contain a valid latitude and longitude'
+        );
+        err.statusCode = 400;
+        err.code = 'VALIDATION_ERROR';
+        throw err;
+      }
     }
 
     // 2. Customer profile verification (strict; no default-customer fallback)
@@ -282,12 +296,22 @@ export class OrderService {
         street: street.trim(),
         city: city.trim(),
         pincode: pincode.trim(),
+        ...(deliveryLocation ? { location: deliveryLocation } : {}),
       },
+      statusHistory: [
+        {
+          status: 'Placed',
+          at: now,
+          by: 'customer',
+        },
+      ],
       timestamps: {
         createdAt: now,
         updatedAt: now,
       },
     };
+
+    canonicalOrder.deliveryPromise = buildDeliveryPromise(canonicalOrder, restaurant, now);
 
     return this.orderRepository.create(canonicalOrder);
   }
@@ -509,6 +533,7 @@ export class OrderService {
       const updatedOrder = {
         ...order,
         status: trimmedStatus,
+        statusHistory: appendStatusHistory(order, trimmedStatus, now, 'restaurant'),
         ...(pendingRefund ? { payment: pendingRefund } : {}),
         createdAt,
         updatedAt: now,
@@ -584,6 +609,7 @@ export class OrderService {
       const updatedOrder = {
         ...order,
         status: ORDER_STATUS.CANCELLED,
+        statusHistory: appendStatusHistory(order, ORDER_STATUS.CANCELLED, now, 'customer'),
         ...(pendingRefund ? { payment: pendingRefund } : {}),
         cancellationReason:
           typeof reason === 'string' && reason.trim() ? reason.trim() : 'Cancelled by customer',

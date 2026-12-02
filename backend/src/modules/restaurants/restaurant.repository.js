@@ -73,6 +73,7 @@ export class RestaurantRepository {
         description: restaurantData.description ? restaurantData.description.trim() : '',
         cuisineTypes: restaurantData.cuisineTypes,
         address: restaurantData.address,
+        location: restaurantData.location || null,
         phone: restaurantData.phone.trim(),
         imageUrl: restaurantData.imageUrl || '',
         isOpen: typeof restaurantData.isOpen === 'boolean' ? restaurantData.isOpen : true,

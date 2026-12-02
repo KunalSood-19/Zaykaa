@@ -23,6 +23,8 @@ const PROTECTED_FIELDS = [
   'totalDeliveries',
   'createdAt',
   'updatedAt',
+  'currentLocation',
+  'locationUpdatedAt',
 ];
 
 const ALLOWED_CREATE_FIELDS = ['vehicleType', 'isAvailable'];
@@ -170,3 +172,39 @@ export function validateDeliveryPartnerUpdate(data) {
 }
 
 // Validation: Validates vehicle registration patterns, phone contact, and availability flags.
+
+/**
+ * Validates a courier's shared live location. Both coordinates are required so
+ * a half-updated pin can never be stored.
+ *
+ * @param {object} data
+ * @returns {{ valid: boolean, errors: Array<{ field: string, message: string }> }}
+ */
+export function validateLocationUpdate(data) {
+  const errors = [];
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return {
+      valid: false,
+      errors: [{ field: 'root', message: 'Input must be a valid JSON object' }],
+    };
+  }
+
+  for (const key of Object.keys(data)) {
+    if (!['latitude', 'longitude'].includes(key)) {
+      errors.push({ field: key, message: `Unknown field '${key}' is not permitted` });
+    }
+  }
+
+  const latitude = Number(data.latitude);
+  const longitude = Number(data.longitude);
+
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    errors.push({ field: 'latitude', message: 'Latitude must be a number between -90 and 90' });
+  }
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    errors.push({ field: 'longitude', message: 'Longitude must be a number between -180 and 180' });
+  }
+
+  return { valid: errors.length === 0, errors };
+}

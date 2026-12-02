@@ -190,6 +190,7 @@ export class RestaurantService {
         description: data.description ? data.description.trim() : '',
         cuisineTypes: data.cuisineTypes,
         address: data.address,
+        location: data.location || null,
         phone: data.phone.trim(),
         imageUrl: data.imageUrl || '',
         isOpen: typeof data.isOpen === 'boolean' ? data.isOpen : true,

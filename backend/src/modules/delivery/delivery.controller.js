@@ -126,6 +126,23 @@ export class DeliveryController {
   };
 
   /**
+   * Stores the courier's shared live location.
+   * PATCH /api/partners/location
+   */
+  updateLocation = async (req, res, next) => {
+    try {
+      const partner = await this.service.updateLocation(req.user?.id, req.body || {});
+      return res.status(200).json({
+        success: true,
+        data: partner,
+        message: 'Location updated successfully',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
+  /**
    * Retrieves orders available for delivery assignment.
    * GET /api/partners/orders/available
    */

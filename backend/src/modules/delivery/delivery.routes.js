@@ -39,7 +39,10 @@ export function createDeliveryRouter(
   // 4. Availability toggle (PATCH /api/partners/availability)
   router.patch('/availability', ...deliveryGuard, controller.toggleAvailability);
 
-  // 5. Profile update (PUT /api/partners/profile and PUT /api/partners/me)
+  // 5. Live location sharing for proximity-aware dispatch
+  router.patch('/location', ...deliveryGuard, controller.updateLocation);
+
+  // 6. Profile update (PUT /api/partners/profile and PUT /api/partners/me)
   router.put('/profile', ...deliveryGuard, controller.update);
   router.put('/me', ...deliveryGuard, controller.update);
 
