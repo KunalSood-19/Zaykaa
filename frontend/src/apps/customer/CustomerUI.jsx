@@ -1,4 +1,6 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { authTabFromUrl, clearAuthDeepLink } from '../../lib/authDeepLink.js';
 import RestaurantModal from './components/RestaurantModal.jsx';
 import CartDrawer from './components/CartDrawer.jsx';
 import CheckoutModal from './components/CheckoutModal.jsx';
@@ -12,6 +14,7 @@ import OffersModal from './components/OffersModal.jsx';
 const CustomerUIContext = createContext(null);
 
 export function CustomerUIProvider({ children }) {
+  const { isAuthenticated } = useAuth();
   const [restaurantId, setRestaurantId] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -22,6 +25,16 @@ export function CustomerUIProvider({ children }) {
   const [reviewOrderId, setReviewOrderId] = useState(null);
   const [conflict, setConflict] = useState(null);
   const [offersOpen, setOffersOpen] = useState(false);
+
+  // Landing-page calls to action link to ?auth=register. Open the matching tab
+  // once, then drop the flag so closing the modal does not reopen it.
+  useEffect(() => {
+    const tab = authTabFromUrl();
+    if (!tab || isAuthenticated) return;
+    setAuthTab(tab);
+    setAuthOpen(true);
+    clearAuthDeepLink();
+  }, [isAuthenticated]);
 
   const value = useMemo(
     () => ({

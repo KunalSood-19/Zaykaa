@@ -8,6 +8,7 @@ import { showToast } from '../../lib/toast.js';
 import RestaurantLayout from './RestaurantLayout.jsx';
 import { RestaurantWorkspaceProvider } from './RestaurantWorkspace.jsx';
 import RestaurantAuthModal from './components/RestaurantAuthModal.jsx';
+import { authTabFromUrl } from '../../lib/authDeepLink.js';
 import RestaurantOverviewPage from './pages/RestaurantOverviewPage.jsx';
 import RestaurantOrdersPage from './pages/RestaurantOrdersPage.jsx';
 import RestaurantMenuPage from './pages/RestaurantMenuPage.jsx';
@@ -37,7 +38,7 @@ function RestaurantShell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </RestaurantLayout>
-      <RestaurantAuthModal open={!authorized} />
+      <RestaurantAuthModal open={!authorized} initialTab={authTabFromUrl() || 'login'} />
       <SupportWidget />
     </RestaurantWorkspaceProvider>
   );

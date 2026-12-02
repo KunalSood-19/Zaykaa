@@ -8,10 +8,10 @@ import PasswordResetForm from '../../../components/PasswordResetForm.jsx';
 const emptyLogin = { email: '', password: '' };
 const emptyRegister = { name: '', email: '', password: '', phone: '' };
 
-export default function DeliveryAuthModal({ open }) {
+export default function DeliveryAuthModal({ open, initialTab = 'login' }) {
   const { login, register, logout } = useAuth();
   const { activeTheme, toggleTheme } = useTheme();
-  const [tab, setTab] = useState('login');
+  const [tab, setTab] = useState(initialTab);
   const [loginForm, setLoginForm] = useState(emptyLogin);
   const [registerForm, setRegisterForm] = useState(emptyRegister);
   const [error, setError] = useState('');
@@ -20,10 +20,11 @@ export default function DeliveryAuthModal({ open }) {
 
   useEffect(() => {
     if (open) {
+      setTab(initialTab);
       setError('');
       setNotice('');
     }
-  }, [open]);
+  }, [open, initialTab]);
 
   if (!open) return null;
 

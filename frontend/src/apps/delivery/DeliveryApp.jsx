@@ -8,6 +8,7 @@ import { showToast } from '../../lib/toast.js';
 import DeliveryLayout from './DeliveryLayout.jsx';
 import { DeliveryWorkspaceProvider } from './DeliveryWorkspace.jsx';
 import DeliveryAuthModal from './components/DeliveryAuthModal.jsx';
+import { authTabFromUrl } from '../../lib/authDeepLink.js';
 import DeliveryOverviewPage from './pages/DeliveryOverviewPage.jsx';
 import DeliveryAvailablePage from './pages/DeliveryAvailablePage.jsx';
 import DeliveryActivePage from './pages/DeliveryActivePage.jsx';
@@ -37,7 +38,7 @@ function DeliveryShell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </DeliveryLayout>
-      <DeliveryAuthModal open={!authorized} />
+      <DeliveryAuthModal open={!authorized} initialTab={authTabFromUrl() || 'login'} />
       <SupportWidget />
     </DeliveryWorkspaceProvider>
   );
