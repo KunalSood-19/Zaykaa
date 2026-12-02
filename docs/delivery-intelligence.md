@@ -51,6 +51,10 @@ falls back to pincode/city ETA labels. Couriers can share from the active
 delivery screen (auto-refresh every 60 seconds while enabled) or from their
 profile.
 
+The map is rendered with OpenStreetMap raster tiles and needs no API key. Tile
+requests reveal only the viewport coordinates to OpenStreetMap; no names,
+phones, order ids or account data are sent.
+
 ## Order tracking
 
 `GET /api/orders/:id/tracking` is available to the customer who placed the
