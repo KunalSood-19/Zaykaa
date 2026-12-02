@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   formatDateTime,
@@ -7,8 +7,16 @@ import {
 } from '../../../lib/format.js';
 import { showToast } from '../../../lib/toast.js';
 import { api } from '../../../lib/api.js';
+import LiveMap from '../../../components/LiveMap.jsx';
 import { useDeliveryWorkspace } from '../DeliveryWorkspace.jsx';
 import { resolveDeliveryAction } from '../../../lib/deliveryWorkflow.js';
+
+function formatClock(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
 
 function Stepper({ status }) {
   const step1 = ['Placed', 'Accepted', 'Preparing'].includes(status);
@@ -42,10 +50,44 @@ function Stepper({ status }) {
 }
 
 export default function DeliveryActivePage() {
-  const { partner, activeOrder, setActiveOrder, updateActiveOrder, finishDelivery, refreshAll } =
-    useDeliveryWorkspace();
+  const {
+    partner,
+    activeOrder,
+    setActiveOrder,
+    updateActiveOrder,
+    finishDelivery,
+    refreshAll,
+    shareLocation,
+  } = useDeliveryWorkspace();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+
+  useEffect(() => {
+    if (!sharing) return undefined;
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      shareLocation().catch(() => {
+        setSharing(false);
+        showToast('Live location sharing stopped. Enable location access to resume.', 'error');
+      });
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [sharing, shareLocation]);
+
+  const startSharing = async () => {
+    setShareBusy(true);
+    try {
+      await shareLocation();
+      setSharing(true);
+      showToast('Live location sharing on — customers can follow your progress.', 'success');
+    } catch {
+      showToast('Location permission is needed to share your live position.', 'error');
+    } finally {
+      setShareBusy(false);
+    }
+  };
 
   if (!activeOrder) {
     return (
@@ -225,6 +267,71 @@ export default function DeliveryActivePage() {
         </div>
 
         <Stepper status={status} />
+
+        <div className="active-map-card">
+          <LiveMap
+            points={[
+              order.pickupLocation
+                ? {
+                    ...order.pickupLocation,
+                    kind: 'restaurant',
+                    label: order.restaurantName || 'Restaurant pickup',
+                  }
+                : null,
+              order.deliveryAddress?.location
+                ? {
+                    ...order.deliveryAddress.location,
+                    kind: 'customer',
+                    label: 'Customer drop-off',
+                  }
+                : null,
+              partner?.currentLocation
+                ? {
+                    ...partner.currentLocation,
+                    kind: 'courier',
+                    label: 'Your location',
+                  }
+                : null,
+            ].filter(Boolean)}
+            height={240}
+            caption={
+              partner?.locationUpdatedAt
+                ? `Your last shared location · ${formatClock(partner.locationUpdatedAt)}`
+                : 'Share your location for a live route'
+            }
+          />
+          <div className="active-map-actions">
+            <div>
+              <div className="active-map-title">Live route</div>
+              <div className="active-map-desc">
+                {partner?.currentLocation
+                  ? 'Your position is visible to the customer while this delivery is active.'
+                  : 'Share your position so the customer can follow the delivery.'}
+              </div>
+            </div>
+            {sharing ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setSharing(false);
+                  showToast('Live location sharing paused.', 'info');
+                }}
+              >
+                Pause sharing
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={shareBusy}
+                onClick={startSharing}
+              >
+                {shareBusy ? 'Locating…' : 'Share live location'}
+              </button>
+            )}
+          </div>
+        </div>
 
         <div className="action-card-wrapper">{actionNode}</div>
 

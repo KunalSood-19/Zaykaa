@@ -141,6 +141,29 @@ export function DeliveryWorkspaceProvider({ children }) {
     [partner]
   );
 
+  /**
+   * Asks the browser for the courier's current position and stores it so
+   * dispatch can rank nearby pickups. Resolves to the updated partner.
+   */
+  const shareLocation = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      throw new Error('This browser cannot share a location');
+    }
+    const position = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true,
+        timeout: 8000,
+        maximumAge: 30000,
+      });
+    });
+    const updated = await api.updatePartnerLocation(
+      position.coords.latitude,
+      position.coords.longitude
+    );
+    setPartner((current) => ({ ...(current || {}), ...updated }));
+    return updated;
+  }, []);
+
   const claimOrder = useCallback(async (orderId) => {
     const accepted = await api.acceptPartnerOrder(orderId);
     requestSeq.current += 1;
@@ -185,6 +208,7 @@ export function DeliveryWorkspaceProvider({ children }) {
       loadProfile,
       refreshAll,
       updateAvailability,
+      shareLocation,
       claimOrder,
       updateActiveOrder,
       finishDelivery,
@@ -203,6 +227,7 @@ export function DeliveryWorkspaceProvider({ children }) {
       loadProfile,
       refreshAll,
       updateAvailability,
+      shareLocation,
       claimOrder,
       updateActiveOrder,
       finishDelivery,

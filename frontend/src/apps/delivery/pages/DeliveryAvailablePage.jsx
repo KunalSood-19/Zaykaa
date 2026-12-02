@@ -167,6 +167,25 @@ export default function DeliveryAvailablePage() {
                 </div>
               </div>
 
+              {(Number.isFinite(order.pickupDistanceKm) ||
+                Number.isFinite(order.tripMinutes) ||
+                Number.isFinite(order.pickupEtaMinutes)) && (
+                <div className="dispatch-chips">
+                  {Number.isFinite(order.pickupDistanceKm) && (
+                    <span className="dispatch-chip">🏬 {order.pickupDistanceKm} km to pickup</span>
+                  )}
+                  {Number.isFinite(order.pickupEtaMinutes) && (
+                    <span className="dispatch-chip">⏱ {order.pickupEtaMinutes} min to reach</span>
+                  )}
+                  {Number.isFinite(order.tripMinutes) && (
+                    <span className="dispatch-chip">🛵 ~{order.tripMinutes} min trip</span>
+                  )}
+                  {(order.priorityReasons || []).includes('ready now') && (
+                    <span className="dispatch-chip is-ready">Ready now</span>
+                  )}
+                </div>
+              )}
+
               <div className="delivery-card-bottom">
                 <div className="order-fee-badge">
                   <span className="fee-label">Delivery Fee</span>

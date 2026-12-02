@@ -13,13 +13,27 @@ const themeOptions = [
 ];
 
 export default function DeliveryProfilePage() {
-  const { partner, setPartner, loadProfile, updateAvailability } = useDeliveryWorkspace();
+  const { partner, setPartner, loadProfile, updateAvailability, shareLocation } =
+    useDeliveryWorkspace();
   const { theme, setTheme } = useTheme();
   const [vehicle, setVehicle] = useState(partner?.vehicleType || 'Motorcycle');
   const [onboardVehicle, setOnboardVehicle] = useState('Motorcycle');
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toggling, setToggling] = useState(false);
+  const [locationBusy, setLocationBusy] = useState(false);
+
+  const shareNow = async () => {
+    setLocationBusy(true);
+    try {
+      await shareLocation();
+      showToast('Location updated. Nearby orders can now be ranked for you.', 'success');
+    } catch {
+      showToast('Location permission is needed to share your position.', 'error');
+    } finally {
+      setLocationBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (partner?.vehicleType) setVehicle(partner.vehicleType);
@@ -222,6 +236,35 @@ export default function DeliveryProfilePage() {
               </div>
               <span style={{ fontWeight: 700 }}>{isOnline ? 'Online' : 'Offline'}</span>
             </label>
+          </div>
+        </div>
+
+        <div className="settings-section-card">
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}>Live Location</h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.25rem' }}>
+            Optional. Sharing your position lets us rank nearby pickups first and lets customers
+            follow an active delivery. You can stop sharing at any time.
+          </p>
+
+          <div className="location-status-row">
+            <div>
+              <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>
+                {partner.currentLocation ? 'Location shared' : 'Location not shared'}
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                {partner.currentLocation && partner.locationUpdatedAt
+                  ? `Last updated ${formatDateTime(partner.locationUpdatedAt)}`
+                  : 'Enable location access to improve dispatch accuracy.'}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={locationBusy}
+              onClick={shareNow}
+            >
+              {locationBusy ? 'Locating…' : partner.currentLocation ? 'Update location' : 'Share location'}
+            </button>
           </div>
         </div>
 
