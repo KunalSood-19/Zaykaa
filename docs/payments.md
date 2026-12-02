@@ -31,6 +31,10 @@ and never logged.
 For Render, add the same three variables in **Environment**. `render.yaml`
 already declares them with `sync: false`.
 
+When moving to live keys, allowlist the site domain for the checkout
+`callback_url` under **Account & Settings → Payment Pages / Allowed Domains** in
+the Razorpay dashboard; test mode does not require it.
+
 ## Checkout flow
 
 ```
@@ -45,6 +49,15 @@ Customer checkout
 The order is created before payment so the cart cannot be charged twice. If the
 customer dismisses Razorpay, the order stays **Pending** and a **Pay ₹** button
 appears in **My Orders** to retry the same Razorpay order.
+
+Card and in-page UPI flows return through Checkout's `handler`. Netbanking and
+some wallet/UPI flows navigate the whole tab, so Checkout is also given a
+`callback_url` pointing at `/api/payments/callback?orderId=...`. Razorpay appends
+`razorpay_order_id`, `razorpay_payment_id` and `razorpay_signature`; the route
+accepts GET or POST, forwards them to `/customer/payment-callback`, and that
+page performs the same server-side verification before showing success. This
+keeps redirect payments from being captured by Razorpay while the Zaykaa order
+stays stuck on Pending.
 
 A browser response alone is never trusted. Verification requires:
 
@@ -76,6 +89,7 @@ Rejecting or cancelling a paid order automatically moves it to
 | POST | `/api/payments/orders/:orderId/verify` | owning customer | Verify signature and mark paid |
 | GET | `/api/payments/orders/:orderId` | participants/admin | Payment status |
 | POST | `/api/payments/orders/:orderId/refund` | admin | Refund with a mandatory reason |
+| GET/POST | `/api/payments/callback` | Razorpay redirect | Forward redirect payments to the customer page |
 | POST | `/api/payments/webhook` | Razorpay signature | `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed` |
 
 Admins also list payable orders at `GET /api/admin/payment-orders`
