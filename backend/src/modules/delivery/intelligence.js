@@ -441,6 +441,7 @@ export function scorePartnerForOrder(partner, restaurant, order, now = new Date(
     eligible,
     score: eligible ? round(proximity + experience + ratingScore + freshness, 1) : 0,
     distanceKm,
+    etaMinutes: distanceKm === null ? null : estimateTransitMinutes(distanceKm, partner.vehicleType),
     components: {
       proximity: round(proximity, 1),
       experience: round(experience, 1),

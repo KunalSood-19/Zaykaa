@@ -470,6 +470,7 @@ export class DeliveryService {
         restaurantId: order.restaurantId,
         restaurantName: order.restaurantName,
         pickupAddress: restaurant?.address || null,
+        pickupLocation: restaurant?.location || null,
         restaurantPhone: restaurant?.phone || null,
         deliveryAddress: order.deliveryAddress,
         items: order.items,
@@ -514,6 +515,7 @@ export class DeliveryService {
     return {
       ...order,
       pickupAddress: restaurant?.address || null,
+      pickupLocation: restaurant?.location || null,
       restaurantPhone: restaurant?.phone || null,
       estimate: buildDeliveryEstimate({ order, restaurant, partner, now: new Date() }),
     };

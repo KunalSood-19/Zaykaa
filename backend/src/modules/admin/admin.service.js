@@ -420,6 +420,7 @@ export class AdminService {
         status: order.status,
         restaurantId: order.restaurantId,
         restaurantName: order.restaurantName || restaurant?.name || '',
+        restaurantLocation: restaurant?.location || null,
         customerName: order.customerName || '',
         deliveryAddress: order.deliveryAddress || null,
         total: Number(order.pricing?.total) || 0,
