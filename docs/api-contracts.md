@@ -121,14 +121,24 @@ Every API endpoint must respond with one of the two standard JSON envelopes.
 | `GET` | `/api/orders/restaurant/:restaurantId` | Get incoming orders for a restaurant | Restaurant Owner | M2 |
 | `PATCH`| `/api/orders/:id/status` | Update order status (accept/prep/transit) | Restaurant / Delivery | M2 |
 | `POST` | `/api/orders/:id/cancel` | Cancel an order before preparation | Customer / Restaurant | Shared |
+| `GET` | `/api/orders/:id/tracking` | Live stage timeline, ETA, delay flag and courier contact | Order participants | Shared |
 
 #### 5. Delivery Partner Module (`/api/partners`) — Member 2 (M2)
 | Method | Endpoint | Description | Access | Owner |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/api/partners/dashboard` | Get active available pickups & earnings | Delivery Partner | M2 |
+| `GET` | `/api/partners/dashboard` | Active order, ranked available pool and performance metrics | Delivery Partner | M2 |
+| `GET` | `/api/partners/orders/available` | Ranked available orders with distance, trip time and readiness | Delivery Partner | M2 |
+| `PATCH`| `/api/partners/location` | Share the courier's live coordinates (opt-in) | Delivery Partner | M2 |
 | `PATCH`| `/api/partners/orders/:id/accept` | Accept an available delivery assignment | Delivery Partner | M2 |
 | `PATCH`| `/api/partners/orders/:id/pickup` | Confirm pickup of ready order | Delivery Partner | M2 |
 | `PATCH`| `/api/partners/orders/:id/deliver` | Confirm drop-off and mark delivered | Delivery Partner | M2 |
+
+#### 5b. Admin Dispatch (`/api/admin`) — Delivery intelligence
+| Method | Endpoint | Description | Access | Owner |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/admin/delivery/board` | In-flight orders, ETA/delay and fleet snapshot | Admin | M2 |
+| `GET` | `/api/admin/delivery/orders/:orderId/suggestions` | Ranked courier suggestions with eligibility reasons | Admin | M2 |
+| `POST` | `/api/admin/delivery/orders/:orderId/assign` | Manually assign a courier (reason + audit log) | Admin | M2 |
 
 ---
 
