@@ -257,7 +257,17 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
                           <span className="tracking-eta-meta">
                             {tracking.estimate.remainingMinutes} min remaining ·{' '}
                             {tracking.estimate.distanceKm !== null
-                              ? `${tracking.estimate.distanceKm} km away`
+                              ? `${tracking.estimate.distanceKm} km ${
+                                  tracking.estimate.distanceBasis === 'coordinates'
+                                    ? 'away'
+                                    : `approx. (${
+                                        tracking.estimate.distanceBasis === 'pincode'
+                                          ? 'pincode estimate'
+                                          : tracking.estimate.distanceBasis === 'city'
+                                            ? 'city estimate'
+                                            : 'route estimate'
+                                      })`
+                                }`
                               : 'Distance unavailable'}
                           </span>
                         )}

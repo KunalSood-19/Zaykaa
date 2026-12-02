@@ -292,7 +292,9 @@ class ApiClient {
   }
 
   getOrderTracking(id) {
-    return this.get(`/api/orders/${encodeURIComponent(id)}/tracking`);
+    return this.get(`/api/orders/${encodeURIComponent(id)}/tracking`, {
+      rawEnvelope: true,
+    });
   }
 
   async cancelOrder(id, reason = '') {
