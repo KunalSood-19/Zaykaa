@@ -1521,6 +1521,14 @@ button {
   border-top: 1px solid var(--color-border);
 }
 
+.checkout-payment-hint {
+  margin: 0.6rem 0 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
 /* Cart Slide-Over Drawer */
 .cart-drawer-backdrop {
   position: fixed;

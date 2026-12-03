@@ -1,6 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/api.js';
-import { buildPaymentCallbackUrl, openRazorpayCheckout } from '../../../lib/razorpay.js';
+import {
+  buildPaymentCallbackUrl,
+  closeActiveCheckout,
+  loadRazorpayCheckout,
+  openRazorpayCheckout,
+} from '../../../lib/razorpay.js';
 import { showToast } from '../../../lib/toast.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCart } from '../../../context/CartContext.jsx';
@@ -18,7 +23,22 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [stage, setStage] = useState('');
+  const [placedSummary, setPlacedSummary] = useState(null);
   const errorRef = useRef(null);
+  const submittingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  submittingRef.current = submitting;
+  onCloseRef.current = onClose;
+
+  const requestClose = useCallback(() => {
+    // If a payment sheet is mid-open, tear it down so it cannot outlive the
+    // dialog. The order (if already created) stays saved and payable later.
+    closeActiveCheckout();
+    if (submittingRef.current) {
+      showToast('Order saved. You can complete payment from My Orders.', 'info');
+    }
+    onCloseRef.current();
+  }, []);
 
   useEffect(() => {
     if (error && errorRef.current) {
@@ -30,6 +50,11 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
     if (!open) return undefined;
     document.body.style.overflow = 'hidden';
     setError('');
+    setSubmitting(false);
+    setStage('');
+    // Warm the Razorpay script while the customer fills the address, so the
+    // payment sheet is not stuck behind a cold CDN fetch.
+    loadRazorpayCheckout().catch(() => {});
     if (isAuthenticated) {
       api
         .getCustomerProfile()
@@ -47,16 +72,21 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
         });
     }
     const onKey = (event) => {
-      if (event.key === 'Escape' && !submitting) onClose();
+      if (event.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKey);
+      closeActiveCheckout();
     };
-  }, [open, isAuthenticated, submitting, onClose]);
+  }, [open, isAuthenticated, requestClose]);
 
   if (!open) return null;
+
+  // After the order is created the cart is emptied; keep showing the snapshot
+  // of the order the customer is paying for.
+  const summary = cart.items.length ? cart : placedSummary || cart;
 
   const shareLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -124,6 +154,16 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
       }
       createdOrder = response.data;
 
+      // Keep a snapshot of what was ordered: the cart is cleared next so a
+      // retry cannot create a second order, but the dialog must still show the
+      // amount being paid instead of an empty ₹0.00 summary.
+      setPlacedSummary({
+        restaurantName: cart.restaurantName,
+        itemCount: cart.itemCount,
+        total: cart.total,
+        items: cart.items,
+      });
+
       // The order now exists. Clearing the cart here prevents a retry from
       // creating a second order if the payment is cancelled.
       cart.clearCart();
@@ -178,13 +218,13 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
       aria-modal="true"
       aria-hidden="false"
       onClick={(event) => {
-        if (event.target === event.currentTarget && !submitting) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
       <div className="modal-card checkout-modal-card">
         <div className="modal-header">
           <h3 className="modal-restaurant-title">Complete Your Order</h3>
-          <button className="modal-close-btn" type="button" aria-label="Close checkout" onClick={onClose}>
+          <button className="modal-close-btn" type="button" aria-label="Close checkout" onClick={requestClose}>
             <Icon name="close" />
           </button>
         </div>
@@ -205,14 +245,14 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
           <div className="checkout-summary-box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
               <h4 style={{ fontSize: 'var(--font-size-base)', fontWeight: 700 }}>
-                {cart.restaurantName || 'Restaurant'}
+                {summary.restaurantName || 'Restaurant'}
               </h4>
               <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
-                {cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'}
+                {summary.itemCount} {summary.itemCount === 1 ? 'item' : 'items'}
               </span>
             </div>
             <div>
-              {cart.items.map((item) => {
+              {summary.items.map((item) => {
                 const lineTotal =
                   (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
                 return (
@@ -246,7 +286,7 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
             >
               <span>Authoritative Total to Pay</span>
               <span id="checkout-total-val" style={{ color: 'var(--color-primary)' }}>
-                ₹{cart.total.toFixed(2)}
+                ₹{summary.total.toFixed(2)}
               </span>
             </div>
           </div>
@@ -378,9 +418,16 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
                 disabled={submitting}
               >
                 <span id="checkout-submit-text">
-                  {submitting ? stage || 'Processing…' : `Pay ₹${cart.total.toFixed(2)}`}
+                  {submitting ? stage || 'Processing…' : `Pay ₹${summary.total.toFixed(2)}`}
                 </span>
               </button>
+              {submitting && (
+                <p className="checkout-payment-hint" role="status">
+                  {stage === 'Opening secure payment…'
+                    ? 'Razorpay usually appears within a few seconds. If it does not, close this dialog — your order is saved and you can pay from My Orders.'
+                    : 'Keep this window open while we confirm your payment.'}
+                </p>
+              )}
             </div>
           </form>
         </div>

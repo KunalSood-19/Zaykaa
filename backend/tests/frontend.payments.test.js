@@ -30,13 +30,18 @@ describe('Payments frontend contract', () => {
 
   test('checkout creates the order, opens Razorpay and verifies the signature server-side', async () => {
     const checkout = await read('frontend/src/apps/customer/components/CheckoutModal.jsx');
-    assert.match(checkout, /import \{ buildPaymentCallbackUrl, openRazorpayCheckout \} from '\.\.\/\.\.\/\.\.\/lib\/razorpay\.js'/);
+    assert.match(checkout, /openRazorpayCheckout,/);
+    assert.match(checkout, /from '\.\.\/\.\.\/\.\.\/lib\/razorpay\.js'/);
     assert.match(checkout, /api\.createOrder\(/);
     assert.match(checkout, /api\.createPaymentIntent\(createdOrder\.id\)/);
     assert.match(checkout, /openRazorpayCheckout\(\{/);
     assert.match(checkout, /api\.verifyPayment\(createdOrder\.id, callback\)/);
     // The order exists before payment, so a retry cannot duplicate it.
     assert.match(checkout, /cart\.clearCart\(\)/);
+    // A stalled payment sheet must never trap the customer: it can be closed and
+    // the saved order paid later from My Orders.
+    assert.match(checkout, /closeActiveCheckout\(\)/);
+    assert.match(checkout, /checkout-payment-hint/);
     assert.doesNotMatch(checkout, /razorpay_signature\s*:/);
   });
 
@@ -46,6 +51,8 @@ describe('Payments frontend contract', () => {
     assert.match(helper, /new window\.Razorpay/);
     assert.match(helper, /PAYMENT_CANCELLED/);
     assert.match(helper, /payment\.failed/);
+    assert.match(helper, /SCRIPT_TIMEOUT_MS/);
+    assert.match(helper, /dismissRazorpay/);
     assert.doesNotMatch(helper, /key_secret|keySecret/i);
   });
 
