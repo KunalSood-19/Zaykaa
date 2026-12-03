@@ -17,6 +17,7 @@ import { OrderRepository } from '../src/modules/orders/order.repository.js';
 import { MenuRepository } from '../src/modules/menus/menu.repository.js';
 import { CustomerRepository } from '../src/modules/customers/customer.repository.js';
 import { OrderService } from '../src/modules/orders/order.service.js';
+import { RestaurantService } from '../src/modules/restaurants/restaurant.service.js';
 import { validateRestaurantCreate } from '../src/modules/restaurants/restaurant.validation.js';
 import { validateLocationUpdate } from '../src/modules/delivery/delivery.validation.js';
 
@@ -34,6 +35,8 @@ describe('Delivery location capture', () => {
   let customerId;
   let orderService;
   let menuItemId;
+  let restaurantService;
+  let ownerId;
 
   before(async () => {
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'zaykaa-location-'));
@@ -96,6 +99,8 @@ describe('Delivery location capture', () => {
       phone: '9876500888',
       role: 'restaurant',
     });
+    ownerId = owner.user.id;
+    restaurantService = new RestaurantService(restaurantRepository);
     const restaurant = await restaurantRepository.createRestaurantWithUniqueOwner({
       ownerId: owner.user.id,
       name: 'Pin Point Kitchen',
@@ -146,6 +151,33 @@ describe('Delivery location capture', () => {
     assert.equal(validateLocationUpdate({ latitude: 120, longitude: 77.6 }).valid, false);
     assert.equal(validateLocationUpdate({ latitude: 12.9, longitude: 300 }).valid, false);
     assert.equal(validateLocationUpdate({ latitude: 12.9, longitude: 77.6, extra: true }).valid, false);
+  });
+
+  test('a restaurant owner can set and clear the kitchen pin from their profile', async () => {
+    const saved = await restaurantService.updateMyRestaurant(ownerId, {
+      location: { latitude: 12.9352, longitude: 77.6245 },
+    });
+    assert.deepEqual(saved.location, { latitude: 12.9352, longitude: 77.6245 });
+
+    const stored = await restaurantService.getRestaurantById(restaurantId);
+    assert.deepEqual(stored.location, { latitude: 12.9352, longitude: 77.6245 });
+
+    const cleared = await restaurantService.updateMyRestaurant(ownerId, { location: null });
+    assert.equal(cleared.location, null);
+
+    await assert.rejects(
+      () => restaurantService.updateMyRestaurant(ownerId, { location: { latitude: 12.9 } }),
+      (err) => err.statusCode === 400
+    );
+    // A rejected pin must not silently replace the stored one.
+    const afterReject = await restaurantService.getRestaurantById(restaurantId);
+    assert.equal(afterReject.location, null);
+
+    // Restore the seeded pin so later order tests keep a real coordinate basis.
+    const restored = await restaurantService.updateMyRestaurant(ownerId, {
+      location: { latitude: 12.9716, longitude: 77.5946 },
+    });
+    assert.deepEqual(restored.location, { latitude: 12.9716, longitude: 77.5946 });
   });
 
   test('a courier can share a location and it is stored with a freshness timestamp', async () => {
