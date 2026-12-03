@@ -71,7 +71,7 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
         setTracking(trackingResponse?.data || null);
         setError(null);
         if (!isTerminal(response.data?.status)) {
-          timer = window.setTimeout(() => load(true), 8000);
+          timer = window.setTimeout(() => load(true), 5000);
         }
       } catch (err) {
         if (!cancelled && !silent) setError(err);
@@ -271,6 +271,31 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
                               : 'Distance unavailable'}
                           </span>
                         )}
+                      </div>
+                    )}
+                    {tracking?.deliveryOtp && !tracking.isTerminal && (
+                      <div className="delivery-otp-card">
+                        <div className="delivery-otp-copy">
+                          <span className="delivery-otp-label">Delivery OTP</span>
+                          <p className="delivery-otp-help">
+                            Share this 4-digit code with your rider only when they hand over
+                            your order.
+                          </p>
+                        </div>
+                        <div
+                          className="delivery-otp-code"
+                          aria-label={`Delivery OTP ${String(tracking.deliveryOtp)
+                            .split('')
+                            .join(' ')}`}
+                        >
+                          {String(tracking.deliveryOtp)
+                            .split('')
+                            .map((digit, index) => (
+                              <span className="delivery-otp-digit" key={`${digit}-${index}`}>
+                                {digit}
+                              </span>
+                            ))}
+                        </div>
                       </div>
                     )}
                     {tracking && !tracking.isTerminal && (

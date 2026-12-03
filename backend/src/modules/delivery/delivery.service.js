@@ -18,6 +18,19 @@ import {
   validateLocationUpdate,
 } from './delivery.validation.js';
 
+/**
+ * Removes the customer handover OTP from courier-facing order payloads.
+ *
+ * @template T
+ * @param {T} order
+ * @returns {Omit<T, 'deliveryOtp'>}
+ */
+function stripOrderOtp(order) {
+  if (!order || typeof order !== 'object') return order;
+  const { deliveryOtp, ...safeOrder } = order;
+  return safeOrder;
+}
+
 export class DeliveryService {
   /**
    * @param {import('./delivery.repository.js').DeliveryRepository} [deliveryRepository]
@@ -512,8 +525,11 @@ export class DeliveryService {
     }
 
     const restaurant = await this.restaurantRepository.findById(order.restaurantId);
+    // The rider must ask the customer for the handover code, so it is removed
+    // from every courier-facing payload.
+    const { deliveryOtp, ...safeOrder } = order;
     return {
-      ...order,
+      ...safeOrder,
       pickupAddress: restaurant?.address || null,
       pickupLocation: restaurant?.location || null,
       restaurantPhone: restaurant?.phone || null,
@@ -533,11 +549,16 @@ export class DeliveryService {
       (o) => o.deliveryPartnerId === partner.id && o.status === 'Delivered'
     );
 
-    return deliveredOrders.sort((a, b) => {
-      const timeA = new Date(a.timestamps?.updatedAt || a.updatedAt || 0).getTime();
-      const timeB = new Date(b.timestamps?.updatedAt || b.updatedAt || 0).getTime();
-      return timeB - timeA;
-    });
+    return deliveredOrders
+      .sort((a, b) => {
+        const timeA = new Date(a.timestamps?.updatedAt || a.updatedAt || 0).getTime();
+        const timeB = new Date(b.timestamps?.updatedAt || b.updatedAt || 0).getTime();
+        return timeB - timeA;
+      })
+      .map((order) => {
+        const { deliveryOtp, ...safeOrder } = order;
+        return safeOrder;
+      });
   }
 
   /**
@@ -676,7 +697,7 @@ export class DeliveryService {
           partners
         );
 
-        return JSON.parse(JSON.stringify(updatedOrder));
+        return stripOrderOtp(JSON.parse(JSON.stringify(updatedOrder)));
       }
     );
   }
@@ -757,7 +778,7 @@ export class DeliveryService {
           orders
         );
 
-        return JSON.parse(JSON.stringify(updatedOrder));
+        return stripOrderOtp(JSON.parse(JSON.stringify(updatedOrder)));
       }
     );
   }
@@ -838,7 +859,7 @@ export class DeliveryService {
           orders
         );
 
-        return JSON.parse(JSON.stringify(updatedOrder));
+        return stripOrderOtp(JSON.parse(JSON.stringify(updatedOrder)));
       }
     );
   }
@@ -850,7 +871,7 @@ export class DeliveryService {
    * @param {string} orderId
    * @returns {Promise<object>}
    */
-  async deliverOrder(userId, orderId) {
+  async deliverOrder(userId, orderId, otp) {
     if (!orderId) {
       const err = new Error('Order ID is required');
       err.statusCode = 400;
@@ -908,18 +929,53 @@ export class DeliveryService {
           throw err;
         }
 
+        const now = new Date().toISOString();
+
+        // Handover proof: newer orders carry a 4-digit code that only the
+        // customer can see. Legacy orders created before OTPs existed remain
+        // completable without one so old data never gets stuck.
+        if (order.deliveryOtp) {
+          const submitted = String(otp ?? '').trim();
+          if (!/^\d{4}$/.test(submitted)) {
+            const err = new Error(
+              "Enter the 4-digit delivery OTP shown on the customer's app."
+            );
+            err.statusCode = 400;
+            err.code = 'OTP_REQUIRED';
+            throw err;
+          }
+          if (submitted !== String(order.deliveryOtp)) {
+            const attempts = (Number(order.deliveryOtpAttempts) || 0) + 1;
+            orders[orderIndex] = {
+              ...order,
+              deliveryOtpAttempts: attempts,
+              updatedAt: now,
+            };
+            await this.orderRepository.store._writeAtomic(
+              this.orderRepository.collection,
+              orders
+            );
+            const err = new Error(
+              'Incorrect delivery OTP. Ask the customer for the 4-digit code.'
+            );
+            err.statusCode = 400;
+            err.code = 'INVALID_OTP';
+            err.attempts = attempts;
+            throw err;
+          }
+        }
+
         // 2. Re-read partners
         const partners = await this.deliveryRepository.store.readCollection(
           this.deliveryRepository.collection
         );
         const partnerIndex = partners.findIndex((p) => p.id === partner.id);
 
-        const now = new Date().toISOString();
-
         // 3. Update order
         const updatedOrder = {
           ...order,
           status: 'Delivered',
+          deliveryOtpVerifiedAt: order.deliveryOtp ? now : order.deliveryOtpVerifiedAt || null,
           statusHistory: appendStatusHistory(order, 'Delivered', now, 'delivery'),
           updatedAt: now,
           timestamps: {
@@ -951,7 +1007,7 @@ export class DeliveryService {
           partners
         );
 
-        return JSON.parse(JSON.stringify(updatedOrder));
+        return stripOrderOtp(JSON.parse(JSON.stringify(updatedOrder)));
       }
     );
   }

@@ -63,6 +63,9 @@ export default function DeliveryActivePage() {
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
+  const [otpOpen, setOtpOpen] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpError, setOtpError] = useState('');
 
   useEffect(() => {
     if (!sharing) return undefined;
@@ -72,7 +75,7 @@ export default function DeliveryActivePage() {
         setSharing(false);
         showToast('Live location sharing stopped. Enable location access to resume.', 'error');
       });
-    }, 60000);
+    }, 15000);
     return () => window.clearInterval(timer);
   }, [sharing, shareLocation]);
 
@@ -140,22 +143,30 @@ export default function DeliveryActivePage() {
       'Out for delivery! Navigate safely to the customer.'
     );
 
-  const completeDelivery = async () => {
-    if (
-      !window.confirm(
-        'Confirm customer handover? This completes the order and logs the delivery.'
-      )
-    ) {
+  const openOtpDialog = () => {
+    setOtp('');
+    setOtpError('');
+    setOtpOpen(true);
+  };
+
+  const completeDelivery = async (event) => {
+    event?.preventDefault();
+    const code = otp.trim();
+    if (!/^\d{4}$/.test(code)) {
+      setOtpError('Enter the 4-digit code shown on the customer’s app.');
       return;
     }
     setBusy(true);
+    setOtpError('');
     try {
-      await api.completePartnerDelivery(order.id);
+      await api.completePartnerDelivery(order.id, code);
       showToast('Delivery completed successfully! Great job.', 'success');
+      setOtpOpen(false);
+      setOtp('');
       setActiveOrder(null);
       await finishDelivery();
     } catch (err) {
-      showToast(err.message || 'Failed to complete delivery', 'error');
+      setOtpError(err.message || 'Failed to complete delivery');
     } finally {
       setBusy(false);
     }
@@ -175,7 +186,7 @@ export default function DeliveryActivePage() {
   const handlers = {
     pickup: confirmPickup,
     'out-for-delivery': startDelivery,
-    deliver: completeDelivery,
+    deliver: openOtpDialog,
   };
 
   let actionNode = null;
@@ -434,6 +445,92 @@ export default function DeliveryActivePage() {
           </p>
         )}
       </div>
+
+      {otpOpen && (
+        <div
+          className="modal-backdrop open"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delivery-otp-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !busy) setOtpOpen(false);
+          }}
+        >
+          <div className="modal-card dialog-card" style={{ maxWidth: 420 }}>
+            <form onSubmit={completeDelivery}>
+              <div className="modal-header">
+                <h3 className="modal-restaurant-title" id="delivery-otp-title">
+                  Confirm handover
+                </h3>
+                <button
+                  className="modal-close-btn"
+                  type="button"
+                  aria-label="Close OTP dialog"
+                  disabled={busy}
+                  onClick={() => setOtpOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              <div style={{ padding: '1.5rem' }}>
+                <p style={{ color: 'var(--text-secondary)', marginTop: 0 }}>
+                  Ask the customer for the 4-digit delivery OTP shown in their app. This proves
+                  the order reached the right person.
+                </p>
+                <label
+                  htmlFor="delivery-otp-input"
+                  style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.4rem' }}
+                >
+                  Delivery OTP
+                </label>
+                <input
+                  id="delivery-otp-input"
+                  className="form-input"
+                  style={{
+                    fontSize: '1.5rem',
+                    letterSpacing: '0.55em',
+                    textAlign: 'center',
+                    fontFamily: 'monospace',
+                  }}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]*"
+                  maxLength={4}
+                  autoFocus
+                  value={otp}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setOtp(event.target.value.replace(/\D/g, '').slice(0, 4));
+                    if (otpError) setOtpError('');
+                  }}
+                />
+                {otpError && (
+                  <p role="alert" style={{ color: 'var(--status-cancelled-text, #b42318)', fontSize: '0.85rem', marginTop: '0.6rem' }}>
+                    {otpError}
+                  </p>
+                )}
+                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setOtpOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn btn-success"
+                    type="submit"
+                    disabled={busy || otp.length !== 4}
+                  >
+                    {busy ? 'Completing…' : 'Confirm Delivery'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

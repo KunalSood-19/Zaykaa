@@ -3823,3 +3823,68 @@ button {
 .details-section .live-map {
   margin-bottom: 1rem;
 }
+
+.delivery-otp-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.delivery-otp-copy {
+  min-width: 0;
+}
+
+.delivery-otp-label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.delivery-otp-help {
+  margin: 0.25rem 0 0;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.delivery-otp-code {
+  display: flex;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.delivery-otp-digit {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg, #f6f2e9);
+  color: var(--color-text);
+  font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .delivery-otp-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .delivery-otp-digit {
+    width: 2rem;
+    height: 2.4rem;
+  }
+}

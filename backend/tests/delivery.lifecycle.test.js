@@ -245,6 +245,8 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
         city: 'Bengaluru',
         pincode: '560034',
       },
+      deliveryOtp: '2468',
+      deliveryOtpAttempts: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       ...overrides,
@@ -521,12 +523,17 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
 
     const res = await fetch(`${baseUrlPartners}/orders/${order.id}/deliver`, {
       method: 'PATCH',
-      headers: { Authorization: `Bearer ${deliveryToken1}` },
+      headers: {
+        Authorization: `Bearer ${deliveryToken1}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ otp: '2468' }),
     });
 
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.data.status, 'Delivered');
+    assert.equal(body.data.deliveryOtp, undefined);
 
     // Verify partner state updated
     const partner = await deliveryRepository.findById(partnerProfile1.id);
@@ -542,6 +549,71 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
     assert.equal(histBody.success, true);
     assert.equal(histBody.data.length, 1);
     assert.equal(histBody.data[0].id, order.id);
+  });
+
+  test('10b. Delivery handover requires the customer’s 4-digit OTP', async () => {
+    const order = await createMockOrder({
+      status: 'Out for Delivery',
+      deliveryPartnerId: partnerProfile1.id,
+    });
+    await deliveryRepository.update(partnerProfile1.id, {
+      activeOrderId: order.id,
+      isAvailable: false,
+    });
+
+    // The customer sees the code while the order is in transit.
+    const tracking = await fetch(`${baseUrlOrders}/${order.id}/tracking`, {
+      headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal(tracking.status, 200);
+    assert.equal((await tracking.json()).data.deliveryOtp, '2468');
+
+    // The rider must ask for it; it is never included in courier payloads.
+    const active = await fetch(`${baseUrlPartners}/orders/active`, {
+      headers: { Authorization: `Bearer ${deliveryToken1}` },
+    });
+    assert.equal(active.status, 200);
+    assert.equal((await active.json()).data.deliveryOtp, undefined);
+
+    const missing = await fetch(`${baseUrlPartners}/orders/${order.id}/deliver`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${deliveryToken1}` },
+    });
+    assert.equal(missing.status, 400);
+    assert.equal((await missing.json()).error.code, 'OTP_REQUIRED');
+
+    const wrong = await fetch(`${baseUrlPartners}/orders/${order.id}/deliver`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${deliveryToken1}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ otp: '0000' }),
+    });
+    assert.equal(wrong.status, 400);
+    assert.equal((await wrong.json()).error.code, 'INVALID_OTP');
+
+    const afterWrong = await orderRepository.findById(order.id);
+    assert.equal(afterWrong.status, 'Out for Delivery');
+    assert.equal(afterWrong.deliveryOtpAttempts, 1);
+
+    const ok = await fetch(`${baseUrlPartners}/orders/${order.id}/deliver`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${deliveryToken1}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ otp: '2468' }),
+    });
+    assert.equal(ok.status, 200);
+    const delivered = await orderRepository.findById(order.id);
+    assert.equal(delivered.status, 'Delivered');
+    assert.ok(delivered.deliveryOtpVerifiedAt);
+
+    const afterDelivery = await fetch(`${baseUrlOrders}/${order.id}/tracking`, {
+      headers: { Authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal((await afterDelivery.json()).data.deliveryOtp, null);
   });
 
   test('11. Duplicate completion protection: Cannot deliver an already delivered order', async () => {
@@ -656,7 +728,11 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
     // 4. Deliver
     await fetch(`${baseUrlPartners}/orders/${originalOrder.id}/deliver`, {
       method: 'PATCH',
-      headers: { Authorization: `Bearer ${deliveryToken1}` },
+      headers: {
+        Authorization: `Bearer ${deliveryToken1}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ otp: '2468' }),
     });
 
     const finalOrder = await orderRepository.findById(originalOrder.id);
@@ -734,7 +810,11 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
     // 8. Delivery partner marks delivered: Out for Delivery -> Delivered
     const dDeliv = await fetch(`${baseUrlPartners}/orders/${order.id}/deliver`, {
       method: 'PATCH',
-      headers: { Authorization: `Bearer ${deliveryToken1}` },
+      headers: {
+        Authorization: `Bearer ${deliveryToken1}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ otp: '2468' }),
     });
     assert.equal(dDeliv.status, 200);
 
@@ -816,7 +896,11 @@ describe('Delivery Assignment & Order Lifecycle Tests (M2 Prompt 2.4)', () => {
     for (const action of ['pickup', 'out-for-delivery', 'deliver']) {
       const res = await fetch(`${baseUrlPartners}/orders/${order.id}/${action}`, {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${deliveryToken1}` },
+        headers: {
+          Authorization: `Bearer ${deliveryToken1}`,
+          ...(action === 'deliver' ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(action === 'deliver' ? { body: JSON.stringify({ otp: '2468' }) } : {}),
       });
       assert.equal(res.status, 200);
     }

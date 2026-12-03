@@ -155,4 +155,53 @@ describe('Delivery Partner Portal React Modules', () => {
       assert.ok(css.includes('var(--olive-primary)'));
     });
   });
+
+  describe('7. Live map, realtime tracking and handover OTP', () => {
+    test('the map supports zoom, pan and centring on the rider without an API key', async () => {
+      const fs = await import('node:fs/promises');
+      const map = await fs.readFile(
+        new URL('../../frontend/src/components/LiveMap.jsx', import.meta.url),
+        'utf8'
+      );
+
+      assert.ok(map.includes('aria-label="Zoom in"'));
+      assert.ok(map.includes('aria-label="Zoom out"'));
+      assert.ok(map.includes('aria-label="Centre on courier"'));
+      assert.ok(map.includes('onPointerMove'));
+      assert.ok(map.includes('live-map-pulse'));
+      assert.ok(map.includes('tile.openstreetmap.org'));
+      assert.ok(!map.includes('maps.googleapis.com'));
+    });
+
+    test('customer tracking refreshes during transit and shows the handover code', async () => {
+      const fs = await import('node:fs/promises');
+      const modal = await fs.readFile(
+        new URL('../../frontend/src/apps/customer/components/OrderDetailsModal.jsx', import.meta.url),
+        'utf8'
+      );
+
+      assert.ok(modal.includes('load(true), 5000'));
+      assert.ok(modal.includes('delivery-otp-code'));
+      assert.ok(modal.includes('tracking.deliveryOtp'));
+    });
+
+    test('the courier must enter the customer 4-digit OTP to finish a delivery', async () => {
+      const fs = await import('node:fs/promises');
+      const page = await fs.readFile(
+        new URL('../../frontend/src/apps/delivery/pages/DeliveryActivePage.jsx', import.meta.url),
+        'utf8'
+      );
+      const api = await fs.readFile(
+        new URL('../../frontend/src/lib/api.js', import.meta.url),
+        'utf8'
+      );
+
+      assert.ok(page.includes('completePartnerDelivery(order.id, code)'));
+      assert.ok(page.includes('inputMode="numeric"'));
+      assert.ok(page.includes('maxLength={4}'));
+      assert.ok(!page.includes('window.confirm('));
+      assert.match(api, /completePartnerDelivery\(orderId, otp\)/);
+      assert.match(api, /deliver`, \{ otp \}/);
+    });
+  });
 });

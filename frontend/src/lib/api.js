@@ -547,8 +547,8 @@ class ApiClient {
     return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/out-for-delivery`);
   }
 
-  completePartnerDelivery(orderId) {
-    return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/deliver`);
+  completePartnerDelivery(orderId, otp) {
+    return this.patch(`/api/partners/orders/${encodeURIComponent(orderId)}/deliver`, { otp });
   }
 
   // ---------------------------------------------------------------------------

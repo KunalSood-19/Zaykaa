@@ -72,9 +72,31 @@ order, the fulfilling restaurant and the assigned courier. It returns:
   `distanceBasis`),
 - courier name, phone, vehicle, rating and (only during transit) last shared
   location,
-- restaurant pickup details and the delivery address.
+- restaurant pickup details and the delivery address,
+- `deliveryOtp`: the 4-digit handover code, returned **only** to the customer
+  and only while the order is `Ready for Pickup`, `Picked Up` or
+  `Out for Delivery`.
 
 Courier location is deliberately withheld before pickup and after delivery.
+
+## Live map, realtime updates and handover OTP
+
+- The map uses OpenStreetMap raster tiles and needs no API key. It supports
+  `+`/`−` zoom, double-click zoom, drag-to-pan, reset, and a "centre on
+  courier" button. When the customer zooms in, the view keeps following the
+  rider as new positions arrive; a manual pan is respected until the customer
+  recentres.
+- The courier app shares GPS every 15 seconds while sharing is on, and the
+  customer tracking modal refreshes every 5 seconds while the order is active.
+- Every new order gets a random 4-digit `deliveryOtp`. The customer sees it in
+  the tracking modal; the rider must enter it in
+  `PATCH /api/partners/orders/:id/deliver` to complete the handover. Missing or
+  incorrect codes are rejected (`OTP_REQUIRED`, `INVALID_OTP`) and wrong
+  attempts are counted on the order. The code is stripped from every courier
+  and restaurant payload, so a rider cannot complete a delivery without the
+  customer.
+- Orders created before this feature (no stored OTP) remain completable, so old
+  data never gets stuck.
 
 ## Courier portal
 

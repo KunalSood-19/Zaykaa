@@ -131,7 +131,7 @@ Every API endpoint must respond with one of the two standard JSON envelopes.
 | `PATCH`| `/api/partners/location` | Share the courier's live coordinates (opt-in) | Delivery Partner | M2 |
 | `PATCH`| `/api/partners/orders/:id/accept` | Accept an available delivery assignment | Delivery Partner | M2 |
 | `PATCH`| `/api/partners/orders/:id/pickup` | Confirm pickup of ready order | Delivery Partner | M2 |
-| `PATCH`| `/api/partners/orders/:id/deliver` | Confirm drop-off and mark delivered | Delivery Partner | M2 |
+| `PATCH`| `/api/partners/orders/:id/deliver` | Confirm handover and mark delivered (requires the customer's 4-digit `otp`) | Delivery Partner | M2 |
 
 #### 5b. Admin Dispatch (`/api/admin`) — Delivery intelligence
 | Method | Endpoint | Description | Access | Owner |

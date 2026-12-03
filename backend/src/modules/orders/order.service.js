@@ -2,6 +2,7 @@
  * @file order.service.js
  * @description Authoritative server-side price calculation, tax computation, and cancellation rules.
  */
+import { randomInt } from 'node:crypto';
 import defaultOrderRepository from './order.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
 import defaultDeliveryRepository from '../delivery/delivery.repository.js';
@@ -52,6 +53,21 @@ function refundPendingPayment(order, timestamp) {
 
 // Canonical delivery fee in integer paise (₹40.00 = 4000 paise)
 const FLAT_DELIVERY_FEE_PAISE = 4000;
+
+/**
+ * Removes the handover OTP from an order before it leaves the customer's own
+ * screens. Restaurant and courier payloads must never carry the code that is
+ * meant to prove the customer physically received the order.
+ *
+ * @template T
+ * @param {T} order
+ * @returns {Omit<T, 'deliveryOtp'>}
+ */
+function stripDeliveryOtp(order) {
+  if (!order || typeof order !== 'object') return order;
+  const { deliveryOtp, ...safeOrder } = order;
+  return safeOrder;
+}
 
 export class OrderService {
   /**
@@ -303,6 +319,12 @@ export class OrderService {
         pincode: pincode.trim(),
         ...(deliveryLocation ? { location: deliveryLocation } : {}),
       },
+      // Handover proof: the customer reads this 4-digit code out to the rider.
+      // It is only exposed on the customer's tracking view, never on courier or
+      // restaurant order payloads, so a rider cannot complete a delivery alone.
+      deliveryOtp: String(randomInt(1000, 10000)),
+      deliveryOtpAttempts: 0,
+      deliveryOtpVerifiedAt: null,
       statusHistory: [
         {
           status: 'Placed',
@@ -435,7 +457,7 @@ export class OrderService {
       throw err;
     }
 
-    return order;
+    return user?.role === 'customer' ? order : stripDeliveryOtp(order);
   }
 
   /**
@@ -489,6 +511,13 @@ export class OrderService {
       paymentStatus: order.payment?.status || null,
       timeline: buildTrackingTimeline(order),
       estimate,
+      // The handover code belongs to the customer only, and only while the
+      // order is still moving. Delivered/cancelled orders must not show it.
+      deliveryOtp:
+        user?.role === 'customer' &&
+        ['Ready for Pickup', 'Picked Up', 'Out for Delivery'].includes(order.status)
+          ? order.deliveryOtp || null
+          : null,
       courier,
       restaurant: restaurant
         ? {

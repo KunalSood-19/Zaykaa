@@ -261,7 +261,7 @@ export class DeliveryController {
     try {
       const userId = req.user?.id;
       const { id } = req.params;
-      const order = await this.service.deliverOrder(userId, id);
+      const order = await this.service.deliverOrder(userId, id, req.body?.otp);
       return res.status(200).json({
         success: true,
         data: order,
