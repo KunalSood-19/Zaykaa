@@ -61,6 +61,11 @@ app.get(['/', '/about', '/support', '/privacy', '/terms'], (req, res, next) => {
 });
 
 // Serve the React build (three independently styled portal entry points).
+// Seed and user-entered media still use /assets/images/... from the pre-Vite
+// layout, while Vite copies public assets to /images. Keep both working so
+// existing restaurant banners are not broken by the build change.
+app.use('/assets/images', express.static(path.join(frontendDistDir, 'images')));
+app.use('/assets/icons', express.static(path.join(frontendDistDir, 'icons')));
 app.use(express.static(frontendDistDir, { index: false }));
 
 // Client-side routes inside a portal return that portal's HTML shell.
