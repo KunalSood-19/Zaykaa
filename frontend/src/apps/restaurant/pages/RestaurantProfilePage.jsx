@@ -44,10 +44,90 @@ export default function RestaurantProfilePage() {
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
   const [onboarding, setOnboarding] = useState(emptyOnboarding);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [manualCoords, setManualCoords] = useState({ latitude: '', longitude: '' });
 
   useEffect(() => {
     setForm(restaurantToForm(restaurant));
   }, [restaurant]);
+
+  useEffect(() => {
+    const location = restaurant?.location;
+    setManualCoords({
+      latitude: location?.latitude != null ? String(location.latitude) : '',
+      longitude: location?.longitude != null ? String(location.longitude) : '',
+    });
+  }, [restaurant?.location]);
+
+  const saveKitchenLocation = async (location) => {
+    const updated = await api.updateMyRestaurant({ location });
+    setRestaurant(updated);
+  };
+
+  // The kitchen is stationary, so the owner only needs to capture it once. The
+  // browser prompt is opt-in; declining falls back to pincode/city estimates.
+  const useCurrentKitchenLocation = () => {
+    if (!navigator.geolocation) {
+      showToast('This browser cannot share a location. Enter coordinates instead.', 'error');
+      return;
+    }
+    setLocationBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          await saveKitchenLocation({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+          });
+          showToast('Kitchen location saved. Delivery estimates are now GPS-based.', 'success');
+        } catch (err) {
+          showToast(err.message || 'Failed to save kitchen location', 'error');
+        } finally {
+          setLocationBusy(false);
+        }
+      },
+      () => {
+        setLocationBusy(false);
+        showToast('Location permission was denied. You can enter coordinates manually.', 'error');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
+  const saveManualKitchenLocation = async (event) => {
+    event.preventDefault();
+    const latitude = Number(manualCoords.latitude);
+    const longitude = Number(manualCoords.longitude);
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      showToast('Latitude must be a number between -90 and 90', 'error');
+      return;
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      showToast('Longitude must be a number between -180 and 180', 'error');
+      return;
+    }
+    setLocationBusy(true);
+    try {
+      await saveKitchenLocation({ latitude, longitude });
+      showToast('Kitchen location saved.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Failed to save kitchen location', 'error');
+    } finally {
+      setLocationBusy(false);
+    }
+  };
+
+  const clearKitchenLocation = async () => {
+    setLocationBusy(true);
+    try {
+      await saveKitchenLocation(null);
+      showToast('Kitchen location removed. Estimates fall back to your pincode.', 'info');
+    } catch (err) {
+      showToast(err.message || 'Failed to remove kitchen location', 'error');
+    } finally {
+      setLocationBusy(false);
+    }
+  };
 
   const updateField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
@@ -471,6 +551,110 @@ export default function RestaurantProfilePage() {
             </button>
           </div>
         </form>
+
+        <div className="settings-section-card">
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+            Kitchen Location
+          </h3>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
+            Optional. Sharing your kitchen&apos;s coordinates puts it on the customer&apos;s live
+            delivery map and makes the ETA GPS-accurate instead of a pincode estimate. Only your
+            own customers see it, and only while their order is active.
+          </p>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '1rem',
+              flexWrap: 'wrap',
+              marginBottom: '1rem',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 700, color: 'var(--text-main)' }}>
+                {restaurant.location ? 'Location shared' : 'Location not shared'}
+              </div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                {restaurant.location
+                  ? `${Number(restaurant.location.latitude).toFixed(5)}, ${Number(
+                      restaurant.location.longitude
+                    ).toFixed(5)}`
+                  : 'Delivery estimates currently use your pincode and city.'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={locationBusy}
+                onClick={useCurrentKitchenLocation}
+              >
+                {locationBusy ? 'Locating…' : 'Use my current location'}
+              </button>
+              {restaurant.location && (
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={locationBusy}
+                  onClick={clearKitchenLocation}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          </div>
+
+          <details>
+            <summary
+              style={{ cursor: 'pointer', fontSize: '0.9rem', color: 'var(--text-secondary)' }}
+            >
+              Enter coordinates manually
+            </summary>
+            <form onSubmit={saveManualKitchenLocation} noValidate style={{ marginTop: '1rem' }}>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label className="form-label" htmlFor="kitchen-latitude">Latitude</label>
+                  <input
+                    type="number"
+                    id="kitchen-latitude"
+                    className="form-input"
+                    step="any"
+                    min={-90}
+                    max={90}
+                    placeholder="12.9352"
+                    value={manualCoords.latitude}
+                    onChange={(event) =>
+                      setManualCoords((current) => ({ ...current, latitude: event.target.value }))
+                    }
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="kitchen-longitude">Longitude</label>
+                  <input
+                    type="number"
+                    id="kitchen-longitude"
+                    className="form-input"
+                    step="any"
+                    min={-180}
+                    max={180}
+                    placeholder="77.6245"
+                    value={manualCoords.longitude}
+                    onChange={(event) =>
+                      setManualCoords((current) => ({ ...current, longitude: event.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="submit" className="btn btn-secondary" disabled={locationBusy}>
+                  Save coordinates
+                </button>
+              </div>
+            </form>
+          </details>
+        </div>
 
         <div className="settings-section-card">
           <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}>
