@@ -51,6 +51,13 @@ falls back to pincode/city ETA labels. Couriers can share from the active
 delivery screen (auto-refresh every 60 seconds while enabled) or from their
 profile.
 
+Restaurant owners set their kitchen pin from **Restaurant Profile → Kitchen
+Location**, either by capturing the current position or by entering latitude
+and longitude by hand; the pin can be removed at any time. Seeded demo
+restaurants can be given approximate neighbourhood coordinates with
+`backend/scripts/backfill-restaurant-locations.js` (dry-run first), which only
+touches restaurants that have no pin yet.
+
 The map is rendered with OpenStreetMap raster tiles and needs no API key. Tile
 requests reveal only the viewport coordinates to OpenStreetMap; no names,
 phones, order ids or account data are sent.
