@@ -96,6 +96,9 @@ describe('Dialog accessibility', () => {
     const orderDetails = await src('apps/customer/components/OrderDetailsModal.jsx');
     assert.match(orderDetails, /ref=\{dialogRef\}/);
     assert.match(orderDetails, /containerRef: dialogRef/);
+    // The nested cancellation dialog takes the keyboard while it is open.
+    assert.match(orderDetails, /active: Boolean\(orderId\) && !cancelOpen/);
+    assert.match(orderDetails, /containerRef: cancelDialogRef/);
 
     const delivery = await src('apps/delivery/pages/DeliveryActivePage.jsx');
     assert.match(delivery, /ref=\{otpDialogRef\}/);

@@ -55,8 +55,24 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   const [reason, setReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const dialogRef = useRef(null);
+  const cancelDialogRef = useRef(null);
+  const cancelReasonRef = useRef(null);
 
-  useDialogA11y({ active: Boolean(orderId), onClose, containerRef: dialogRef });
+  // Only one dialog may own the keyboard at a time. While the confirmation is
+  // open, Escape and the focus trap belong to it, not to the order sheet.
+  useDialogA11y({
+    active: Boolean(orderId) && !cancelOpen,
+    onClose,
+    containerRef: dialogRef,
+  });
+  useDialogA11y({
+    active: cancelOpen,
+    onClose: () => {
+      if (!cancelling) setCancelOpen(false);
+    },
+    containerRef: cancelDialogRef,
+    initialFocusRef: cancelReasonRef,
+  });
 
   useEffect(() => {
     if (!orderId) return undefined;
@@ -190,7 +206,11 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
           )}
           {!terminal && (
             <div className="details-toolbar-right">
-              <button className="btn-details-cancel" type="button" onClick={() => setCancelOpen(true)}>
+              <button
+                className="btn-details-cancel"
+                type="button"
+                onClick={() => setCancelOpen(true)}
+              >
                 Cancel Order
               </button>
             </div>
@@ -473,15 +493,24 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
         {cancelOpen && (
           <div
             id="order-cancel-confirm-modal"
+            ref={cancelDialogRef}
             className="modal-backdrop open"
             role="dialog"
             aria-modal="true"
+            aria-labelledby="order-cancel-confirm-title"
             style={{ position: 'absolute', inset: 0, zIndex: 3 }}
           >
             <div className="modal-card dialog-card" style={{ maxWidth: 440 }}>
               <div className="modal-header">
-                <h3 className="modal-restaurant-title">Cancel this order?</h3>
-                <button className="modal-close-btn" type="button" onClick={() => setCancelOpen(false)}>
+                <h3 className="modal-restaurant-title" id="order-cancel-confirm-title">
+                  Cancel this order?
+                </h3>
+                <button
+                  className="modal-close-btn"
+                  type="button"
+                  aria-label="Close cancellation dialog"
+                  onClick={() => setCancelOpen(false)}
+                >
                   <Icon name="close" />
                 </button>
               </div>
@@ -490,9 +519,11 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
                   Cancellation is only guaranteed before the kitchen starts preparing your food.
                 </p>
                 <input
+                  ref={cancelReasonRef}
                   className="form-input"
                   style={{ marginTop: '1rem' }}
                   placeholder="Reason (optional)"
+                  aria-label="Cancellation reason"
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                 />
