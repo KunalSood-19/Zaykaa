@@ -100,6 +100,19 @@ class FakeRazorpayClient {
     return refund;
   }
 
+  async fetchRefund(paymentId, refundId) {
+    const refund = this.refunds.find(
+      (entry) => entry.id === refundId && entry.payment_id === paymentId
+    );
+    if (!refund) {
+      const err = new Error('Refund not found');
+      err.statusCode = 400;
+      err.code = 'RAZORPAY_REQUEST_REJECTED';
+      throw err;
+    }
+    return refund;
+  }
+
   addPayment({ id, orderId, amount, status = 'captured', method = 'card' }) {
     const payment = {
       id,
@@ -995,5 +1008,107 @@ describe('Payments: checkout, refunds and webhooks', () => {
     assert.equal(postParams.get('orderId'), 'ord_cb');
     assert.equal(postParams.get('error_code'), 'BAD_REQUEST_ERROR');
     assert.equal(postParams.get('error_description'), 'Payment failed at the bank');
+  });
+
+  test('concurrent intent requests reuse a single provider order', async () => {
+    const order = await makeOrder({ total: 30000 });
+    const before = fakeRazorpay.orders.length;
+
+    const [first, second] = await Promise.all([
+      service.createIntent(order.id, customerUser),
+      service.createIntent(order.id, customerUser),
+    ]);
+
+    assert.equal(fakeRazorpay.orders.length, before + 1);
+    assert.equal(first.razorpayOrderId, second.razorpayOrderId);
+  });
+
+  test('a refund idempotency key makes retries and double-clicks safe', async () => {
+    const order = await makeOrder({ total: 40000 });
+    await payOrder(order);
+    const before = fakeRazorpay.refunds.length;
+    const key = 'refund-request-abc-123';
+
+    const first = await service.refund(order.id, adminUser, {
+      amount: 10000,
+      reason: 'Damaged item verified with photos',
+      idempotencyKey: key,
+    });
+    const replay = await service.refund(order.id, adminUser, {
+      amount: 10000,
+      reason: 'Damaged item verified with photos',
+      idempotencyKey: key,
+    });
+
+    assert.equal(fakeRazorpay.refunds.length, before + 1);
+    assert.equal(replay.refund.id, first.refund.id);
+    assert.equal(replay.idempotentReplay, true);
+
+    const stored = await orderRepository.findById(order.id);
+    assert.equal(stored.payment.refunds.length, 1);
+  });
+
+  test('concurrent refunds with the same idempotency key issue one provider refund', async () => {
+    const order = await makeOrder({ total: 40000 });
+    await payOrder(order);
+    const before = fakeRazorpay.refunds.length;
+
+    const payload = {
+      amount: 10000,
+      reason: 'Duplicate submission from a double click',
+      idempotencyKey: 'refund-request-double-click',
+    };
+    const [first, second] = await Promise.all([
+      service.refund(order.id, adminUser, payload),
+      service.refund(order.id, adminUser, payload),
+    ]);
+
+    assert.equal(fakeRazorpay.refunds.length, before + 1);
+    assert.equal(first.refund.id, second.refund.id);
+  });
+
+  test('reconciliation finishes a refund whose webhook never arrived', async () => {
+    const order = await makeOrder({ total: 25000 });
+    const paid = await payOrder(order);
+    const providerRefundId = 'rfnd_stuck_1';
+
+    // The provider accepted the refund but the webhook was lost, leaving the
+    // local record stuck in Processing.
+    fakeRazorpay.refunds.push({
+      id: providerRefundId,
+      payment_id: paid.paymentId,
+      amount: 25000,
+      status: 'pending',
+    });
+    const stored = await orderRepository.findById(order.id);
+    await orderRepository.update(order.id, {
+      payment: {
+        ...stored.payment,
+        status: PAYMENT_STATUS.REFUND_PENDING,
+        refunds: [
+          {
+            id: 'rfd_local_stuck',
+            razorpayRefundId: providerRefundId,
+            amount: 25000,
+            currency: 'INR',
+            reason: 'Lost webhook refund',
+            status: REFUND_STATUS.PROCESSING,
+            createdBy: adminUser.id,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+
+    fakeRazorpay.refunds.find((entry) => entry.id === providerRefundId).status = 'processed';
+    const summary = await service.reconcilePendingRefunds();
+
+    assert.equal(summary.scanned, 1);
+    assert.equal(summary.updated, 1);
+    assert.equal(summary.failed, 0);
+
+    const finalOrder = await orderRepository.findById(order.id);
+    assert.equal(finalOrder.payment.status, PAYMENT_STATUS.REFUNDED);
+    assert.equal(finalOrder.payment.refunds[0].status, REFUND_STATUS.PROCESSED);
   });
 });

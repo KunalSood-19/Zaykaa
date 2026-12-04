@@ -89,6 +89,7 @@ Rejecting or cancelling a paid order automatically moves it to
 | POST | `/api/payments/orders/:orderId/verify` | owning customer | Verify signature and mark paid |
 | GET | `/api/payments/orders/:orderId` | participants/admin | Payment status |
 | POST | `/api/payments/orders/:orderId/refund` | admin | Refund with a mandatory reason |
+| POST | `/api/payments/reconcile` | admin | Re-check refunds stuck in `Processing` with Razorpay |
 | GET/POST | `/api/payments/callback` | Razorpay redirect | Forward redirect payments to the customer page |
 | POST | `/api/payments/webhook` | Razorpay signature | `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed` |
 
@@ -106,6 +107,23 @@ Admins also list payable orders at `GET /api/admin/payment-orders`
   timestamp on the order, and writes a `payment.refund_created` entry to the
   append-only audit log.
 - There is no delete route for payments, refunds or audit records.
+
+### Idempotency
+
+Intent creation is serialised per order: two simultaneous `intent` calls share
+one Razorpay order instead of creating two. Refund requests accept an optional
+`idempotencyKey` (max 100 chars); replaying the same key returns the original
+refund without calling Razorpay again. The admin console generates one key per
+refund dialog, so a double-click or network retry cannot move money twice.
+
+### Stuck refunds
+
+Razorpay returns new refunds as `pending`. The order shows them as
+`Processing` and `Refund Pending` until a `refund.processed` / `refund.failed`
+webhook arrives. If that webhook is missed, the server sweeps pending refunds
+every 15 minutes (`REFUND_RECONCILE_INTERVAL_MS` overrides the interval) and
+asks Razorpay for the current state. Admins can trigger the same sweep with
+`POST /api/payments/reconcile`.
 
 ## Webhook (optional)
 
@@ -138,8 +156,9 @@ in the dashboard. Zaykaa turns that provider rejection into a clear
 `REFUND_REJECTED_BY_PROVIDER` message instead of the raw provider text.
 
 **Refund status:** Razorpay returns new refunds as `pending`. The order shows
-them as `Processing` and only becomes `Partially Refunded` / `Refunded` when the
-`refund.processed` webhook (or a later refresh) reports success.
+them as `Processing` and `Refund Pending` and only becomes `Partially Refunded`
+/ `Refunded` when the `refund.processed` webhook (or the reconciliation sweep)
+reports success.
 
 ## Limits
 

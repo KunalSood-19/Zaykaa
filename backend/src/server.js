@@ -6,6 +6,7 @@ import 'dotenv/config';
 import app from './app.js';
 import store from './utils/mongoStore.js';
 import { startKeepAlive } from './utils/keepAlive.js';
+import defaultPaymentService from './modules/payments/payments.service.js';
 
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -27,9 +28,25 @@ try {
   process.exit(1);
 }
 let keepAliveTimer = null;
+let refundReconcileTimer = null;
 const server = app.listen(PORT, () => {
   console.log(`Zaykaa server is running on http://localhost:${PORT} [${NODE_ENV}]`);
   keepAliveTimer = startKeepAlive();
+
+  // Webhooks are the primary refund path; this sweep catches missed ones. It
+  // only runs when Razorpay credentials exist, and never blocks startup.
+  if (defaultPaymentService.razorpayClient.isConfigured()) {
+    const intervalMs =
+      Number.parseInt(process.env.REFUND_RECONCILE_INTERVAL_MS ?? '', 10) || 15 * 60 * 1000;
+    const sweep = () => {
+      defaultPaymentService.reconcilePendingRefunds().catch((error) => {
+        console.error('Refund reconciliation failed:', error?.message || error);
+      });
+    };
+    refundReconcileTimer = setInterval(sweep, intervalMs);
+    refundReconcileTimer.unref?.();
+    console.log(`Refund reconciliation enabled every ${Math.round(intervalMs / 1000)}s`);
+  }
 });
 
 server.on('error', (err) => {
@@ -49,6 +66,7 @@ const handleShutdown = (signal) => {
   shuttingDown = true;
   console.log(`\nReceived ${signal}. Shutting down Zaykaa server gracefully...`);
   if (keepAliveTimer) clearInterval(keepAliveTimer);
+  if (refundReconcileTimer) clearInterval(refundReconcileTimer);
 
   // Never let a hung keep-alive connection block a deploy forever.
   const forceExit = setTimeout(() => {

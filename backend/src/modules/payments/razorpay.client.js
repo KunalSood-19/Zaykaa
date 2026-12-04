@@ -138,6 +138,20 @@ export class RazorpayClient {
       body: { ...(amount ? { amount } : {}), notes: notes || {} },
     });
   }
+
+  /**
+   * Fetches one refund so a stuck "Processing" record can be reconciled when a
+   * webhook is missed.
+   *
+   * @param {string} paymentId
+   * @param {string} refundId
+   * @returns {Promise<object>}
+   */
+  fetchRefund(paymentId, refundId) {
+    return this.request(
+      `/payments/${encodeURIComponent(paymentId)}/refunds/${encodeURIComponent(refundId)}`
+    );
+  }
 }
 
 const defaultRazorpayClient = new RazorpayClient();

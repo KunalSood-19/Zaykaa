@@ -50,6 +50,14 @@ export function createPaymentRouter(
     controller.refund
   );
 
+  // Admin-triggered safety net for refunds whose webhook never arrived.
+  router.post(
+    '/reconcile',
+    auth.authenticateToken,
+    auth.authorizeRoles('admin'),
+    controller.reconcile
+  );
+
   return router;
 }
 

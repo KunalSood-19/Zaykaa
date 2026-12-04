@@ -38,6 +38,8 @@ export const REFUND_STATUS = Object.freeze({
 export const MIN_REFUND_AMOUNT_PAISE = 100;
 export const MIN_REFUND_REASON_LENGTH = 5;
 export const MAX_REFUND_REASON_LENGTH = 500;
+/** Client-supplied replay token for an idempotent refund request. */
+export const MAX_IDEMPOTENCY_KEY_LENGTH = 100;
 
 /** Audit actions emitted by the payments module. */
 export const PAYMENT_AUDIT_ACTIONS = Object.freeze({

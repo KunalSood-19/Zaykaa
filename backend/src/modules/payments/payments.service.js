@@ -86,9 +86,12 @@ function sumProcessedRefunds(refunds) {
 
 function resolveRefundedStatus(payment, refunds) {
   const refunded = sumProcessedRefunds(refunds);
+  const processing = refunds.some((refund) => refund.status === REFUND_STATUS.PROCESSING);
   if (refunded >= Number(payment.amount || 0)) return PAYMENT_STATUS.REFUNDED;
+  // While any refund is still in flight the payment is neither fully settled
+  // nor final, so surface it as Refund Pending rather than a partial refund.
+  if (processing) return PAYMENT_STATUS.REFUND_PENDING;
   if (refunded > 0) return PAYMENT_STATUS.PARTIALLY_REFUNDED;
-  if (payment.status === PAYMENT_STATUS.REFUND_PENDING) return PAYMENT_STATUS.REFUND_PENDING;
   return payment.status;
 }
 
@@ -116,6 +119,33 @@ export class PaymentService {
     this.auditService = auditService;
     this.razorpayClient = razorpayClient;
     this.now = now;
+    // One in-flight promise per order operation so double-clicks and retries
+    // cannot create two provider orders or two refunds.
+    this.inFlight = new Map();
+  }
+
+  /**
+   * Serialises work for a key within this process. Concurrent callers share the
+   * first promise instead of starting a second provider call.
+   *
+   * @template T
+   * @param {string} key
+   * @param {() => Promise<T>} task
+   * @returns {Promise<T>}
+   */
+  runExclusive(key, task) {
+    const pending = this.inFlight.get(key);
+    if (pending) return pending;
+
+    const promise = (async () => {
+      try {
+        return await task();
+      } finally {
+        this.inFlight.delete(key);
+      }
+    })();
+    this.inFlight.set(key, promise);
+    return promise;
   }
 
   /** Public configuration for the checkout script. Never includes the secret. */
@@ -190,6 +220,15 @@ export class PaymentService {
    * @returns {Promise<object>}
    */
   async createIntent(orderId, user) {
+    return this.runExclusive(`intent:${orderId}`, () => this.createIntentUnlocked(orderId, user));
+  }
+
+  /**
+   * @param {string} orderId
+   * @param {{ id: string, role: string }} user
+   * @returns {Promise<object>}
+   */
+  async createIntentUnlocked(orderId, user) {
     const order = await this.getOrder(orderId);
     this.assertCustomerOwner(order, user);
 
@@ -366,6 +405,16 @@ export class PaymentService {
    * @returns {Promise<object>}
    */
   async refund(orderId, actor, payload = {}) {
+    return this.runExclusive(`refund:${orderId}`, () => this.refundUnlocked(orderId, actor, payload));
+  }
+
+  /**
+   * @param {string} orderId
+   * @param {{ id: string, role: string, name?: string }} actor
+   * @param {{ amount?: number|string, reason?: string, idempotencyKey?: string }} payload
+   * @returns {Promise<object>}
+   */
+  async refundUnlocked(orderId, actor, payload = {}) {
     if (!actor?.id) throw httpError(401, 'UNAUTHORIZED', 'Authentication is required');
     if (actor.role !== 'admin') {
       throw httpError(403, 'FORBIDDEN', 'Only an admin can issue a refund');
@@ -376,6 +425,23 @@ export class PaymentService {
 
     const order = await this.getOrder(orderId);
     const payment = normalizePayment(order);
+
+    // A retried request carrying the same key returns the original refund
+    // instead of asking Razorpay to move money twice.
+    const idempotencyKey =
+      typeof payload.idempotencyKey === 'string' ? payload.idempotencyKey.trim() : null;
+    if (idempotencyKey) {
+      const existing = payment.refunds.find((refund) => refund.idempotencyKey === idempotencyKey);
+      if (existing) {
+        return {
+          order,
+          payment,
+          refund: existing,
+          idempotentReplay: true,
+          message: 'Refund already initiated',
+        };
+      }
+    }
 
     if (!REFUNDABLE_PAYMENT_STATUSES.includes(payment.status)) {
       throw httpError(409, 'NOT_REFUNDABLE', `Order payment is ${payment.status} and cannot be refunded`);
@@ -437,6 +503,7 @@ export class PaymentService {
       createdBy: actor.id,
       createdByName: actor.name || '',
       createdAt: this.now(),
+      ...(idempotencyKey ? { idempotencyKey } : {}),
     };
     const refunds = [...payment.refunds, refundRecord];
     const nextPayment = {
@@ -468,6 +535,58 @@ export class PaymentService {
       refund: refundRecord,
       message: 'Refund initiated',
     };
+  }
+
+  /**
+   * Re-checks refunds still marked Processing with Razorpay and applies the
+   * final state. Webhooks are the primary path; this is the safety net for a
+   * missed or undelivered webhook, and for local demo runs without a tunnel.
+   *
+   * @param {{ limit?: number }} [options]
+   * @returns {Promise<{ checkedOrders: number, scanned: number, updated: number, failed: number }>}
+   */
+  async reconcilePendingRefunds({ limit = 25 } = {}) {
+    if (!this.razorpayClient.isConfigured()) {
+      throw httpError(503, 'PAYMENTS_NOT_CONFIGURED', 'Payments are not configured on this server');
+    }
+
+    const orders = await this.orderRepository.findAll((order) => {
+      const payment = order?.payment;
+      if (!payment || !Array.isArray(payment.refunds)) return false;
+      if (payment.status === PAYMENT_STATUS.REFUND_PENDING) return true;
+      return payment.refunds.some(
+        (refund) => refund.status === REFUND_STATUS.PROCESSING && refund.razorpayRefundId
+      );
+    });
+
+    const slice = orders.slice(0, Math.max(1, Number(limit) || 25));
+    let scanned = 0;
+    let updated = 0;
+    let failed = 0;
+
+    for (const order of slice) {
+      const payment = normalizePayment(order);
+      if (!payment.razorpayPaymentId) continue;
+
+      const pending = payment.refunds.filter(
+        (refund) => refund.status === REFUND_STATUS.PROCESSING && refund.razorpayRefundId
+      );
+      for (const refund of pending) {
+        scanned += 1;
+        try {
+          const entity = await this.razorpayClient.fetchRefund(
+            payment.razorpayPaymentId,
+            refund.razorpayRefundId
+          );
+          if (await this.applyRefundUpdate(entity)) updated += 1;
+        } catch {
+          // Leave it as Processing; the next sweep retries.
+          failed += 1;
+        }
+      }
+    }
+
+    return { checkedOrders: slice.length, scanned, updated, failed };
   }
 
   /**

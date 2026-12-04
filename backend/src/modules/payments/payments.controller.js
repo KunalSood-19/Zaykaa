@@ -103,6 +103,20 @@ export class PaymentController {
     }
   };
 
+  /** POST /api/payments/reconcile */
+  reconcile = async (req, res, next) => {
+    try {
+      const data = await this.service.reconcilePendingRefunds({ limit: req.body?.limit });
+      return res.status(200).json({
+        success: true,
+        data,
+        message: 'Refund reconciliation complete',
+      });
+    } catch (err) {
+      return next(err);
+    }
+  };
+
   /**
    * POST /api/payments/webhook
    * Authenticated by the Razorpay signature, not by a bearer token.

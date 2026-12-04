@@ -22,6 +22,14 @@ function remainingRefundable(payment) {
   return Math.max(0, Number(payment?.amount || 0) - committed);
 }
 
+/**
+ * One key per refund dialog. If the admin double-clicks or the network retries,
+ * the backend returns the first refund instead of moving money twice.
+ */
+function newRefundKey() {
+  return globalThis.crypto?.randomUUID?.() || `refund-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function AdminPaymentsPage() {
   const [orders, setOrders] = useState([]);
   const [filter, setFilter] = useState('all');
@@ -33,6 +41,7 @@ export default function AdminPaymentsPage() {
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [refundKey, setRefundKey] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,6 +68,7 @@ export default function AdminPaymentsPage() {
     setActiveOrder(order);
     setAmount(String((remainingRefundable(order.payment) / 100).toFixed(2)));
     setReason('');
+    setRefundKey(newRefundKey());
     setError('');
   };
 
@@ -78,7 +88,11 @@ export default function AdminPaymentsPage() {
 
     setSubmitting(true);
     try {
-      await api.refundOrder(activeOrder.id, { amount: paise, reason: reason.trim() });
+      await api.refundOrder(activeOrder.id, {
+        amount: paise,
+        reason: reason.trim(),
+        idempotencyKey: refundKey || newRefundKey(),
+      });
       showToast('Refund initiated and written to the audit log.', 'success');
       setActiveOrder(null);
       load();

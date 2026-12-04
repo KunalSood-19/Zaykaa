@@ -3,6 +3,7 @@
  * @description Validation for checkout verification and refund payloads.
  */
 import {
+  MAX_IDEMPOTENCY_KEY_LENGTH,
   MAX_REFUND_REASON_LENGTH,
   MIN_REFUND_AMOUNT_PAISE,
   MIN_REFUND_REASON_LENGTH,
@@ -47,8 +48,19 @@ export function validateRefund(data) {
   const payload = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
 
   for (const key of Object.keys(payload)) {
-    if (!['amount', 'reason'].includes(key)) {
+    if (!['amount', 'reason', 'idempotencyKey'].includes(key)) {
       errors.push({ field: key, message: `'${key}' is not an allowed refund field` });
+    }
+  }
+
+  if (payload.idempotencyKey !== undefined) {
+    if (typeof payload.idempotencyKey !== 'string' || !payload.idempotencyKey.trim()) {
+      errors.push({ field: 'idempotencyKey', message: 'idempotencyKey must be a non-empty string' });
+    } else if (payload.idempotencyKey.trim().length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+      errors.push({
+        field: 'idempotencyKey',
+        message: `idempotencyKey cannot exceed ${MAX_IDEMPOTENCY_KEY_LENGTH} characters`,
+      });
     }
   }
 
