@@ -122,7 +122,8 @@ to a 44 px touch target on coarse pointers.
 **Deploy looks stale**
 1. `curl /api/health` and compare `commit` with the latest `git log -1`.
 2. If they differ, open Render → **Deploy latest commit** and wait for the
-   health check to pass.
+   health check to pass. Render can miss bursts of pushes, so a push alone is
+   not proof that the new commit is live.
 3. Hard-refresh the browser; portal bundles are content-hashed.
 
 **Server did not shut down cleanly**
