@@ -95,9 +95,10 @@ same shutdown path instead of leaving a half-broken process serving traffic.
 
 `frontend/src/lib/useDialogA11y.js` moves focus into a dialog, traps
 Tab / Shift+Tab, closes on Escape, and restores focus to the trigger. It is
-used by the customer order-tracking dialog, the courier OTP handover dialog and
-the admin refund dialog. Map controls expose `aria-label`s and grow to a 44 px
-touch target on coarse pointers.
+used by the customer order-tracking dialog, its nested cancellation
+confirmation (which takes the keyboard while open), the courier OTP handover
+dialog and the admin refund dialog. Map controls expose `aria-label`s and grow
+to a 44 px touch target on coarse pointers.
 
 ## Runbook
 
@@ -131,7 +132,7 @@ touch target on coarse pointers.
 ## Verification
 
 ```bash
-cd backend && npm test     # 426 tests
+cd backend && npm test     # 428 tests
 cd frontend && npm run build
 curl -i http://localhost:3000/api/health
 ```
