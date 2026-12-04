@@ -19,6 +19,14 @@ import adminRoutes from './modules/admin/admin.routes.js';
 import supportRoutes from './modules/support/support.routes.js';
 import paymentRoutes from './modules/payments/payments.routes.js';
 import store from './utils/mongoStore.js';
+import { buildHealthReport } from './utils/health.js';
+import { createRequestLogger } from './middleware/requestLogger.js';
+import {
+  globalApiLimiter,
+  orderWriteLimiter,
+  paymentLimiter,
+  supportLimiter,
+} from './middleware/rateLimit.middleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,6 +40,16 @@ const portalEntryPoints = {
 
 const app = express();
 app.disable('x-powered-by');
+
+// Render terminates TLS and forwards the real client address. Trust exactly one
+// proxy hop so `req.ip` (and therefore the rate limiter) sees the browser, not
+// the shared egress proxy. Override with TRUST_PROXY_HOPS when self-hosting.
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '1', 10);
+app.set('trust proxy', Number.isFinite(trustProxyHops) ? trustProxyHops : 1);
+
+app.use(createRequestLogger());
+app.use('/api', globalApiLimiter);
+
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -44,6 +62,9 @@ app.use((req, res, next) => {
 // for the payment webhook, whose signature is computed over the exact body.
 app.use(
   express.json({
+    // No route accepts large payloads: images are URLs, not uploads. Keeping the
+    // cap small means a malicious body cannot exhaust the 512 MB free instance.
+    limit: '256kb',
     verify: (req, _res, buf) => {
       if ((req.originalUrl || '').split('?')[0] === '/api/payments/webhook') {
         req.rawBody = Buffer.from(buf);
@@ -51,7 +72,7 @@ app.use(
     },
   })
 );
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 
 // Public marketing homepage and brand pages (React landing app)
 app.get(['/', '/about', '/support', '/privacy', '/terms'], (req, res, next) => {
@@ -76,30 +97,38 @@ app.get(/^\/(customer|restaurant|delivery|admin)(\/.*)?$/, (req, res, next) => {
   });
 });
 
-// Health check endpoint
+// Health check endpoint. Reports database reachability plus the deployed build
+// so a stale release can be spotted from a single curl.
 app.get('/api/health', async (req, res) => {
+  let dbOk = true;
   try {
     await store.db.command({ ping: 1 }, { timeoutMS: 3000 });
   } catch {
-    return res.status(503).json({ success: false, message: 'Database unavailable' });
+    dbOk = false;
   }
-  res.status(200).json({
-    success: true,
-    message: 'Zaykaa API is running'
+  const report = buildHealthReport({
+    dbOk,
+    uptimeSeconds: process.uptime(),
   });
+  return res.status(dbOk ? 200 : 503).json(report);
 });
 
-// Feature routes
+// Feature routes. Tight per-surface limits sit in front of the expensive ones.
 app.use('/api/auth', authRoutes);
 app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/customers', customerRoutes);
+app.post('/api/orders', orderWriteLimiter);
 app.use('/api/orders', orderRoutes);
 app.use('/api/partners', deliveryRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/appeals', appealRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/support', supportLimiter);
 app.use('/api/support', supportRoutes);
+app.post('/api/payments/orders/:orderId/intent', paymentLimiter);
+app.post('/api/payments/orders/:orderId/verify', paymentLimiter);
+app.post('/api/payments/orders/:orderId/refund', paymentLimiter);
 app.use('/api/payments', paymentRoutes);
 
 // API 404 handler: matches any unhandled /api route

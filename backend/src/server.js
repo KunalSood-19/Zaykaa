@@ -43,18 +43,45 @@ server.on('error', (err) => {
 });
 
 // Graceful shutdown handling
+let shuttingDown = false;
 const handleShutdown = (signal) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`\nReceived ${signal}. Shutting down Zaykaa server gracefully...`);
   if (keepAliveTimer) clearInterval(keepAliveTimer);
+
+  // Never let a hung keep-alive connection block a deploy forever.
+  const forceExit = setTimeout(() => {
+    console.error('Graceful shutdown timed out after 10s; forcing exit.');
+    process.exit(1);
+  }, 10_000);
+  forceExit.unref();
+
   server.close(async () => {
+    clearTimeout(forceExit);
     await store.close();
     console.log('Zaykaa server closed.');
     process.exit(0);
   });
+
+  // Drop idle keep-alive sockets immediately; in-flight requests may finish.
+  server.closeIdleConnections?.();
 };
 
 process.on('SIGTERM', () => handleShutdown('SIGTERM'));
 process.on('SIGINT', () => handleShutdown('SIGINT'));
+
+// Last-resort logging: an unhandled rejection or exception leaves the process in
+// an unknown state, so report it and shut down cleanly instead of serving
+// half-broken traffic.
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
+  handleShutdown('unhandledRejection');
+});
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught exception:', error);
+  handleShutdown('uncaughtException');
+});
 
 export default server;
 
