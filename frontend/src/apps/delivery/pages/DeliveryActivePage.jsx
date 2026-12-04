@@ -461,7 +461,7 @@ export default function DeliveryActivePage() {
       {otpOpen && (
         <div
           ref={otpDialogRef}
-          className="modal-backdrop open"
+          className="modal-backdrop active"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delivery-otp-title"

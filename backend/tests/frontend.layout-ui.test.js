@@ -100,5 +100,8 @@ describe('Dialog accessibility', () => {
     const delivery = await src('apps/delivery/pages/DeliveryActivePage.jsx');
     assert.match(delivery, /ref=\{otpDialogRef\}/);
     assert.match(delivery, /initialFocusRef: otpInputRef/);
+    // The delivery portal loads base.css, which only reveals `.modal-backdrop.active`.
+    assert.match(delivery, /className="modal-backdrop active"/);
+    assert.doesNotMatch(delivery, /className="modal-backdrop open"/);
   });
 });

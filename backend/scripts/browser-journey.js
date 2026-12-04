@@ -125,6 +125,12 @@ try {
   await d.getByRole('button', { name: /Confirm Package Pickup/ }).click();
   await d.getByRole('button', { name: /Depart Restaurant/ }).click();
   await d.getByRole('button', { name: /Confirm Delivery Handover/ }).click();
+  await d.locator('#delivery-otp-input').waitFor();
+  // The customer is the only participant who can see the handover code.
+  const otp = (await c.locator('.delivery-otp-digit').allTextContents()).join('').trim();
+  assert.match(otp, /^[0-9]{4}$/);
+  await d.locator('#delivery-otp-input').fill(otp);
+  await d.getByRole('button', { name: 'Confirm Delivery', exact: true }).click();
   await status('Delivered');
 
   // Verified ratings: only the delivered order can be reviewed, once per side.
