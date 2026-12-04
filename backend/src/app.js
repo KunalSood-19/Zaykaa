@@ -21,6 +21,7 @@ import paymentRoutes from './modules/payments/payments.routes.js';
 import store from './utils/mongoStore.js';
 import { buildHealthReport } from './utils/health.js';
 import { createRequestLogger } from './middleware/requestLogger.js';
+import { createSecurityHeaders } from './middleware/securityHeaders.js';
 import {
   globalApiLimiter,
   orderWriteLimiter,
@@ -50,13 +51,7 @@ app.set('trust proxy', Number.isFinite(trustProxyHops) ? trustProxyHops : 1);
 app.use(createRequestLogger());
 app.use('/api', globalApiLimiter);
 
-app.use((req, res, next) => {
-  res.set('X-Content-Type-Options', 'nosniff');
-  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.set('X-Frame-Options', 'SAMEORIGIN');
-  if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
-  next();
-});
+app.use(createSecurityHeaders());
 
 // Middleware: JSON and URL-encoded body parsing. The raw bytes are kept only
 // for the payment webhook, whose signature is computed over the exact body.

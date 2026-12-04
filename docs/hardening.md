@@ -25,6 +25,11 @@ browser rather than the proxy. Change it only if you add or remove a proxy.
 Body parsing is capped at **256 KB** for JSON and **64 KB** for URL-encoded
 forms. No route accepts uploads or large documents; images are URLs.
 
+Every response also carries `X-Content-Type-Options`, `Referrer-Policy`,
+`X-Frame-Options`, and a `Permissions-Policy` that allows geolocation for this
+origin only while denying camera and microphone. `Strict-Transport-Security` is
+sent only when `NODE_ENV=production`, so local HTTP testing is unaffected.
+
 ## Structured logs
 
 Every `/api/*` response writes one JSON line:

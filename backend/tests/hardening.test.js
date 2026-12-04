@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { createRateLimiter } from '../src/middleware/rateLimit.middleware.js';
 import { createRequestLogger } from '../src/middleware/requestLogger.js';
+import { createSecurityHeaders } from '../src/middleware/securityHeaders.js';
 import { buildHealthReport } from '../src/utils/health.js';
 
 function fakeResponse() {
@@ -169,5 +170,33 @@ describe('3. Health report', () => {
     assert.equal(report.status, 'degraded');
     assert.equal(report.database, 'unavailable');
     assert.equal(report.message, 'Database unavailable');
+  });
+});
+
+describe('4. Security headers', () => {
+  test('sends baseline headers, keeps geolocation and denies camera/microphone', () => {
+    const middleware = createSecurityHeaders({ production: false });
+    const res = fakeResponse();
+    let called = false;
+    middleware({ path: '/api/orders' }, res, () => {
+      called = true;
+    });
+
+    assert.equal(called, true);
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
+    assert.equal(res.headers['referrer-policy'], 'strict-origin-when-cross-origin');
+    assert.equal(res.headers['x-frame-options'], 'SAMEORIGIN');
+    assert.match(res.headers['permissions-policy'], /geolocation=\(self\)/);
+    assert.match(res.headers['permissions-policy'], /camera=\(\)/);
+    assert.match(res.headers['permissions-policy'], /microphone=\(\)/);
+    assert.equal(res.headers['cache-control'], 'no-store');
+    assert.equal(res.headers['strict-transport-security'], undefined);
+  });
+
+  test('adds HSTS only in production and never caches static assets as API', () => {
+    const res = fakeResponse();
+    createSecurityHeaders({ production: true })({ path: '/' }, res, () => {});
+    assert.match(res.headers['strict-transport-security'], /max-age=31536000/);
+    assert.equal(res.headers['cache-control'], undefined);
   });
 });
