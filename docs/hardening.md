@@ -126,7 +126,7 @@ touch target on coarse pointers.
 ## Verification
 
 ```bash
-cd backend && npm test     # 424 tests
+cd backend && npm test     # 426 tests
 cd frontend && npm run build
 curl -i http://localhost:3000/api/health
 ```
