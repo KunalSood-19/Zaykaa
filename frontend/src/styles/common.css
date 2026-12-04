@@ -479,6 +479,19 @@
   outline-offset: 1px;
 }
 
+/* Touch screens need a full 44px target; the mouse-size buttons are too small. */
+@media (pointer: coarse) {
+  .live-map-control {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.3rem;
+  }
+
+  .live-map-zoom-level {
+    right: 3.7rem;
+  }
+}
+
 .live-map-control-locate {
   font-size: 1rem;
 }

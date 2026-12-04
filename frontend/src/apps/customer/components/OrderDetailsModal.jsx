@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/api.js';
 import Icon from '../../../components/Icon.jsx';
 import LiveMap from '../../../components/LiveMap.jsx';
+import { useDialogA11y } from '../../../lib/useDialogA11y.js';
 import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
 
 const steps = [
@@ -53,6 +54,9 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const dialogRef = useRef(null);
+
+  useDialogA11y({ active: Boolean(orderId), onClose, containerRef: dialogRef });
 
   useEffect(() => {
     if (!orderId) return undefined;
@@ -82,15 +86,10 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
 
     document.body.style.overflow = 'hidden';
     load();
-    const onKey = (event) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKey);
     };
   }, [orderId, onClose]);
 
@@ -125,6 +124,7 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   return (
     <div
       id="order-details-modal"
+      ref={dialogRef}
       className="modal-backdrop open"
       role="dialog"
       aria-modal="true"

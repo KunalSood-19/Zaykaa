@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   formatDateTime,
@@ -7,6 +7,7 @@ import {
 } from '../../../lib/format.js';
 import { showToast } from '../../../lib/toast.js';
 import { api } from '../../../lib/api.js';
+import { useDialogA11y } from '../../../lib/useDialogA11y.js';
 import LiveMap from '../../../components/LiveMap.jsx';
 import { useDeliveryWorkspace } from '../DeliveryWorkspace.jsx';
 import { resolveDeliveryAction } from '../../../lib/deliveryWorkflow.js';
@@ -66,6 +67,17 @@ export default function DeliveryActivePage() {
   const [otpOpen, setOtpOpen] = useState(false);
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
+  const otpDialogRef = useRef(null);
+  const otpInputRef = useRef(null);
+
+  useDialogA11y({
+    active: otpOpen,
+    onClose: () => {
+      if (!busy) setOtpOpen(false);
+    },
+    containerRef: otpDialogRef,
+    initialFocusRef: otpInputRef,
+  });
 
   useEffect(() => {
     if (!sharing) return undefined;
@@ -448,6 +460,7 @@ export default function DeliveryActivePage() {
 
       {otpOpen && (
         <div
+          ref={otpDialogRef}
           className="modal-backdrop open"
           role="dialog"
           aria-modal="true"
@@ -485,6 +498,7 @@ export default function DeliveryActivePage() {
                 </label>
                 <input
                   id="delivery-otp-input"
+                  ref={otpInputRef}
                   className="form-input"
                   style={{
                     fontSize: '1.5rem',

@@ -2,6 +2,10 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { sidebarToggleLabel, SIDEBAR_STORAGE_KEY } from '../../frontend/src/lib/useSidebarState.js';
+import {
+  FOCUSABLE_SELECTOR,
+  getFocusableElements,
+} from '../../frontend/src/lib/useDialogA11y.js';
 
 const src = (path) => fs.readFile(new URL(`../../frontend/src/${path}`, import.meta.url), 'utf8');
 
@@ -52,5 +56,49 @@ describe('Sidebar Toggle & Checkout Layout', () => {
     const common = await src('styles/common.css');
     assert.match(css, /\.checkout-submit-dock\s*\{[^}]*position: sticky/);
     assert.match(common, /\.error-banner\.is-sticky/);
+  });
+});
+
+describe('Dialog accessibility', () => {
+  const fakeElement = (attributes = {}) => ({
+    hasAttribute: (name) => name in attributes,
+    getAttribute: (name) => attributes[name] ?? null,
+  });
+
+  test('focusable lookup skips disabled and aria-hidden controls', () => {
+    const enabled = fakeElement();
+    const disabled = fakeElement({ disabled: '' });
+    const hidden = fakeElement({ 'aria-hidden': 'true' });
+    const root = {
+      querySelectorAll: (selector) => {
+        assert.equal(selector, FOCUSABLE_SELECTOR);
+        return [enabled, disabled, hidden];
+      },
+    };
+
+    assert.deepEqual(getFocusableElements(root), [enabled]);
+    assert.deepEqual(getFocusableElements(null), []);
+  });
+
+  test('the shared hook is wired into the key dialogs', async () => {
+    const dialogs = [
+      'apps/customer/components/OrderDetailsModal.jsx',
+      'apps/delivery/pages/DeliveryActivePage.jsx',
+      'apps/admin/pages/AdminPaymentsPage.jsx',
+    ];
+
+    for (const dialog of dialogs) {
+      const text = await src(dialog);
+      assert.match(text, /useDialogA11y/, `${dialog} uses the shared dialog hook`);
+      assert.match(text, /aria-modal="true"/, `${dialog} is announced as modal`);
+    }
+
+    const orderDetails = await src('apps/customer/components/OrderDetailsModal.jsx');
+    assert.match(orderDetails, /ref=\{dialogRef\}/);
+    assert.match(orderDetails, /containerRef: dialogRef/);
+
+    const delivery = await src('apps/delivery/pages/DeliveryActivePage.jsx');
+    assert.match(delivery, /ref=\{otpDialogRef\}/);
+    assert.match(delivery, /initialFocusRef: otpInputRef/);
   });
 });

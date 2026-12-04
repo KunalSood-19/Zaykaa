@@ -94,7 +94,8 @@ service fits the allowance.
 
 ```bash
 curl https://<your-service>.onrender.com/api/health
-# {"success":true,"message":"Zaykaa API is running"}
+# {"success":true,"status":"ok","database":"connected","version":"1.0.0",
+#  "commit":"<deployed sha>","uptimeSeconds":42,"timestamp":"…"}
 
 curl -X POST https://<your-service>.onrender.com/api/auth/forgot-password \
   -H 'Content-Type: application/json' \
@@ -102,9 +103,15 @@ curl -X POST https://<your-service>.onrender.com/api/auth/forgot-password \
 # includes data.resetCode only while PASSWORD_RESET_DEMO=true
 ```
 
+Compare `commit` with `git log -1` to confirm the live release. Every API
+response also carries an `X-Request-Id` header that matches a JSON log line.
+
 Then walk the demo: register a restaurant → complete the profile → add a dish
 → register a customer → order → accept/cook/ready → register a courier →
 claim/pick up/deliver.
+
+For rate limits, logging, payment idempotency, refund reconciliation and the
+on-call runbook, see [`docs/hardening.md`](hardening.md).
 
 ## Production notes and limits
 
@@ -112,8 +119,14 @@ claim/pick up/deliver.
   returns the reset code in the API so the flow works in a demo. **Turn it off**
   once Resend/SMTP is configured; otherwise anyone can request a code for any
   email and read it.
-- **Single instance only.** Login rate limiting is an in-process `Map`, so it
-  only works with one running instance. Keep the free plan at one instance.
+- **Single instance only.** Rate limiting and payment idempotency are
+  in-process, so they only work with one running instance. Keep the free plan
+  at one instance.
+- **Proxy awareness.** `TRUST_PROXY_HOPS` defaults to `1` for Render. If you
+  self-host behind a different number of proxies, set it explicitly so rate
+  limits key on the real client address.
+- **Refund sweep.** Runs every 15 minutes when Razorpay is configured.
+  Override with `REFUND_RECONCILE_INTERVAL_MS` (milliseconds).
 - **Ephemeral disk.** Uploads are not used; images come from the bundled
   `/images/*` assets, so this is fine.
 - **512 MB RAM / 0.1 CPU.** Adequate for a demo, not for load testing.

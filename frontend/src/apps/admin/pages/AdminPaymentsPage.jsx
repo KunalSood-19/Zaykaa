@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../lib/api.js';
 import { showToast } from '../../../lib/toast.js';
+import { useDialogA11y } from '../../../lib/useDialogA11y.js';
 import { formatWhen } from '../adminHelpers.js';
 
 const FILTERS = [
@@ -42,6 +43,17 @@ export default function AdminPaymentsPage() {
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [refundKey, setRefundKey] = useState('');
+  const refundDialogRef = useRef(null);
+  const refundAmountRef = useRef(null);
+
+  useDialogA11y({
+    active: Boolean(activeOrder),
+    onClose: () => {
+      if (!submitting) setActiveOrder(null);
+    },
+    containerRef: refundDialogRef,
+    initialFocusRef: refundAmountRef,
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -247,6 +259,7 @@ export default function AdminPaymentsPage() {
 
       {activeOrder && (
         <div
+          ref={refundDialogRef}
           className="modal-backdrop active"
           role="dialog"
           aria-modal="true"
@@ -279,6 +292,7 @@ export default function AdminPaymentsPage() {
                 </label>
                 <input
                   id="refund-amount"
+                  ref={refundAmountRef}
                   className="form-input"
                   type="number"
                   min="1"
