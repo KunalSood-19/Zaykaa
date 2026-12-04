@@ -80,6 +80,7 @@ zaykaa/
 ├── docs/
 │   ├── architecture.md      # Architectural design & migration strategy
 │   ├── api-contracts.md     # REST endpoint specs & canonical order schema
+│   ├── hardening.md         # Rate limits, logging, payment safety & on-call runbook
 │   └── team-responsibilities.md # M1/M2 division & Git workflow
 │
 ├── .gitignore
@@ -164,7 +165,9 @@ Once the server is running:
 The whole platform (Express API + all three React portals) deploys as a single
 free Render Web Service backed by MongoDB Atlas M0, with no card or
 subscription. Step-by-step instructions, environment variables, and the
-keep-alive setup are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+keep-alive setup are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Rate limits,
+structured logs, payment idempotency, refund reconciliation and the on-call
+runbook are in [docs/hardening.md](docs/hardening.md).
 
 ---
 
