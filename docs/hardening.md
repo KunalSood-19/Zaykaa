@@ -13,7 +13,9 @@ new dependencies. Everything here is in-process and designed for one instance.
 | Payment intent / verify / refund | 60 | 60s | Provider calls |
 | `/api/support/*` | 60 | 60s | Assistant and messages |
 
-Limiters key on the signed-in user id when available, otherwise the client IP.
+Limiters key on the client IP. The key generator prefers an authenticated
+`req.user.id` when one is already attached, but the current mounts run before
+authentication, so in production every bucket is per IP.
 `429` responses include `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`
 and `RateLimit-Reset`. Buckets are fixed-window, pruned lazily, and capped at
 5,000 tracked keys so a flood of unique IPs cannot grow memory without bound.

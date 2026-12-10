@@ -74,6 +74,23 @@ describe('1. Fixed-window rate limiter', () => {
     const sameIp = fakeResponse();
     limiter({ ip: '10.0.0.2' }, sameIp, () => { allowed += 1; });
     assert.equal(sameIp.statusCode, 429);
+
+    // An attached account takes precedence over the IP, so one user cannot
+    // dodge the limit by switching networks and two users behind the same NAT
+    // do not share a bucket.
+    const perUser = createRateLimiter({ max: 1, windowMs: 60_000, now: () => 5_000 });
+    let userCalls = 0;
+
+    perUser({ ip: '10.0.0.4', user: { id: 'usr_1' } }, fakeResponse(), () => { userCalls += 1; });
+    const sameUserNewIp = fakeResponse();
+    perUser({ ip: '10.0.0.5', user: { id: 'usr_1' } }, sameUserNewIp, () => { userCalls += 1; });
+    assert.equal(sameUserNewIp.statusCode, 429);
+    assert.equal(userCalls, 1);
+
+    const otherUserSameIp = fakeResponse();
+    perUser({ ip: '10.0.0.4', user: { id: 'usr_2' } }, otherUserSameIp, () => { userCalls += 1; });
+    assert.equal(otherUserSameIp.statusCode, 200);
+    assert.equal(userCalls, 2);
   });
 
   test('reset() clears all buckets', () => {
