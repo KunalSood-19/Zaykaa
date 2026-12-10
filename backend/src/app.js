@@ -49,9 +49,9 @@ const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '1', 10);
 app.set('trust proxy', Number.isFinite(trustProxyHops) ? trustProxyHops : 1);
 
 app.use(createRequestLogger());
-app.use('/api', globalApiLimiter);
-
+// Security headers go before the limiter so a 429 response carries them too.
 app.use(createSecurityHeaders());
+app.use('/api', globalApiLimiter);
 
 // Middleware: JSON and URL-encoded body parsing. The raw bytes are kept only
 // for the payment webhook, whose signature is computed over the exact body.
