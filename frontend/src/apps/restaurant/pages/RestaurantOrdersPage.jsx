@@ -232,3 +232,5 @@ export default function RestaurantOrdersPage() {
 }
 
 // Component View: Live kitchen queue enabling staff to mark orders PREPARING and READY.
+
+// End of RestaurantOrdersPage.jsx
