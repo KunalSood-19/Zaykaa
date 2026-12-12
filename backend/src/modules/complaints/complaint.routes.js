@@ -27,3 +27,5 @@ export function createComplaintRouter(
 
 const defaultComplaintRouter = createComplaintRouter();
 export default defaultComplaintRouter;
+
+// End of complaint.routes.js
