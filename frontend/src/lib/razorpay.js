@@ -5,6 +5,8 @@
  * The secret never reaches this file: only the publishable key id is used, and
  * every result is re-verified on the server.
  */
+import { getPaymentBrowserWarning } from './paymentBrowser.js';
+
 const CHECKOUT_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
 const SCRIPT_TIMEOUT_MS = 15000;
 
@@ -25,7 +27,7 @@ export function loadRazorpayCheckout() {
       loader = null;
       reject(
         new Error(
-          'Razorpay is taking too long to load. Check your connection and try again, or pay later from My Orders.'
+          'Razorpay is taking too long to load. An ad blocker, DNS filter, or in-app browser may be blocking it. Try a normal browser, or pay later from My Orders.'
         )
       );
     }, SCRIPT_TIMEOUT_MS);
@@ -122,6 +124,13 @@ export async function openRazorpayCheckout({
 }) {
   if (!keyId) throw new Error('Payments are not configured');
   if (!razorpayOrderId) throw new Error('A payment order is required');
+
+  const browserWarning = getPaymentBrowserWarning();
+  if (browserWarning) {
+    const err = new Error(browserWarning);
+    err.code = 'PAYMENT_BROWSER_UNSUPPORTED';
+    throw err;
+  }
 
   await loadRazorpayCheckout();
 

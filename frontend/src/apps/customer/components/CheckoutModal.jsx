@@ -7,6 +7,7 @@ import {
   openRazorpayCheckout,
 } from '../../../lib/razorpay.js';
 import { showToast } from '../../../lib/toast.js';
+import { getPaymentBrowserWarning } from '../../../lib/paymentBrowser.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCart } from '../../../context/CartContext.jsx';
 import Icon from '../../../components/Icon.jsx';
@@ -104,6 +105,9 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
       }
     : null;
   const summary = activeSummary || placedSummary || cart;
+  // Razorpay refuses to render in in-app browsers and outside HTTPS. Show the
+  // fix up front so a doomed payment is not the first thing the customer sees.
+  const browserWarning = getPaymentBrowserWarning();
 
   const shareLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -207,6 +211,10 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
         return;
       }
 
+      if (browserWarning) {
+        throw new Error(browserWarning);
+      }
+
       // Pay each restaurant order separately in sequence so each restaurant
       // receives its own verified payment intent.
       for (let idx = 0; idx < createdOrders.length; idx += 1) {
@@ -281,6 +289,12 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
               ref={errorRef}
             >
               {error}
+            </div>
+          )}
+
+          {browserWarning && !error && (
+            <div className="error-banner" role="alert">
+              {browserWarning}
             </div>
           )}
 
