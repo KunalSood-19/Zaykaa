@@ -686,3 +686,5 @@ export const reviewService = defaultReviewService;
 export default defaultReviewService;
 
 // Summary: Verified order ratings with edit history, single replies and safe aggregates.
+
+// End of review.service.js
