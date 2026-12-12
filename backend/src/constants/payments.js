@@ -45,3 +45,5 @@ export const MAX_IDEMPOTENCY_KEY_LENGTH = 100;
 export const PAYMENT_AUDIT_ACTIONS = Object.freeze({
   REFUND_CREATED: 'payment.refund_created',
 });
+
+// End of payments.js
