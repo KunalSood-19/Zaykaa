@@ -185,3 +185,5 @@ export default function AdminAuthModal({ open }) {
 }
 
 // Auth: Admin login only. No self-registration surface exists by design.
+
+// End of AdminAuthModal.jsx
