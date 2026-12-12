@@ -138,3 +138,5 @@ export default function WalletPage() {
 }
 
 // Component View: Digital wallet management showing balance in paise and mock top-up triggers.
+
+// End of WalletPage.jsx
