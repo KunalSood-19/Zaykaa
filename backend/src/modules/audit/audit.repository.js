@@ -62,3 +62,5 @@ export const auditRepository = defaultAuditRepository;
 export default defaultAuditRepository;
 
 // Repository: Immutable administrative audit trail with target lookups.
+
+// End of audit.repository.js
