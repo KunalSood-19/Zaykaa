@@ -65,3 +65,5 @@ export function useAuth() {
 }
 
 // Context: Provides global authenticated user identity, role privileges, and logout triggers.
+
+// End of AuthContext.jsx
