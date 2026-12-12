@@ -5,7 +5,7 @@
 import 'dotenv/config';
 import app from './app.js';
 import store from './utils/mongoStore.js';
-import { startKeepAlive } from './utils/keepAlive.js';
+import { startKeepAlive, resolveKeepAliveWindow } from './utils/keepAlive.js';
 import defaultPaymentService from './modules/payments/payments.service.js';
 
 const PORT = process.env.PORT || 3000;
@@ -31,7 +31,7 @@ let keepAliveTimer = null;
 let refundReconcileTimer = null;
 const server = app.listen(PORT, () => {
   console.log(`Zaykaa server is running on http://localhost:${PORT} [${NODE_ENV}]`);
-  keepAliveTimer = startKeepAlive();
+  keepAliveTimer = startKeepAlive({ window: resolveKeepAliveWindow() });
 
   // Webhooks are the primary refund path; this sweep catches missed ones. It
   // only runs when Razorpay credentials exist, and never blocks startup.

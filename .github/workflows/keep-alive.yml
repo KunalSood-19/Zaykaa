@@ -8,7 +8,9 @@ name: Keep Zaykaa awake
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # 02:00–17:50 UTC = 07:30–23:20 IST. Pinging 24/7 on Render's free plan
+    # consumes ~744 of the 750 monthly instance-hours and can suspend the app.
+    - cron: '*/10 2-17 * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,10 +22,10 @@ jobs:
     steps:
       - name: Ping health endpoint
         env:
-          ZAYKAA_URL: ${{ secrets.ZAYKAA_URL }}
+          ZAYKAA_URL: ${{ secrets.ZAYKAA_URL || 'https://zaykaa-8rbb.onrender.com' }}
         run: |
           if [ -z "$ZAYKAA_URL" ]; then
-            echo "ZAYKAA_URL secret is not set; skipping."
+            echo "ZAYKAA_URL is not set; skipping."
             exit 0
           fi
           curl --fail --silent --show-error --max-time 45 "$ZAYKAA_URL/api/health"

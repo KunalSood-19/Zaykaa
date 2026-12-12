@@ -70,25 +70,36 @@ Create a **Web Service** with:
 
 and add the environment variables listed in `render.yaml`.
 
-## 3. Stop the 15-minute cold start
+## 3. Stop the 15-minute cold start without burning the free hours
 
 Render free services sleep after about 15 minutes without traffic, and the
-next visit can take 30–180 seconds. Two free layers keep it warm:
+next visit can take 30–180 seconds. Two free layers can keep it warm:
 
 1. **Built-in self-ping.** Render exports `RENDER_EXTERNAL_URL`; the server
    pings its own `/api/health` every 10 minutes (`backend/src/utils/keepAlive.js`).
 2. **External cron (backup).** The included GitHub Actions workflow
    [`.github/workflows/keep-alive.yml`](../.github/workflows/keep-alive.yml)
-   runs every 10 minutes. Set the repository secret `ZAYKAA_URL` to your
-   Render URL. Public repositories use free Actions minutes.
+   runs every 10 minutes during the same window. Set the repository secret
+   `ZAYKAA_URL` if your Render URL changes; the workflow falls back to the
+   known production URL. Public repositories use free Actions minutes.
 
    If you prefer a dedicated monitor, create a free account at
    <https://cron-job.org> or <https://uptimerobot.com> and ping
    `https://<your-service>.onrender.com/api/health` every 10 minutes. Neither
    requires a card.
 
-Free instance hours are 750/month; 24/7 is ~730 hours, so one always-warm
-service fits the allowance.
+> **Quota warning.** The Render free plan includes 750 instance-hours per
+> month. Keeping one service awake 24/7 uses ~744 of them, leaving almost
+> nothing for deploys, restarts and cold starts. When the quota is exhausted
+> Render suspends the service and every request returns `502` with
+> `x-render-routing: no-deploy`. That is why keep-alive is capped to
+> **07:00–23:00 IST** by default (~496 hours/month).
+>
+> Override the window with `KEEP_ALIVE_START_HOUR`, `KEEP_ALIVE_END_HOUR` and
+> `KEEP_ALIVE_TIME_ZONE`. Only set `KEEP_ALIVE_ALWAYS=true` on a paid instance.
+> To recover a suspended service, open the Render dashboard, check the service
+> status/events (quota exhausted vs. failed deploy), then upgrade or wait for
+> the monthly reset and click **Deploy latest commit**.
 
 ## 4. Verify after deploying
 

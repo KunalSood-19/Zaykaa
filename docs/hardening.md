@@ -93,6 +93,26 @@ same shutdown path instead of leaving a half-broken process serving traffic.
     -H "Authorization: Bearer <admin-token>"
   ```
 
+- **Browser support preflight:** Razorpay Checkout cannot render inside
+  Instagram, Facebook, Messenger, LINE, WeChat, Snapchat, Opera Mini, UC Browser
+  or a generic in-app WebView, and it requires HTTPS outside localhost.
+  `frontend/src/lib/paymentBrowser.js` detects both cases before the payment
+  sheet opens, tells the customer to choose **Open in browser**, and leaves the
+  created order saved as unpaid. `frontend/src/lib/razorpay.js` enforces the
+  same guard for the My Orders retry path.
+- **Readable upstream failures:** `frontend/src/lib/api.js` never renders a
+  proxy's raw HTML body. Non-JSON `5xx` responses become a short message
+  (`Our server is waking up or temporarily unavailable…`), and the restaurant
+  menu dialog offers **Try again**.
+
+## Free-tier keep-alive
+
+Render gives 750 instance-hours per month. The backend self-ping is limited to
+**07:00–23:00 IST** by default (`KEEP_ALIVE_START_HOUR`, `KEEP_ALIVE_END_HOUR`,
+`KEEP_ALIVE_TIME_ZONE`), which uses ~496 hours/month. A 24/7 ping uses ~744
+hours and leaves no room for deploys, so the next deploy can exhaust the quota
+and suspend the service. Set `KEEP_ALIVE_ALWAYS=true` only on a paid plan.
+
 ## Dialog accessibility
 
 `frontend/src/lib/useDialogA11y.js` moves focus into a dialog, traps
@@ -109,6 +129,25 @@ to a 44 px touch target on coarse pointers.
 2. Atlas → Network Access must allow `0.0.0.0/0` for Render's egress IPs.
 3. Confirm `MONGODB_URI` is the `mongodb+srv://…` string, not a dashboard URL.
 4. Redeploy after fixing the environment variable.
+
+**Site returns 502 with `x-render-routing: no-deploy` or hangs**
+1. This is Render, not Express: the service has no active instance.
+2. Open Render → the service → **Events**. Check whether the latest deploy
+   failed or the free instance-hour quota is exhausted.
+3. Quota exhausted: upgrade to a paid instance or wait for the monthly reset.
+4. Deploy failed: read the build log, fix it, then **Deploy latest commit**.
+5. Confirm the live commit with `curl /api/health | jq .commit`.
+
+**A customer sees "browser is not supported" from Razorpay**
+1. They opened the site inside Instagram/Facebook/WhatsApp/Messenger or another
+   in-app browser. Ask them to use the app menu → **Open in browser**.
+2. On a phone using a LAN address over `http://`, open the HTTPS Render URL
+   instead; Razorpay requires a secure context.
+3. For "Razorpay is taking too long to load", check for an ad blocker or DNS
+   filter blocking `checkout.razorpay.com`.
+4. Confirm the deployment has `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`:
+   `curl https://<service>.onrender.com/api/payments/config` should return
+   `"enabled": true`.
 
 **Users report "too many requests"**
 - `429` is expected under abuse. Check the `Retry-After` header.
