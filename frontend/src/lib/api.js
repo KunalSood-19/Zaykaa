@@ -11,6 +11,30 @@ function paiseToRupees(paise) {
   return Number((num / 100).toFixed(2));
 }
 
+// Human-readable fallbacks for the statuses a proxy or a sleeping host sends.
+// Never surface the raw body: Render (and most proxies) return a full HTML
+// error page, which used to be dumped into the menu/checkout error banner.
+const HTTP_STATUS_MESSAGES = {
+  408: 'The request timed out. Please try again.',
+  429: 'Too many requests. Please wait a moment and try again.',
+  500: 'Our server hit an unexpected problem. Please try again.',
+  502: 'Our server is restarting or temporarily unavailable. Please try again in a few seconds.',
+  503: 'Our server is waking up or temporarily unavailable. Please try again in a few seconds.',
+  504: 'Our server took too long to respond. Please try again.',
+};
+
+function looksLikeHtml(value) {
+  return /^\s*<(!doctype|html|head|body|style|script)/i.test(String(value || ''));
+}
+
+function extractErrorMessage(json, status) {
+  const candidate = json?.error?.message || json?.message;
+  if (typeof candidate === 'string' && candidate.trim() && !looksLikeHtml(candidate)) {
+    return candidate.trim().slice(0, 300);
+  }
+  return HTTP_STATUS_MESSAGES[status] || `Request failed (HTTP ${status}). Please try again.`;
+}
+
 function adaptRestaurantForCustomer(restaurant) {
   if (!restaurant || typeof restaurant !== 'object') return restaurant;
   return {
@@ -126,7 +150,9 @@ class ApiClient {
         try {
           json = JSON.parse(text);
         } catch {
-          json = { success: response.ok, message: text };
+          // Non-JSON bodies are usually proxy/HTML error pages. `extractErrorMessage`
+          // replaces them with a short, user-safe message below.
+          json = null;
         }
       }
 
@@ -143,9 +169,7 @@ class ApiClient {
           showToast('Session expired. Please sign in again.', 'error');
           window.dispatchEvent(new CustomEvent('zaykaa:session-expired'));
         }
-        const error = new Error(
-          json?.error?.message || json?.message || `HTTP error ${response.status}`
-        );
+        const error = new Error(extractErrorMessage(json, response.status));
         error.status = response.status;
         error.code = json?.error?.code || 'API_ERROR';
         error.details = json?.error?.details || null;

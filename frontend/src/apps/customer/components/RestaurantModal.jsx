@@ -13,6 +13,7 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
   const [error, setError] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [reviewSummary, setReviewSummary] = useState(null);
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     if (!restaurantId) return undefined;
@@ -42,7 +43,7 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
       cancelled = true;
       document.body.style.overflow = '';
     };
-  }, [restaurantId, vegOnly]);
+  }, [restaurantId, vegOnly, retryKey]);
 
   useEffect(() => {
     if (!restaurantId) return undefined;
@@ -179,6 +180,14 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
               <div className="state-icon">⚠️</div>
               <h3 className="state-title">Failed to Load Menu</h3>
               <p className="state-message">{error.message || 'Unable to retrieve menu details.'}</p>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ marginTop: '1rem' }}
+                onClick={() => setRetryKey((value) => value + 1)}
+              >
+                Try again
+              </button>
             </div>
           )}
 
