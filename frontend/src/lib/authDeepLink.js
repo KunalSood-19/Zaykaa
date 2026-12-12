@@ -34,3 +34,5 @@ export function clearAuthDeepLink() {
     // History can be unavailable in some embedded contexts.
   }
 }
+
+// End of authDeepLink.js
