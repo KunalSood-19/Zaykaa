@@ -105,3 +105,5 @@ export const supportRepository = defaultSupportRepository;
 export default defaultSupportRepository;
 
 // Repository: Atomic message appends with no delete path for support history.
+
+// End of support.repository.js
