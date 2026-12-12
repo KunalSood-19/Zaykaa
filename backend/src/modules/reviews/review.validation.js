@@ -190,3 +190,5 @@ export function validateReviewReply(data) {
 
   return { valid: errors.length === 0, errors };
 }
+
+// End of review.validation.js
