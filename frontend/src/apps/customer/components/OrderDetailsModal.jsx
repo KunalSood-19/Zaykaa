@@ -543,3 +543,5 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
     </div>
   );
 }
+
+// End of OrderDetailsModal.jsx
