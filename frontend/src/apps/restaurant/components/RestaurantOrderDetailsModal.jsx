@@ -246,3 +246,5 @@ export default function RestaurantOrderDetailsModal({ orderId, onClose }) {
     </div>
   );
 }
+
+// End of RestaurantOrderDetailsModal.jsx
