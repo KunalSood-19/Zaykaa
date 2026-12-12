@@ -61,3 +61,5 @@ export function formatPaiseAsRupees(paise) {
 }
 
 // Helpers: Shared labels and formatting for the admin trust console.
+
+// End of adminHelpers.js
