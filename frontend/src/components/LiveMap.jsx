@@ -337,3 +337,5 @@ export default function LiveMap({ points = [], height = 260, caption = '' }) {
     </div>
   );
 }
+
+// End of LiveMap.jsx
