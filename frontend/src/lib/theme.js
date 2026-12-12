@@ -6,9 +6,9 @@ const THEME_KEY = 'zaykaa_theme';
 
 export function getStoredTheme() {
   try {
-    return localStorage.getItem(THEME_KEY) || 'light';
+    return localStorage.getItem(THEME_KEY) || 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 
