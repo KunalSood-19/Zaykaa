@@ -1153,3 +1153,245 @@
 }
 
 /* End of delivery.css */
+
+
+/* ==============================================================================
+   ROYAL INDIAN DESIGN SYSTEM — Delivery Partner Fleet Console UI Layer
+   ============================================================================== */
+
+:root,
+html[data-theme="dark"] {
+  --bg-primary: #1C2C24;
+  --bg-secondary: #14241D;
+  --bg-surface: #14241D;
+  --bg-card: #25372D;
+  --bg-card-hover: #304238;
+  --bg-elevated: #304238;
+  --bg-input: #192820;
+
+  --brand-primary: #D4AD72;
+  --brand-hover: #E3BF87;
+  --brand-active: #B69A70;
+  --brand-light: rgba(212, 173, 114, 0.16);
+  --brand-glow: rgba(212, 173, 114, 0.25);
+  --brand-btn-text: #19251E;
+
+  --text-main: #F8F2E7;
+  --text-secondary: #C3C9C0;
+  --text-muted: #9BA79E;
+  --border-subtle: rgba(212, 173, 114, 0.22);
+  --border-medium: rgba(212, 173, 114, 0.32);
+  --border-gold: rgba(212, 173, 114, 0.42);
+}
+
+html[data-theme="light"] {
+  --bg-primary: #F8F0E3;
+  --bg-secondary: #F5E8D2;
+  --bg-surface: #F5E8D2;
+  --bg-card: #FFFDF9;
+  --bg-card-hover: #F3E7D2;
+  --bg-elevated: #EFDEC3;
+  --bg-input: #FFFDF9;
+
+  --brand-primary: #B54C20;
+  --brand-hover: #963B17;
+  --brand-light: rgba(181, 76, 32, 0.12);
+  --brand-btn-text: #FFFDF9;
+
+  --text-main: #19251E;
+  --text-secondary: #38493F;
+  --text-muted: #5C6B61;
+  --border-subtle: rgba(182, 137, 66, 0.26);
+  --border-medium: rgba(182, 137, 66, 0.38);
+  --border-gold: rgba(182, 137, 66, 0.48);
+}
+
+body {
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+}
+
+/* Sidebar — Deep Forest & Culinary Art Watermark */
+.delivery-sidebar {
+  background-color: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.delivery-sidebar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 72px;
+  height: 240px;
+  background-image: url('/images/sidebar-culinary-art.png');
+  background-size: cover;
+  background-position: center bottom;
+  opacity: 0.45;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 85%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 85%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+html[data-theme="light"] .delivery-sidebar::after {
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+}
+
+.delivery-sidebar-header,
+.delivery-nav-list,
+.delivery-sidebar-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.delivery-brand-logo .brand-name {
+  font-family: 'Allura', cursive;
+  font-size: 2.15rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text-main);
+}
+
+.delivery-brand-logo .brand-dot {
+  color: #D4AD72;
+}
+
+.delivery-brand-badge {
+  background: rgba(212, 173, 114, 0.16);
+  color: #D4AD72;
+  border: 1px solid rgba(212, 173, 114, 0.35);
+}
+
+html[data-theme="light"] .delivery-brand-badge {
+  color: #B54C20;
+  border-color: rgba(181, 76, 32, 0.3);
+}
+
+.delivery-nav-btn {
+  border-radius: 12px;
+  padding: 0.72rem 1rem;
+  font-weight: 500;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.delivery-nav-btn.active {
+  background: linear-gradient(90deg, #E2BE84 0%, #CFA262 100%);
+  color: #19251E;
+  font-weight: 700;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.delivery-nav-btn.active::before {
+  display: none;
+}
+
+.delivery-nav-badge {
+  background: #B54C20;
+  color: #FFFDF9;
+}
+
+/* Sticky Top Header */
+.delivery-topbar {
+  background: #192820;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+html[data-theme="light"] .delivery-topbar {
+  background: #FAF4E8;
+}
+
+.delivery-page-title,
+.section-title,
+.card-title,
+h1, h2 {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.sidebar-toggle-btn,
+.icon-btn {
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.sidebar-toggle-btn:hover,
+.icon-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-gold);
+}
+
+/* Cards, KPIs, Active Delivery & Buttons */
+.card,
+.stat-card,
+.kpi-card,
+.delivery-order-card,
+.active-order-card,
+.modal-card,
+.modal-content {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+}
+
+.btn-primary {
+  background: #B54C20;
+  color: #FFFDF9;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #963B17;
+  transform: translateY(-1px);
+}
+
+.btn-secondary,
+.btn-outline {
+  border-radius: 999px;
+  border: 1px solid var(--border-gold);
+  color: var(--text-main);
+}
+
+.form-input,
+.form-select,
+.form-textarea,
+input[type="text"],
+input[type="number"],
+input[type="email"],
+input[type="password"],
+select,
+textarea {
+  background: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: #D4AD72;
+  outline: none;
+}
+
+.delivery-bottom-nav {
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
