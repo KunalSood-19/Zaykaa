@@ -137,3 +137,5 @@ export class PaymentController {
 
 const defaultPaymentController = new PaymentController();
 export default defaultPaymentController;
+
+// End of payments.controller.js
