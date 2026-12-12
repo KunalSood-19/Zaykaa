@@ -186,3 +186,5 @@ export function isWithinEditWindow(review, now = new Date()) {
   if (!Number.isFinite(submitted) || submitted <= 0) return false;
   return now.getTime() - submitted <= REVIEW_EDIT_WINDOW_HOURS * 60 * 60 * 1000;
 }
+
+// End of review.js
