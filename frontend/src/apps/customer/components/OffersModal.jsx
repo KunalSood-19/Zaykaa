@@ -53,3 +53,5 @@ export default function OffersModal({ open, onClose }) {
     </div>
   );
 }
+
+// End of OffersModal.jsx
