@@ -12,3 +12,5 @@ createRoot(document.getElementById('root')).render(
     <RestaurantApp />
   </StrictMode>
 );
+
+// End of restaurant.jsx
