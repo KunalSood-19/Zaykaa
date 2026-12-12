@@ -144,3 +144,5 @@ export const supportLimiter = createRateLimiter({
 });
 
 export default createRateLimiter;
+
+// End of rateLimit.middleware.js
