@@ -285,3 +285,5 @@ export default function RestaurantAuthModal({ open, initialTab = 'login' }) {
     </div>
   );
 }
+
+// End of RestaurantAuthModal.jsx
