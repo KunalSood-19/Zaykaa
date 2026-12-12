@@ -143,3 +143,5 @@ export class ReviewController {
 const defaultReviewController = new ReviewController();
 export const reviewController = defaultReviewController;
 export default defaultReviewController;
+
+// End of review.controller.js
