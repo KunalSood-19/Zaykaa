@@ -374,3 +374,5 @@ export async function generateSupportReply({
     return { ...fallback, source: 'rule-based-fallback' };
   }
 }
+
+// End of support.responder.js
