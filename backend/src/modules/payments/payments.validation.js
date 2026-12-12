@@ -107,3 +107,5 @@ export function validationError(errors) {
   err.details = errors;
   return err;
 }
+
+// End of payments.validation.js
