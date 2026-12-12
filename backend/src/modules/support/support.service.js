@@ -480,3 +480,5 @@ export const supportService = defaultSupportService;
 export default defaultSupportService;
 
 // Service: Context-grounded support with a deterministic fallback and complaint escalation.
+
+// End of support.service.js
