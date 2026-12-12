@@ -13,5 +13,9 @@ describe('Payment entry points', () => {
 
     const helper = await read('frontend/src/lib/razorpay.js');
     assert.match(helper, /PAYMENT_BROWSER_UNSUPPORTED/);
+
+    const orders = await read('frontend/src/apps/customer/pages/OrdersPage.jsx');
+    assert.match(orders, /getPaymentBrowserWarning/);
+    assert.match(orders, /setPaymentError\(browserWarning\)/);
   });
 });

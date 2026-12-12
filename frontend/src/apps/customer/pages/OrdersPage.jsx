@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../../lib/api.js';
 import { buildPaymentCallbackUrl, openRazorpayCheckout } from '../../../lib/razorpay.js';
+import { getPaymentBrowserWarning } from '../../../lib/paymentBrowser.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCustomerUI } from '../CustomerUI.jsx';
 import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
@@ -78,6 +79,11 @@ export default function OrdersPage() {
 
   const payNow = async (order) => {
     if (payingId) return;
+    const browserWarning = getPaymentBrowserWarning();
+    if (browserWarning) {
+      setPaymentError(browserWarning);
+      return;
+    }
     setPayingId(order.id);
     setPaymentError('');
     try {
