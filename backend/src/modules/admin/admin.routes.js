@@ -50,3 +50,5 @@ const defaultAdminRouter = createAdminRouter();
 export default defaultAdminRouter;
 
 // Routes: Admin-only control centre with role checked on every request.
+
+// End of admin.routes.js
