@@ -503,3 +503,5 @@ export function buildTrackingTimeline(order) {
     };
   });
 }
+
+// End of intelligence.js
