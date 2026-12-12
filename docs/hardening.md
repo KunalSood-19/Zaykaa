@@ -174,7 +174,7 @@ to a 44 px touch target on coarse pointers.
 ## Verification
 
 ```bash
-cd backend && npm test     # 428 tests
+cd backend && npm test     # 437 tests
 cd frontend && npm run build
 curl -i http://localhost:3000/api/health
 ```
