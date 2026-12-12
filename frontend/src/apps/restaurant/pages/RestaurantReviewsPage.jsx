@@ -254,3 +254,5 @@ export default function RestaurantReviewsPage() {
     </div>
   );
 }
+
+// End of RestaurantReviewsPage.jsx
