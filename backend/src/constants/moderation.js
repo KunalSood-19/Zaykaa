@@ -159,3 +159,5 @@ export function assessRisk({ rating = 0, ratingCount = 0, openComplaints = 0, cr
     reasons,
   };
 }
+
+// End of moderation.js
