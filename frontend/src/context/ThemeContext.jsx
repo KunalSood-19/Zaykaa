@@ -54,3 +54,5 @@ export function useTheme() {
 }
 
 // Theme Context: Exposes current active theme and toggle action across portal views.
+
+// End of ThemeContext.jsx
