@@ -290,3 +290,5 @@ export default function DeliveryAuthModal({ open, initialTab = 'login' }) {
     </div>
   );
 }
+
+// End of DeliveryAuthModal.jsx
