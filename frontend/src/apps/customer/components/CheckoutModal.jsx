@@ -11,7 +11,7 @@ import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCart } from '../../../context/CartContext.jsx';
 import Icon from '../../../components/Icon.jsx';
 
-export default function CheckoutModal({ open, onClose, onPlaced }) {
+export default function CheckoutModal({ open, targetRestaurantId = null, onClose, onPlaced }) {
   const cart = useCart();
   const { isAuthenticated, user } = useAuth();
   const [street, setStreet] = useState('');
@@ -85,8 +85,25 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
   if (!open) return null;
 
   // After the order is created the cart is emptied; keep showing the snapshot
-  // of the order the customer is paying for.
-  const summary = cart.items.length ? cart : placedSummary || cart;
+  // of the order(s) the customer is paying for.
+  const activeGroups = targetRestaurantId
+    ? cart.groups.filter((g) => String(g.restaurantId) === String(targetRestaurantId))
+    : cart.groups;
+  const activeTotal = activeGroups.reduce((s, g) => s + (g.total || 0), 0);
+  const activeCount = activeGroups.reduce((s, g) => s + (g.itemCount || 0), 0);
+  const activeSummary = activeGroups.length
+    ? {
+        groups: activeGroups,
+        restaurantName:
+          activeGroups.length > 1
+            ? `${activeGroups.length} restaurants`
+            : activeGroups[0]?.restaurantName || 'Restaurant',
+        itemCount: activeCount,
+        total: activeTotal,
+        items: activeGroups.flatMap((g) => g.items),
+      }
+    : null;
+  const summary = activeSummary || placedSummary || cart;
 
   const shareLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -113,7 +130,7 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!cart.items.length) {
+    if (!activeGroups.length) {
       setError('Your cart is empty. Please add items to checkout.');
       return;
     }
@@ -136,73 +153,98 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
 
     setSubmitting(true);
     setError('');
-    setStage('Creating your order…');
-    let createdOrder = null;
+    const groups = activeGroups;
+    setStage(groups.length > 1 ? `Creating ${groups.length} orders…` : 'Creating your order…');
+
+    const createdOrders = [];
+    const paidOrders = [];
     try {
-      const response = await api.createOrder({
-        restaurantId: cart.restaurantId,
-        items: cart.items.map((item) => ({ itemId: item.itemId, quantity: item.quantity })),
-        deliveryAddress: {
-          street: street.trim(),
-          city: city.trim(),
-          pincode: pincode.trim(),
-          ...(coords ? { location: coords } : {}),
-        },
-      });
-      if (!response?.success || !response.data) {
-        throw new Error(response?.error?.message || 'Failed to place order.');
+      const deliveryAddress = {
+        street: street.trim(),
+        city: city.trim(),
+        pincode: pincode.trim(),
+        ...(coords ? { location: coords } : {}),
+      };
+
+      for (const group of groups) {
+        const response = await api.createOrder({
+          restaurantId: group.restaurantId,
+          items: group.items.map((item) => ({ itemId: item.itemId, quantity: item.quantity })),
+          deliveryAddress,
+        });
+        if (!response?.success || !response.data) {
+          throw new Error(response?.error?.message || `Failed to place order for ${group.restaurantName}.`);
+        }
+        createdOrders.push(response.data);
       }
-      createdOrder = response.data;
 
-      // Keep a snapshot of what was ordered: the cart is cleared next so a
-      // retry cannot create a second order, but the dialog must still show the
-      // amount being paid instead of an empty ₹0.00 summary.
+      // Keep a snapshot of what was ordered before clearing those groups from cart.
       setPlacedSummary({
-        restaurantName: cart.restaurantName,
-        itemCount: cart.itemCount,
-        total: cart.total,
-        items: cart.items,
+        groups,
+        restaurantName:
+          groups.length > 1 ? `${groups.length} restaurants` : groups[0]?.restaurantName,
+        itemCount: activeCount,
+        total: activeTotal,
+        items: groups.flatMap((g) => g.items),
       });
 
-      // The order now exists. Clearing the cart here prevents a retry from
-      // creating a second order if the payment is cancelled.
-      cart.clearCart();
+      if (targetRestaurantId) {
+        cart.removeRestaurant(targetRestaurantId);
+      } else {
+        cart.clearCart();
+      }
 
-      setStage('Opening secure payment…');
       const config = await api.getPaymentConfig();
       if (!config?.enabled) {
-        // No keys on this deployment: keep the order, but be explicit that it is
-        // unpaid. This is a real state, not a simulated payment.
-        showToast('Order saved as unpaid — online payments are not configured.', 'info');
+        showToast(
+          createdOrders.length > 1
+            ? `${createdOrders.length} separate orders saved as unpaid — online payments are not configured.`
+            : 'Order saved as unpaid — online payments are not configured.',
+          'info'
+        );
         setStage('');
-        onPlaced(createdOrder);
+        onPlaced(createdOrders.length === 1 ? createdOrders[0] : createdOrders);
         return;
       }
 
-      const intent = await api.createPaymentIntent(createdOrder.id);
-      const callback = await openRazorpayCheckout({
-        keyId: intent.keyId || config.keyId,
-        razorpayOrderId: intent.razorpayOrderId,
-        amount: intent.amount,
-        currency: intent.currency || 'INR',
-        description: `Order #${createdOrder.id}`,
-        prefill: {
-          name: user?.name || '',
-          email: user?.email || '',
-          contact: user?.phone || '',
-        },
-        notes: { orderId: createdOrder.id },
-        callbackUrl: buildPaymentCallbackUrl(createdOrder.id),
-      });
+      // Pay each restaurant order separately in sequence so each restaurant
+      // receives its own verified payment intent.
+      for (let idx = 0; idx < createdOrders.length; idx += 1) {
+        const ord = createdOrders[idx];
+        setStage(
+          createdOrders.length > 1
+            ? `Paying order ${idx + 1} of ${createdOrders.length}: ${ord.restaurantName} (₹${Number(ord.pricing?.total || 0).toFixed(2)})…`
+            : 'Opening secure payment…'
+        );
+        const intent = await api.createPaymentIntent(ord.id);
+        const callback = await openRazorpayCheckout({
+          keyId: intent.keyId || config.keyId,
+          razorpayOrderId: intent.razorpayOrderId,
+          amount: intent.amount,
+          currency: intent.currency || 'INR',
+          description: `${ord.restaurantName} • Order #${ord.id}`,
+          prefill: {
+            name: user?.name || '',
+            email: user?.email || '',
+            contact: user?.phone || '',
+          },
+          notes: { orderId: ord.id },
+          callbackUrl: buildPaymentCallbackUrl(ord.id),
+        });
 
-      setStage('Confirming payment…');
-      const verified = await api.verifyPayment(createdOrder.id, callback);
+        setStage(`Confirming payment for ${ord.restaurantName}…`);
+        const verified = await api.verifyPayment(ord.id, callback);
+        paidOrders.push(verified?.order || ord);
+      }
+
       setStage('');
-      onPlaced(verified?.order || createdOrder);
+      onPlaced(paidOrders.length === 1 ? paidOrders[0] : paidOrders);
     } catch (err) {
-      const savedNote = createdOrder
-        ? ` Order ${createdOrder.id} is saved as unpaid — open My Orders to complete payment.`
-        : '';
+      const remaining = createdOrders.length - paidOrders.length;
+      const savedNote =
+        createdOrders.length > 0
+          ? ` ${paidOrders.length ? `${paidOrders.length} paid, ` : ''}${remaining} unpaid order${remaining === 1 ? '' : 's'} saved — open My Orders to complete payment.`
+          : '';
       setError(`${err.message || 'Unable to complete payment.'}${savedNote}`);
     } finally {
       setSubmitting(false);
@@ -245,33 +287,83 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
           <div className="checkout-summary-box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
               <h4 style={{ fontSize: 'var(--font-size-base)', fontWeight: 700 }}>
-                {summary.restaurantName || 'Restaurant'}
+                {summary.groups?.length > 1
+                  ? `${summary.groups.length} Separate Kitchen Orders`
+                  : summary.restaurantName || 'Restaurant'}
               </h4>
               <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
                 {summary.itemCount} {summary.itemCount === 1 ? 'item' : 'items'}
               </span>
             </div>
             <div>
-              {summary.items.map((item) => {
-                const lineTotal =
-                  (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
-                return (
-                  <div
-                    key={item.itemId}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: 'var(--font-size-sm)',
-                      marginBottom: '0.35rem',
-                    }}
-                  >
-                    <span style={{ color: 'var(--color-text-main)', fontWeight: 500 }}>
-                      {item.quantity} × {item.name}
-                    </span>
-                    <span style={{ fontWeight: 600 }}>₹{lineTotal.toFixed(2)}</span>
-                  </div>
-                );
-              })}
+              {summary.groups?.length > 1
+                ? summary.groups.map((group) => (
+                    <div
+                      key={group.restaurantId}
+                      style={{
+                        padding: '0.6rem 0',
+                        borderBottom: '1px solid var(--color-border-light)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          color: 'var(--color-primary)',
+                          marginBottom: '0.3rem',
+                        }}
+                      >
+                        <span>{group.restaurantName}</span>
+                        <span>Pay ₹{Number(group.total || 0).toFixed(2)}</span>
+                      </div>
+                      {group.items.map((item) => {
+                        const lineTotal =
+                          (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
+                        return (
+                          <div
+                            key={`${group.restaurantId}-${item.itemId}`}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              fontSize: 'var(--font-size-sm)',
+                              marginBottom: '0.25rem',
+                            }}
+                          >
+                            <span style={{ color: 'var(--color-text-main)', fontWeight: 500 }}>
+                              {item.quantity} × {item.name}
+                            </span>
+                            <span style={{ fontWeight: 600 }}>₹{lineTotal.toFixed(2)}</span>
+                          </div>
+                        );
+                      })}
+                      <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
+                        Includes ₹{Number(group.deliveryFee || 0).toFixed(0)} delivery + ₹{Number(group.tax || 0).toFixed(2)} GST
+                      </div>
+                    </div>
+                  ))
+                : summary.items.map((item) => {
+                    const lineTotal =
+                      (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
+                    return (
+                      <div
+                        key={item.itemId}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: 'var(--font-size-sm)',
+                          marginBottom: '0.35rem',
+                        }}
+                      >
+                        <span style={{ color: 'var(--color-text-main)', fontWeight: 500 }}>
+                          {item.quantity} × {item.name}
+                        </span>
+                        <span style={{ fontWeight: 600 }}>₹{lineTotal.toFixed(2)}</span>
+                      </div>
+                    );
+                  })}
             </div>
             <div
               style={{
@@ -284,7 +376,11 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
                 borderTop: '1px dashed var(--color-border)',
               }}
             >
-              <span>Authoritative Total to Pay</span>
+              <span>
+                {summary.groups?.length > 1
+                  ? `Combined Total (${summary.groups.length} Separate Payments)`
+                  : 'Authoritative Total to Pay'}
+              </span>
               <span id="checkout-total-val" style={{ color: 'var(--color-primary)' }}>
                 ₹{summary.total.toFixed(2)}
               </span>
@@ -418,7 +514,11 @@ export default function CheckoutModal({ open, onClose, onPlaced }) {
                 disabled={submitting}
               >
                 <span id="checkout-submit-text">
-                  {submitting ? stage || 'Processing…' : `Pay ₹${summary.total.toFixed(2)}`}
+                  {submitting
+                    ? stage || 'Processing…'
+                    : summary.groups?.length > 1
+                      ? `Pay ${summary.groups.length} Separate Orders`
+                      : `Pay ₹${summary.total.toFixed(2)}`}
                 </span>
               </button>
               {submitting && (
