@@ -173,3 +173,5 @@ export function useRestaurantWorkspace() {
   }
   return context;
 }
+
+// End of RestaurantWorkspace.jsx
