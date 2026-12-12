@@ -156,3 +156,5 @@ export class RazorpayClient {
 
 const defaultRazorpayClient = new RazorpayClient();
 export default defaultRazorpayClient;
+
+// End of razorpay.client.js
