@@ -57,3 +57,5 @@ export function verifyWebhookSignature({ rawBody, signature, secret }) {
   const expected = createHmac('sha256', secret).update(rawBody).digest('hex');
   return safeEqual(expected, signature);
 }
+
+// End of payments.signature.js
