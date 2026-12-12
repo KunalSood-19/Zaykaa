@@ -1,27 +1,37 @@
 import Icon from '../../../components/Icon.jsx';
 import { resolveRestaurantImage } from '../lib/restaurantImage.js';
 
-const dietaryLabels = {
-  veg: 'Veg',
-  nonveg: 'Non-Veg',
-  egg: 'Egg',
-  vegan: 'Vegan',
-  jain: 'Jain',
-};
+function resolveEmblem(restaurant) {
+  if (restaurant?.isVegOnly) {
+    return { tone: 'is-green', icon: 'leaf' };
+  }
+  const cuisines = Array.isArray(restaurant?.cuisines)
+    ? restaurant.cuisines.join(' ').toLowerCase()
+    : '';
+  if (cuisines.includes('south indian') || cuisines.includes('healthy')) {
+    return { tone: 'is-green', icon: 'leaf' };
+  }
+  if (cuisines.includes('fast food') || cuisines.includes('burger') || cuisines.includes('pizza') || cuisines.includes('chinese')) {
+    return { tone: 'is-gold', icon: 'chefHat' };
+  }
+  return { tone: 'is-terracotta', icon: 'chefHat' };
+}
 
 export default function RestaurantCard({ restaurant, favourite, onToggleFavourite, onOpen }) {
   const isOpen = Boolean(restaurant.isOpen);
   const rating = restaurant.rating ? Number(restaurant.rating).toFixed(1) : '4.5';
-  const ratingCount = restaurant.ratingCount
-    ? restaurant.ratingCount >= 1000
-      ? `(${(restaurant.ratingCount / 1000).toFixed(1)}k)`
-      : `(${restaurant.ratingCount})`
-    : '(1.2k)';
   const deliveryTime = restaurant.deliveryTimeEstimate || `${restaurant.deliveryTimeMinutes || 30} min`;
-  const deliveryFeeText =
-    restaurant.deliveryFee === 20 || restaurant.name === 'Spice Garden'
+  const distanceLabel = restaurant.distanceKm ? `${Number(restaurant.distanceKm).toFixed(1)} km` : deliveryTime;
+  const costLabel = restaurant.costForTwo
+    ? `₹${restaurant.costForTwo} for two`
+    : restaurant.deliveryFee === 20 || restaurant.name === 'Spice Garden'
       ? '₹20 delivery'
       : 'Free delivery';
+  const cuisinesText =
+    Array.isArray(restaurant.cuisines) && restaurant.cuisines.length
+      ? restaurant.cuisines.slice(0, 2).join('  •  ')
+      : 'North Indian';
+  const emblem = resolveEmblem(restaurant);
 
   return (
     <article
@@ -46,14 +56,19 @@ export default function RestaurantCard({ restaurant, favourite, onToggleFavourit
           loading="lazy"
           onError={(event) => {
             event.currentTarget.onerror = null;
-            event.currentTarget.src = '/images/hero-dish.jpg';
+            event.currentTarget.src = '/images/royal-hero-biryani.jpg';
           }}
         />
         <div className="card-media-overlay" />
         <div className="card-media-top">
-          <div className="card-status-badges">
+          <div className="card-floating-left">
+            <span className="card-floating-rating" title="Customer Rating">
+              <span className="star-icon">★</span>
+              <span>{rating}</span>
+              <span className="floating-sep">|</span>
+              <span>{distanceLabel}</span>
+            </span>
             {!isOpen && <span className="badge-pill badge-closed">Closed</span>}
-            {restaurant.isVegOnly && <span className="badge-pill badge-veg-only">Pure Veg</span>}
           </div>
           <button
             type="button"
@@ -65,47 +80,31 @@ export default function RestaurantCard({ restaurant, favourite, onToggleFavourit
               onToggleFavourite(restaurant.id);
             }}
           >
-            <Icon name="heart" fill={favourite ? '#B8862B' : 'none'} />
+            <Icon name="heart" size={18} fill={favourite ? '#B54C20' : 'none'} />
           </button>
         </div>
       </div>
 
-      <div className="card-content">
-        <div className="card-title-row">
+      <div className="card-compact-footer">
+        <span className={`card-emblem-circle ${emblem.tone}`} aria-hidden="true">
+          <Icon name={emblem.icon} size={19} />
+        </span>
+
+        <div className="card-info-main">
           <h3 className="restaurant-name" title={restaurant.name}>
             {restaurant.name}
           </h3>
+          <p className="restaurant-cuisines" title={cuisinesText}>
+            {cuisinesText}
+          </p>
         </div>
-        <p className="restaurant-cuisines">
-          {Array.isArray(restaurant.cuisines) && restaurant.cuisines.length
-            ? restaurant.cuisines.join(', ')
-            : 'North Indian'}
-        </p>
-        {Array.isArray(restaurant.dietaryTags) && restaurant.dietaryTags.length > 0 && (
-          <div className="card-dietary-tags">
-            {restaurant.dietaryTags.slice(0, 3).map((tag) => (
-              <span key={tag} className={`dietary-badge is-${tag}`}>
-                {dietaryLabels[tag] || tag}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="card-meta-row">
-          <div className="meta-rating" title="Customer Rating">
-            <span className="star-icon">★</span>
-            <span className="rating-val">{rating}</span>
-            <span className="rating-count">{ratingCount}</span>
-          </div>
-          <span className="meta-dot">•</span>
-          <div className="meta-time" title="Estimated delivery time">
+
+        <div className="card-info-meta">
+          <span className="meta-time" title="Estimated delivery time">
+            <Icon name="clock" size={13} />
             <span>{deliveryTime}</span>
-          </div>
-        </div>
-        <div className="card-bottom-row">
-          <span className={`meta-delivery-fee ${deliveryFeeText === 'Free delivery' ? 'fee-free' : ''}`}>
-            {deliveryFeeText}
           </span>
-          <span className="card-action-link">View Menu →</span>
+          <span className="meta-cost">{costLabel}</span>
         </div>
       </div>
     </article>
