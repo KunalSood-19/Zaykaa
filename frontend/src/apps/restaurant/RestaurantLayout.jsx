@@ -161,3 +161,5 @@ export default function RestaurantLayout({ children }) {
     </div>
   );
 }
+
+// End of RestaurantLayout.jsx
