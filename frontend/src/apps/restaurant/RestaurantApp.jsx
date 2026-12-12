@@ -58,3 +58,5 @@ export default function RestaurantApp() {
     </ThemeProvider>
   );
 }
+
+// End of RestaurantApp.jsx
