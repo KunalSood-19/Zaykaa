@@ -351,3 +351,5 @@ export const complaintService = defaultComplaintService;
 export default defaultComplaintService;
 
 // Summary: Order-linked complaints with resolution history and admin audit.
+
+// End of complaint.service.js
