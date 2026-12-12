@@ -10,3 +10,5 @@ createRoot(document.getElementById('root')).render(
     <LandingApp />
   </StrictMode>
 );
+
+// End of landing.jsx
