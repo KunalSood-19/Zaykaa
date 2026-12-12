@@ -21,9 +21,18 @@ export default function OrderConfirmationModal({ order, onClose, onTrack }) {
 
   if (!order) return null;
 
-  const address = order.deliveryAddress
-    ? `${order.deliveryAddress.street}, ${order.deliveryAddress.city} - ${order.deliveryAddress.pincode}`
+  const orders = Array.isArray(order) ? order : [order];
+  const primaryOrder = orders[0];
+  if (!primaryOrder) return null;
+
+  const isMulti = orders.length > 1;
+  const address = primaryOrder.deliveryAddress
+    ? `${primaryOrder.deliveryAddress.street}, ${primaryOrder.deliveryAddress.city} - ${primaryOrder.deliveryAddress.pincode}`
     : '';
+  const combinedTotal = orders.reduce(
+    (sum, row) => sum + Number(row.pricing?.total || 0),
+    0
+  );
 
   return (
     <div
@@ -39,7 +48,7 @@ export default function OrderConfirmationModal({ order, onClose, onTrack }) {
       <div className="modal-card confirmation-modal-card">
         <div className="confirmation-top-bar">
           <div className="confirmation-pill-tag">
-            <span className="pulse-beacon" /> Live Order
+            <span className="pulse-beacon" /> {isMulti ? `${orders.length} Live Orders` : 'Live Order'}
           </div>
           <button className="modal-close-btn" type="button" aria-label="Close confirmation" onClick={onClose}>
             <Icon name="close" />
@@ -56,43 +65,54 @@ export default function OrderConfirmationModal({ order, onClose, onTrack }) {
               </svg>
             </div>
           </div>
-          <h2 className="confirmation-title">Order Placed Successfully!</h2>
+          <h2 className="confirmation-title">
+            {isMulti ? `${orders.length} Orders Placed Successfully!` : 'Order Placed Successfully!'}
+          </h2>
           <p className="confirmation-subtitle">
-            Your culinary journey has begun. Kitchen is preparing your freshly made delights.
+            {isMulti
+              ? 'All kitchens have received your orders and started preparing your meals.'
+              : 'Your culinary journey has begun. Kitchen is preparing your freshly made delights.'}
           </p>
         </div>
 
         <div className="confirmation-body-scroll">
-          <div className="order-ticket-card">
-            <div className="ticket-row-header">
-              <div>
-                <span className="ticket-label">CANONICAL ORDER ID</span>
-                <div className="ticket-order-id-wrap">
-                  <span className="ticket-order-id">{order.id}</span>
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <span className="ticket-label">STATUS</span>
+          {orders.map((ord) => (
+            <div className="order-ticket-card" key={ord.id} style={{ marginBottom: '0.85rem' }}>
+              <div className="ticket-row-header">
                 <div>
-                  <span className={`status-badge badge-${(order.status || 'Placed').toLowerCase()}`}>
-                    <span className="status-indicator-dot" /> {order.status || 'Placed'}
-                  </span>
+                  <span className="ticket-label">CANONICAL ORDER ID</span>
+                  <div className="ticket-order-id-wrap">
+                    <span className="ticket-order-id">{ord.id}</span>
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <span className="ticket-label">STATUS</span>
+                  <div>
+                    <span className={`status-badge badge-${(ord.status || 'Placed').toLowerCase()}`}>
+                      <span className="status-indicator-dot" /> {ord.status || 'Placed'}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="ticket-divider" />
-            <div className="ticket-restaurant-row">
-              <div className="restaurant-avatar-chip">🍽️</div>
-              <div className="restaurant-info-text">
-                <div className="ticket-restaurant-name">{order.restaurantName || 'Restaurant'}</div>
-                <div className="ticket-time-eta">
-                  {order.timestamps?.createdAt
-                    ? `Placed ${formatDateTime(order.timestamps.createdAt)}`
-                    : 'Estimated delivery: 25–35 mins'}
+              <div className="ticket-divider" />
+              <div className="ticket-restaurant-row">
+                <div className="restaurant-avatar-chip">🍽️</div>
+                <div className="restaurant-info-text" style={{ flex: 1 }}>
+                  <div className="ticket-restaurant-name">{ord.restaurantName || 'Restaurant'}</div>
+                  <div className="ticket-time-eta">
+                    {ord.timestamps?.createdAt
+                      ? `Placed ${formatDateTime(ord.timestamps.createdAt)}`
+                      : 'Estimated delivery: 25–35 mins'}
+                  </div>
                 </div>
+                {isMulti && (
+                  <strong style={{ fontSize: '0.9rem', color: 'var(--color-primary)' }}>
+                    ₹{Number(ord.pricing?.total || 0).toFixed(2)}
+                  </strong>
+                )}
               </div>
             </div>
-          </div>
+          ))}
 
           <div className="confirmation-section-card">
             <div className="section-card-header">
@@ -106,44 +126,51 @@ export default function OrderConfirmationModal({ order, onClose, onTrack }) {
               <span>ITEMS SUMMARY</span>
             </div>
             <div className="confirmation-items-list">
-              {(order.items || []).map((item, index) => (
-                <div className="confirmation-item-row" key={`${item.itemId || item.name}-${index}`}>
-                  <div className="item-name-col">
-                    <span className="item-qty-tag">{item.quantity || 1}×</span>
-                    <span className="item-name-text">{item.name || 'Dish'}</span>
+              {orders.flatMap((ord) =>
+                (ord.items || []).map((item, index) => (
+                  <div className="confirmation-item-row" key={`${ord.id}-${item.itemId || item.name}-${index}`}>
+                    <div className="item-name-col">
+                      <span className="item-qty-tag">{item.quantity || 1}×</span>
+                      <span className="item-name-text">
+                        {item.name || 'Dish'}
+                        {isMulti ? ` (${ord.restaurantName})` : ''}
+                      </span>
+                    </div>
+                    <span className="item-price-text">
+                      ₹{((item.price || 0) * (item.quantity || 1)).toFixed(2)}
+                    </span>
                   </div>
-                  <span className="item-price-text">
-                    ₹{((item.price || 0) * (item.quantity || 1)).toFixed(2)}
-                  </span>
-                </div>
-              ))}
+                ))
+              )}
             </div>
             <div className="receipt-price-breakdown">
-              <div className="breakdown-row subtotal-row">
-                <span>Items Subtotal</span>
-                <span>₹{Number(order.pricing?.subtotal || 0).toFixed(2)}</span>
-              </div>
-              <div className="breakdown-row delivery-row">
-                <span>Delivery Partner Fee</span>
-                <span className="free-pill">
-                  {Number(order.pricing?.deliveryFee || 0) === 0
-                    ? 'FREE'
-                    : `₹${Number(order.pricing.deliveryFee).toFixed(2)}`}
-                </span>
-              </div>
               <div className="breakdown-row total-row">
                 <span className="total-label">Total Amount Paid / Due</span>
-                <span className="total-value">₹{Number(order.pricing?.total || 0).toFixed(2)}</span>
+                <span className="total-value">₹{combinedTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>
         </div>
 
         <div className="confirmation-footer-actions">
-          <button className="btn-primary confirmation-primary-btn" type="button" onClick={() => onTrack(order)}>
-            <span>Track Live Order Status</span>
-            <span aria-hidden="true">→</span>
-          </button>
+          {isMulti ? (
+            <button
+              className="btn-primary confirmation-primary-btn"
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate('/orders');
+              }}
+            >
+              <span>View &amp; Track All Orders</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          ) : (
+            <button className="btn-primary confirmation-primary-btn" type="button" onClick={() => onTrack(primaryOrder)}>
+              <span>Track Live Order Status</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          )}
           <button
             className="btn-outline confirmation-secondary-btn"
             type="button"
