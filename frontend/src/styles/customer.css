@@ -3890,3 +3890,1730 @@ button {
 }
 
 /* End of customer.css */
+
+
+/* ==============================================================================
+   ROYAL INDIAN REDESIGN LAYER — Forest Green, Ivory, Antique Gold & Terracotta
+   ============================================================================== */
+
+body.customer-portal {
+  --sidebar-width: 240px;
+  --background: #1C2C24;
+  --sidebar-background: #14241D;
+  --header-background: #192820;
+  --surface: #25372D;
+  --surface-elevated: #304238;
+
+  --royal-ivory: #F5E8D2;
+  --cream: #F8F0E3;
+  --parchment: #EFDEC3;
+
+  --primary: #B54C20;
+  --primary-hover: #963B17;
+
+  --gold: #D4AD72;
+  --gold-muted: #B69A70;
+
+  --text-primary: #F8F2E7;
+  --text-secondary: #C3C9C0;
+  --text-dark: #19251E;
+  --text-muted: #9BA79E;
+
+  --border: rgba(212, 173, 114, 0.25);
+
+  --font-script: 'Allura', cursive;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Bridge legacy portal variables so modals/drawers/subpages match automatically */
+  --color-bg: var(--background);
+  --color-sidebar: var(--sidebar-background);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-border-light: rgba(212, 173, 114, 0.16);
+  --color-border-hover: rgba(212, 173, 114, 0.45);
+  --color-text-main: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--gold-muted);
+  --color-primary: var(--gold);
+  --color-primary-hover: #E3BF87;
+  --color-primary-deep: var(--gold);
+  --color-primary-light: rgba(212, 173, 114, 0.14);
+  --color-primary-muted: rgba(212, 173, 114, 0.16);
+  --color-star: #D4AD72;
+
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+/* Complementary Royal Ivory Light Theme */
+html[data-theme="light"] body.customer-portal {
+  --background: #F8F0E3;
+  --sidebar-background: #F5E8D2;
+  --header-background: #FAF4E8;
+  --surface: #FFFDF9;
+  --surface-elevated: #EFDEC3;
+
+  --text-primary: #19251E;
+  --text-secondary: #38493F;
+  --text-dark: #19251E;
+  --text-muted: #5C6B61;
+  --border: rgba(182, 137, 66, 0.3);
+
+  --color-bg: var(--background);
+  --color-sidebar: var(--sidebar-background);
+  --color-surface: var(--surface);
+  --color-surface-hover: #F3E7D2;
+  --color-border: var(--border);
+  --color-text-main: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-primary: #B54C20;
+  --color-primary-hover: #963B17;
+  --color-primary-deep: #19251E;
+  --color-primary-light: rgba(181, 76, 32, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   Royal Navigation Sidebar
+   -------------------------------------------------------------------------- */
+body.customer-portal .app-sidebar {
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  background-color: var(--sidebar-background);
+  border-right: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0;
+  overflow: hidden;
+  transition: margin-left 0.22s ease, transform 0.25s ease;
+}
+
+@media (min-width: 901px) {
+  body.customer-portal .app-layout.sidebar-collapsed .app-sidebar {
+    margin-left: calc(-1 * var(--sidebar-width));
+  }
+}
+
+body.customer-portal .sidebar-brand {
+  padding: 1.4rem 1.25rem 1.1rem;
+  position: relative;
+  z-index: 2;
+}
+
+body.customer-portal .brand-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+body.customer-portal .brand-emblem-wrap {
+  width: auto;
+  height: auto;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-bottom: -0.25rem;
+}
+
+body.customer-portal .brand-title {
+  font-family: var(--font-script);
+  font-size: 2.35rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+
+body.customer-portal .brand-tagline {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--gold);
+  letter-spacing: 0.03em;
+  margin-top: 0.15rem;
+}
+
+body.customer-portal .sidebar-nav {
+  padding: 0.5rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  position: relative;
+  z-index: 2;
+  flex: 1;
+}
+
+body.customer-portal .sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.72rem 1rem;
+  border-radius: 12px;
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--royal-ivory);
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+html[data-theme="light"] body.customer-portal .sidebar-nav-item {
+  color: var(--text-dark);
+}
+
+body.customer-portal .sidebar-nav-item:hover {
+  background: rgba(212, 173, 114, 0.12);
+  color: var(--gold);
+}
+
+body.customer-portal .sidebar-nav-item.active {
+  background: linear-gradient(90deg, #E2BE84 0%, #CFA262 100%);
+  color: var(--text-dark);
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+body.customer-portal .sidebar-nav-item.active .nav-icon {
+  color: var(--primary);
+}
+
+.sidebar-culinary-art {
+  position: absolute;
+  left: 0;
+  bottom: 62px;
+  width: 100%;
+  height: 270px;
+  object-fit: cover;
+  object-position: center bottom;
+  opacity: 0.78;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 88%, transparent 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+html[data-theme="light"] .sidebar-culinary-art {
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+}
+
+body.customer-portal .sidebar-bottom {
+  padding: 0.85rem 0.9rem 1.1rem;
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(212, 173, 114, 0.12);
+}
+
+.sidebar-profile-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 14px;
+  background: rgba(37, 55, 45, 0.85);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  text-align: left;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+html[data-theme="light"] .sidebar-profile-card {
+  background: #FFFDF9;
+}
+
+.sidebar-profile-card:hover {
+  background: var(--surface-elevated);
+  border-color: var(--gold);
+}
+
+.sidebar-profile-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--text-dark);
+  font-weight: 800;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-profile-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-profile-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-profile-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.sidebar-profile-chevron {
+  color: var(--gold-muted);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Top Sticky Header
+   -------------------------------------------------------------------------- */
+body.customer-portal .app-main-area {
+  background-color: var(--background);
+  min-width: 0;
+  flex: 1;
+}
+
+body.customer-portal .app-header {
+  background: var(--header-background);
+  border-bottom: 1px solid var(--border);
+  height: 78px;
+  padding: 0 1.75rem;
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  backdrop-filter: none;
+}
+
+body.customer-portal .header-inner {
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header-left-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+body.customer-portal .sidebar-toggle-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--royal-ivory);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+html[data-theme="light"] body.customer-portal .sidebar-toggle-btn {
+  color: var(--text-dark);
+}
+
+body.customer-portal .sidebar-toggle-btn:hover {
+  background: var(--surface-elevated);
+  border-color: var(--gold);
+}
+
+body.customer-portal .header-location-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.42rem 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+body.customer-portal .header-location-pill:hover {
+  border-color: var(--gold);
+  background: var(--surface-elevated);
+}
+
+body.customer-portal .location-pin-icon {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.location-text-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.location-overline {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.location-city {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+body.customer-portal .location-drop-icon {
+  color: var(--text-muted);
+}
+
+/* Cream Pill Search Input */
+body.customer-portal .header-search-wrap {
+  flex: 1;
+  max-width: 500px;
+  position: relative;
+}
+
+.header-search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+body.customer-portal .header-search-wrap .search-icon {
+  position: absolute;
+  left: 1.1rem;
+  color: #5C6B61;
+  pointer-events: none;
+}
+
+body.customer-portal .header-search-input {
+  width: 100%;
+  height: 44px;
+  background: var(--cream);
+  color: var(--text-dark);
+  border: 1px solid rgba(212, 173, 114, 0.4);
+  border-radius: 999px;
+  padding: 0 4.6rem 0 2.75rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+body.customer-portal .header-search-input::placeholder {
+  color: #6B766E;
+}
+
+body.customer-portal .header-search-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(212, 173, 114, 0.22);
+}
+
+.search-kbd-hint {
+  position: absolute;
+  right: 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #5F6B63;
+  background: rgba(25, 37, 30, 0.08);
+  border: 1px solid rgba(25, 37, 30, 0.12);
+  border-radius: 6px;
+  padding: 0.15rem 0.45rem;
+  pointer-events: none;
+}
+
+.search-suggestions-card {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: var(--cream);
+  color: var(--text-dark);
+  border: 1px solid rgba(212, 173, 114, 0.45);
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  padding: 0.5rem;
+  z-index: 60;
+}
+
+.search-suggestions-header {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6A766D;
+  padding: 0.35rem 0.65rem;
+}
+
+.search-suggestion-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  color: var(--text-dark);
+  font-size: 0.86rem;
+  text-align: left;
+  transition: background-color 150ms ease;
+}
+
+.search-suggestion-row:hover,
+.search-suggestion-row.is-active {
+  background: var(--royal-ivory);
+}
+
+.suggestion-main {
+  font-weight: 600;
+  flex: 1;
+}
+
+.suggestion-meta {
+  font-size: 0.75rem;
+  color: #6A766D;
+}
+
+body.customer-portal .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+body.customer-portal .header-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--royal-ivory);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+html[data-theme="light"] body.customer-portal .header-icon-btn {
+  color: var(--text-dark);
+}
+
+body.customer-portal .header-icon-btn:hover {
+  background: var(--surface-elevated);
+  border-color: var(--gold);
+}
+
+body.customer-portal .notification-dot {
+  background: var(--primary);
+  border: 1.5px solid var(--header-background);
+  width: 8px;
+  height: 8px;
+  top: 7px;
+  right: 8px;
+}
+
+.header-cart-circle-btn {
+  position: relative;
+}
+
+.cart-count-pill {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #FFFDF9;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--header-background);
+}
+
+.header-avatar-btn {
+  padding: 0;
+}
+
+body.customer-portal .header-avatar-btn .avatar-circle {
+  width: 100%;
+  height: 100%;
+  background: var(--surface-elevated);
+  color: var(--gold);
+  font-size: 0.8rem;
+}
+
+.header-notif-wrap {
+  position: relative;
+}
+
+.notif-dropdown-card {
+  width: 245px;
+}
+
+/* --------------------------------------------------------------------------
+   Main Content Viewport
+   -------------------------------------------------------------------------- */
+body.customer-portal .view-viewport {
+  max-width: 1320px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.5rem 1.75rem 3rem;
+}
+
+/* --------------------------------------------------------------------------
+   Royal Hero Banner
+   -------------------------------------------------------------------------- */
+.royal-hero-banner {
+  position: relative;
+  background: var(--royal-ivory);
+  border-radius: 28px;
+  padding: 2.5rem 2.75rem;
+  min-height: 310px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);
+  align-items: center;
+  gap: 1.5rem;
+  overflow: hidden;
+  border: 1px solid rgba(212, 173, 114, 0.45);
+  box-shadow: 0 18px 40px rgba(8, 16, 12, 0.28);
+  margin-bottom: 1.35rem;
+}
+
+.hero-parchment-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-sun-motif {
+  position: absolute;
+  right: 12%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(181, 76, 32, 0.72) 0%, rgba(181, 76, 32, 0.45) 70%, transparent 100%);
+  opacity: 0.85;
+}
+
+.hero-palace-skyline {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 54%;
+  height: 100%;
+  color: rgba(25, 37, 30, 0.24);
+}
+
+.royal-hero-banner .hero-content {
+  position: relative;
+  z-index: 3;
+  max-width: 540px;
+}
+
+.royal-hero-banner .hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 3.6vw, 3.35rem);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--text-dark);
+  margin-bottom: 0.9rem;
+  letter-spacing: -0.015em;
+}
+
+.hero-title-line {
+  display: block;
+}
+
+.hero-title-spark {
+  display: inline-block;
+  margin-left: 0.4rem;
+  vertical-align: top;
+}
+
+.royal-hero-banner .hero-subtitle {
+  font-family: var(--font-sans);
+  font-size: clamp(0.92rem, 1.1vw, 1.02rem);
+  color: #3D4A42;
+  line-height: 1.55;
+  max-width: 440px;
+  margin-bottom: 1.5rem;
+  font-weight: 500;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.btn-royal-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--primary);
+  color: #FFFDF9;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.82rem 1.45rem;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(181, 76, 32, 0.28);
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.btn-royal-primary:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+.btn-royal-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: transparent;
+  color: var(--text-dark);
+  border: 1.5px solid rgba(25, 37, 30, 0.35);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.78rem 1.35rem;
+  border-radius: 999px;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.btn-royal-secondary:hover {
+  background: rgba(25, 37, 30, 0.06);
+  border-color: var(--text-dark);
+}
+
+.hero-visual-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-biryani-photo {
+  width: 100%;
+  max-width: 430px;
+  height: 265px;
+  object-fit: cover;
+  border-radius: 22px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 88% at 52% 52%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 88% 88% at 52% 52%, #000 62%, transparent 100%);
+  transition: transform 250ms ease;
+}
+
+.royal-hero-banner:hover .hero-biryani-photo {
+  transform: scale(1.02);
+}
+
+.hero-carousel-dots {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.15rem;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(25, 37, 30, 0.25);
+  transition: width 200ms ease, background-color 200ms ease;
+}
+
+.hero-dot.active {
+  width: 20px;
+  background: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   Quick-Access Feature Cards (4 Cream Cards)
+   -------------------------------------------------------------------------- */
+.quick-access-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.quick-feature-card {
+  background: var(--cream);
+  border: 1px solid rgba(212, 173, 114, 0.35);
+  border-radius: 18px;
+  padding: 0.95rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: left;
+  color: var(--text-dark);
+  box-shadow: 0 4px 12px rgba(8, 16, 12, 0.14);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.quick-feature-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 8px 18px rgba(8, 16, 12, 0.2);
+}
+
+.quick-feature-card.is-selected {
+  border-color: var(--primary);
+  background: var(--royal-ivory);
+}
+
+.quick-feature-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(212, 173, 114, 0.24);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quick-feature-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quick-feature-text strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.25;
+}
+
+.quick-feature-text span {
+  font-size: 0.78rem;
+  color: #5C6B61;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Signature Cuisine Discovery ("What are you craving today?")
+   -------------------------------------------------------------------------- */
+body.customer-portal .cuisine-strip-section {
+  margin-bottom: 2.25rem;
+}
+
+.craving-heading-wrap {
+  margin-bottom: 1.15rem;
+}
+
+.craving-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.55rem, 2.2vw, 1.9rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.2rem;
+}
+
+.craving-underline {
+  display: block;
+}
+
+.cuisine-carousel-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cuisine-arch-track {
+  display: flex;
+  align-items: stretch;
+  gap: 0.9rem;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 0.35rem 0.25rem;
+  width: 100%;
+}
+
+.cuisine-arch-track::-webkit-scrollbar {
+  display: none;
+}
+
+.category-card {
+  flex: 0 0 128px;
+  width: 128px;
+  height: 158px;
+  background: var(--surface);
+  border: 1px solid rgba(212, 173, 114, 0.28);
+  border-radius: 80px 80px 18px 18px;
+  padding: 0.65rem 0.55rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+html[data-theme="light"] .category-card {
+  background: #25372D;
+}
+
+.category-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold);
+}
+
+.category-card.active {
+  border: 2px solid var(--gold);
+  background: var(--surface-elevated);
+}
+
+.category-arch-media {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #25372D;
+}
+
+.category-food-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 220ms ease;
+}
+
+.category-card:hover .category-food-img {
+  transform: scale(1.06);
+}
+
+.category-label {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--cream);
+  white-space: nowrap;
+}
+
+.carousel-nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--royal-ivory);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 4;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.carousel-nav-btn:hover {
+  background: var(--gold);
+  color: var(--text-dark);
+}
+
+.carousel-prev {
+  margin-right: 0.55rem;
+}
+
+.carousel-next {
+  margin-left: 0.55rem;
+}
+
+/* --------------------------------------------------------------------------
+   Warm Ivory Restaurant Discovery Section
+   -------------------------------------------------------------------------- */
+.restaurants-discovery-surface {
+  background: var(--royal-ivory);
+  color: var(--text-dark);
+  border-radius: 28px;
+  padding: 2rem 2rem 2.25rem;
+  border: 1px solid rgba(212, 173, 114, 0.4);
+  box-shadow: 0 12px 30px rgba(8, 16, 12, 0.18);
+}
+
+.restaurants-discovery-surface .section-heading {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.2vw, 1.85rem);
+  font-weight: 700;
+  color: var(--text-dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.restaurants-discovery-surface .result-count-badge {
+  color: #5C6B61;
+  font-weight: 600;
+}
+
+.restaurants-discovery-surface .sort-select-native {
+  background: #FFFDF9;
+  color: var(--text-dark);
+  border: 1px solid rgba(25, 37, 30, 0.16);
+}
+
+.restaurants-discovery-surface .btn-link-action {
+  color: var(--text-dark);
+}
+
+.restaurants-discovery-surface .btn-link-action:hover {
+  color: var(--primary);
+}
+
+.restaurants-discovery-surface .dietary-bar {
+  margin-bottom: 1.35rem;
+}
+
+.restaurants-discovery-surface .dietary-pill,
+.restaurants-discovery-surface .dietary-chip {
+  background: #FFFDF9;
+  color: var(--text-dark);
+  border: 1px solid rgba(25, 37, 30, 0.15);
+}
+
+.restaurants-discovery-surface .dietary-pill.active,
+.restaurants-discovery-surface .dietary-chip.active {
+  background: var(--primary);
+  color: #FFFDF9;
+  border-color: var(--primary);
+}
+
+.restaurants-discovery-surface .restaurant-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 1.25rem;
+}
+
+.restaurants-discovery-surface .restaurant-card {
+  background: #FFFDF9;
+  border: 1px solid rgba(25, 37, 30, 0.1);
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgba(25, 37, 30, 0.08);
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.restaurants-discovery-surface .restaurant-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 26px rgba(25, 37, 30, 0.14);
+  border-color: var(--gold);
+}
+
+.restaurants-discovery-surface .restaurant-name {
+  font-family: var(--font-sans);
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.restaurants-discovery-surface .restaurant-cuisines,
+.restaurants-discovery-surface .rating-count,
+.restaurants-discovery-surface .meta-time,
+.restaurants-discovery-surface .meta-cost {
+  color: #5C6B61;
+}
+
+.restaurants-discovery-surface .meta-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.restaurants-discovery-surface .card-bottom-row {
+  border-top: 1px solid rgba(25, 37, 30, 0.08);
+}
+
+.restaurants-discovery-surface .card-action-link {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.card-floating-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.card-floating-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(255, 253, 249, 0.94);
+  color: var(--text-dark);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.card-floating-rating .star-icon {
+  color: #26794C;
+}
+
+.floating-sep {
+  color: #9BA79E;
+  font-weight: 400;
+}
+
+.restaurants-discovery-surface .btn-card-favourite {
+  background: rgba(255, 253, 249, 0.92);
+  color: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints (Tablet & Mobile)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .quick-access-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  body.customer-portal .app-header {
+    height: auto;
+    padding: 0.75rem 1rem;
+  }
+
+  body.customer-portal .header-inner {
+    flex-wrap: wrap;
+  }
+
+  body.customer-portal .header-search-wrap {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .royal-hero-banner {
+    grid-template-columns: 1fr;
+    padding: 1.75rem 1.5rem 2.25rem;
+  }
+
+  .hero-palace-skyline {
+    width: 100%;
+    opacity: 0.45;
+  }
+
+  .hero-biryani-photo {
+    max-width: 100%;
+    height: 220px;
+  }
+
+  .restaurants-discovery-surface {
+    padding: 1.35rem 1.1rem 1.75rem;
+    border-radius: 22px;
+  }
+}
+
+@media (max-width: 640px) {
+  body.customer-portal .view-viewport {
+    padding: 1rem 0.9rem 5.5rem;
+  }
+
+  body.customer-portal .header-location-pill {
+    display: none;
+  }
+
+  .search-kbd-hint {
+    display: none;
+  }
+
+  .quick-access-row {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .carousel-nav-btn {
+    display: none;
+  }
+
+  body.customer-portal .mobile-bottom-nav {
+    background: var(--sidebar-background);
+    border-top: 1px solid var(--border);
+  }
+
+  body.customer-portal .mob-nav-tab {
+    color: var(--text-muted);
+  }
+
+  body.customer-portal .mob-nav-tab.active {
+    color: var(--gold);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Top Rated Restaurants — Compact 3-Column Card & Inline Filter Bar
+   -------------------------------------------------------------------------- */
+.restaurants-discovery-surface .section-top-row {
+  margin-bottom: 0.75rem;
+  gap: 0.85rem;
+}
+
+.restaurants-discovery-surface .section-controls-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.dietary-inline-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.dietary-pill .pill-leaf-icon {
+  color: #4F7B43;
+}
+
+.dietary-pill.active .pill-leaf-icon {
+  color: #FFFDF9;
+}
+
+.controls-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(25, 37, 30, 0.16);
+  margin: 0 0.15rem;
+}
+
+.dietary-secondary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+}
+
+.dietary-secondary-bar .result-count-badge {
+  margin-left: auto;
+  font-size: 0.78rem;
+}
+
+.restaurants-discovery-surface .restaurant-cards-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+@media (max-width: 1120px) {
+  .restaurants-discovery-surface .restaurant-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .restaurants-discovery-surface .restaurant-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.restaurants-discovery-surface .card-media {
+  height: 158px;
+}
+
+.restaurants-discovery-surface .btn-card-favourite {
+  background: rgba(20, 36, 29, 0.45);
+  color: #FFFDF9;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.restaurants-discovery-surface .btn-card-favourite:hover {
+  background: rgba(20, 36, 29, 0.72);
+  transform: scale(1.06);
+}
+
+.restaurants-discovery-surface .btn-card-favourite.active {
+  background: rgba(255, 253, 249, 0.94);
+  color: var(--primary);
+}
+
+.restaurants-discovery-surface .card-floating-rating .star-icon {
+  color: #E59819;
+}
+
+.card-compact-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: #FFFDF9;
+}
+
+.card-emblem-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFDF9;
+  flex-shrink: 0;
+}
+
+.card-emblem-circle.is-terracotta {
+  background: #B54C20;
+}
+
+.card-emblem-circle.is-green {
+  background: #4F7B43;
+}
+
+.card-emblem-circle.is-gold {
+  background: #C99D5B;
+}
+
+.card-info-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-info-main .restaurant-name {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #19251E;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 0.12rem;
+}
+
+.card-info-main .restaurant-cuisines {
+  font-size: 0.78rem;
+  color: #6A766D;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.card-info-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.14rem;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.card-info-meta .meta-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #38493F;
+  white-space: nowrap;
+}
+
+.card-info-meta .meta-cost {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #19251E;
+  white-space: nowrap;
+}
+
+
+/* --------------------------------------------------------------------------
+   Banner Width, Hero Image Arrangement & Category Card Proportions Polish
+   -------------------------------------------------------------------------- */
+body.customer-portal .header-inner,
+body.customer-portal .view-viewport {
+  max-width: 1140px;
+}
+
+body.customer-portal .view-viewport {
+  padding: 1.35rem 1.5rem 2.75rem;
+}
+
+.royal-hero-banner {
+  padding: 2rem 2.25rem;
+  min-height: 268px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: 1.25rem;
+  border-radius: 24px;
+}
+
+.royal-hero-banner .hero-title {
+  font-size: clamp(2rem, 3.2vw, 2.95rem);
+  margin-bottom: 0.75rem;
+}
+
+.royal-hero-banner .hero-subtitle {
+  font-size: 0.94rem;
+  margin-bottom: 1.25rem;
+  max-width: 410px;
+}
+
+.hero-sun-motif {
+  width: 195px;
+  height: 195px;
+  right: 14%;
+  top: 46%;
+  opacity: 0.78;
+}
+
+.hero-palace-skyline {
+  width: 48%;
+  opacity: 0.85;
+}
+
+.hero-visual-stage {
+  height: 100%;
+  min-height: 235px;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.hero-biryani-photo {
+  width: 100%;
+  max-width: 390px;
+  height: 245px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 0;
+  -webkit-mask-image: radial-gradient(ellipse 80% 82% at 50% 54%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 82% at 50% 54%, #000 58%, transparent 100%);
+}
+
+.quick-access-row {
+  gap: 0.85rem;
+  margin-bottom: 1.75rem;
+}
+
+.quick-feature-card {
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+}
+
+.category-card {
+  flex: 0 0 116px;
+  width: 116px;
+  height: 144px;
+  border-radius: 70px 70px 16px 16px;
+  padding: 0.55rem 0.45rem 0.65rem;
+}
+
+.category-arch-media {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+}
+
+.restaurants-discovery-surface {
+  padding: 1.65rem 1.75rem 2rem;
+  border-radius: 24px;
+}
+
+
+/* --------------------------------------------------------------------------
+   Hero Banner Full-Bleed Right-Anchored Editorial Image Placement
+   -------------------------------------------------------------------------- */
+.royal-hero-banner {
+  background: #EFE3CC;
+  display: flex;
+  align-items: center;
+  min-height: 295px;
+  padding: 2.25rem 2.5rem;
+}
+
+.royal-hero-banner .hero-content {
+  position: relative;
+  z-index: 4;
+  max-width: 500px;
+}
+
+.hero-sun-motif {
+  right: 16%;
+  top: 42%;
+  width: 210px;
+  height: 210px;
+  z-index: 1;
+}
+
+.hero-palace-skyline {
+  right: 0;
+  bottom: 0;
+  width: 52%;
+  height: 100%;
+  z-index: 1;
+}
+
+.hero-visual-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+}
+
+.hero-biryani-photo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 66%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: 66% 58%;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 20%, #000 42%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 20%, #000 42%, #000 100%);
+}
+
+@media (max-width: 900px) {
+  .royal-hero-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.75rem 1.5rem 0;
+    min-height: auto;
+  }
+
+  .hero-visual-stage {
+    position: relative;
+    width: calc(100% + 3rem);
+    margin: 1rem -1.5rem 0;
+    height: 210px;
+    min-height: 210px;
+  }
+
+  .hero-biryani-photo {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    object-position: 62% 55%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   De-Cluttered Editorial Polish — Crisp Hero Split & 9-Up Cuisine Grid
+   -------------------------------------------------------------------------- */
+.royal-hero-banner {
+  background: #EFE3CC;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  min-height: 290px;
+  border-radius: 24px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+
+.royal-hero-banner .hero-content {
+  padding: 2.25rem 1.5rem 2.25rem 2.5rem;
+  max-width: 520px;
+  z-index: 3;
+}
+
+.hero-visual-stage {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  min-height: 290px;
+  z-index: 2;
+  display: block;
+}
+
+.hero-biryani-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 62% 52%;
+  mix-blend-mode: normal;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 100%);
+}
+
+.hero-carousel-dots {
+  right: 1.25rem;
+  bottom: 1rem;
+  background: rgba(245, 232, 210, 0.85);
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+}
+
+.quick-access-row {
+  gap: 1rem;
+  margin-bottom: 2.15rem;
+}
+
+body.customer-portal .cuisine-strip-section {
+  margin-bottom: 2.25rem;
+}
+
+@media (min-width: 1080px) {
+  .carousel-nav-btn {
+    display: none;
+  }
+
+  .cuisine-arch-track {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 0.7rem;
+    overflow: visible;
+    padding: 0.25rem 0;
+  }
+
+  .category-card {
+    width: 100%;
+    flex: initial;
+    height: 142px;
+  }
+
+  .category-arch-media {
+    width: 82px;
+    height: 82px;
+  }
+}
+
+.restaurants-discovery-surface {
+  padding: 1.85rem 2rem 2.25rem;
+}
+
+.restaurants-discovery-surface .section-top-row {
+  margin-bottom: 1.35rem;
+}
+
+@media (max-width: 900px) {
+  .royal-hero-banner {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+
+  .royal-hero-banner .hero-content {
+    padding: 1.75rem 1.5rem 1rem;
+  }
+
+  .hero-visual-stage {
+    width: 100%;
+    margin: 0;
+    min-height: 210px;
+    height: 210px;
+  }
+
+  .hero-biryani-photo {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Multi-Restaurant Cart Grouping
+   -------------------------------------------------------------------------- */
+.cart-restaurant-group {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.cart-restaurant-group:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.cart-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.cart-group-title {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+
+html[data-theme="light"] .cart-group-title {
+  color: var(--primary);
+}
+
+.cart-group-remove {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cart-group-remove:hover {
+  color: #ef4444;
+}
+
+.cart-group-pay {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #FFFDF9;
+  background: var(--primary);
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.cart-group-pay:hover {
+  background: var(--primary-hover);
+}
