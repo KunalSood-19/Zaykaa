@@ -714,3 +714,5 @@ export const adminService = defaultAdminService;
 export default defaultAdminService;
 
 // Summary: Composes trust, complaint, suspension and audit services for admins.
+
+// End of admin.service.js
