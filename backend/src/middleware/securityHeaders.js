@@ -23,3 +23,5 @@ export function createSecurityHeaders({ production = process.env.NODE_ENV === 'p
 }
 
 export default createSecurityHeaders;
+
+// End of securityHeaders.js
