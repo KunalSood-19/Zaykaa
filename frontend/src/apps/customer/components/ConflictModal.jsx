@@ -39,3 +39,5 @@ export default function ConflictModal({ conflict, onCancel, onConfirm }) {
     </div>
   );
 }
+
+// End of ConflictModal.jsx
