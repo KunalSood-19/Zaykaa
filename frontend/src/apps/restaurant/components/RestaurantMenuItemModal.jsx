@@ -215,3 +215,5 @@ export default function RestaurantMenuItemModal({ open, item, saving, onClose, o
     </div>
   );
 }
+
+// End of RestaurantMenuItemModal.jsx
