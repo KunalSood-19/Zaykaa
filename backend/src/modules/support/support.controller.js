@@ -112,3 +112,5 @@ export class SupportController {
 const defaultSupportController = new SupportController();
 export const supportController = defaultSupportController;
 export default defaultSupportController;
+
+// End of support.controller.js
