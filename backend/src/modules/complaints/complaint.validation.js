@@ -119,3 +119,5 @@ export function validateComplaintUpdate(data) {
 export function isModerationSubject(value) {
   return Object.values(MODERATION_SUBJECT_TYPES).includes(value);
 }
+
+// End of complaint.validation.js
