@@ -91,3 +91,5 @@ export default function FavouritesPage() {
 }
 
 // Component View: Curated list of customer bookmarked restaurants with quick-order shortcuts.
+
+// End of FavouritesPage.jsx
