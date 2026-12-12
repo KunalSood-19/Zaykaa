@@ -748,3 +748,5 @@ export class PaymentService {
 
 const defaultPaymentService = new PaymentService();
 export default defaultPaymentService;
+
+// End of payments.service.js
