@@ -139,3 +139,5 @@ export function validateAppealDecision(data) {
 
   return { valid: errors.length === 0, errors };
 }
+
+// End of suspension.validation.js
