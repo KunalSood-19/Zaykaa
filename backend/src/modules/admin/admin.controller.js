@@ -284,3 +284,5 @@ export class AdminController {
 const defaultAdminController = new AdminController();
 export const adminController = defaultAdminController;
 export default defaultAdminController;
+
+// End of admin.controller.js
