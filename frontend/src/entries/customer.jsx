@@ -11,3 +11,5 @@ createRoot(document.getElementById('root')).render(
     <CustomerApp />
   </StrictMode>
 );
+
+// End of customer.jsx
