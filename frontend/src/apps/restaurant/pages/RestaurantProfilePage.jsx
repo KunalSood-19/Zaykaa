@@ -689,3 +689,5 @@ export default function RestaurantProfilePage() {
 }
 
 // Component View: Restaurant settings view for managing opening hours, contact info, and delivery range.
+
+// End of RestaurantProfilePage.jsx
