@@ -64,3 +64,5 @@ export class ComplaintController {
 const defaultComplaintController = new ComplaintController();
 export const complaintController = defaultComplaintController;
 export default defaultComplaintController;
+
+// End of complaint.controller.js
