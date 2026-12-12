@@ -49,3 +49,5 @@ export default function CustomerApp() {
     </ThemeProvider>
   );
 }
+
+// End of CustomerApp.jsx
