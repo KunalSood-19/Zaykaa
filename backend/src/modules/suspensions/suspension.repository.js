@@ -118,3 +118,5 @@ export const suspensionRepository = defaultSuspensionRepository;
 export default defaultSuspensionRepository;
 
 // Repository: Prevents duplicate active suspensions and keeps appeal records.
+
+// End of suspension.repository.js
