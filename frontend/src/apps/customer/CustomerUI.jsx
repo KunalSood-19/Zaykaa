@@ -42,7 +42,13 @@ export function CustomerUIProvider({ children }) {
       openRestaurant: setRestaurantId,
       openCart: () => setCartOpen(true),
       openCheckout: (targetRestaurantId = null) => {
-        setCheckoutRestaurantId(typeof targetRestaurantId === 'string' ? targetRestaurantId : null);
+        // Normalise ids so a numeric restaurant id still scopes the checkout to
+        // one kitchen instead of silently paying every group in the cart.
+        setCheckoutRestaurantId(
+          targetRestaurantId === null || targetRestaurantId === undefined
+            ? null
+            : String(targetRestaurantId)
+        );
         setCartOpen(false);
         setCheckoutOpen(true);
       },
