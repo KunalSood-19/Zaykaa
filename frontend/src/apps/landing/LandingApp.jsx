@@ -298,3 +298,5 @@ export default function LandingApp() {
     </div>
   );
 }
+
+// End of LandingApp.jsx
