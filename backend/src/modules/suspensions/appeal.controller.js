@@ -48,3 +48,5 @@ export class AppealController {
 const defaultAppealController = new AppealController();
 export const appealController = defaultAppealController;
 export default defaultAppealController;
+
+// End of appeal.controller.js
