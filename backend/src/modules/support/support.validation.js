@@ -111,3 +111,5 @@ export function validateEscalation(data, role) {
 
   return { valid: errors.length === 0, errors };
 }
+
+// End of support.validation.js
