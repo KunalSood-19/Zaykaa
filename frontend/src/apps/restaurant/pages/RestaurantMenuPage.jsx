@@ -288,3 +288,5 @@ export default function RestaurantMenuPage() {
 }
 
 // Component View: Dish inventory view allowing real-time price updates and out-of-stock toggling.
+
+// End of RestaurantMenuPage.jsx
