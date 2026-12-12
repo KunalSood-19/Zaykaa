@@ -88,3 +88,5 @@ export const SUPPORT_SYSTEM_PROMPT = [
   'If the user is upset, acknowledge it briefly and offer a human handoff.',
   'Keep replies under 90 words and use plain language.',
 ].join(' ');
+
+// End of support.js
