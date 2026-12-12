@@ -67,3 +67,5 @@ export default function AdminApp() {
 }
 
 // App: Admin-only portal. Registration is never offered here.
+
+// End of AdminApp.jsx
