@@ -32,3 +32,5 @@ export function createSupportRouter(
 
 const defaultSupportRouter = createSupportRouter();
 export default defaultSupportRouter;
+
+// End of support.routes.js
