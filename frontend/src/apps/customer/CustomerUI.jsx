@@ -18,6 +18,7 @@ export function CustomerUIProvider({ children }) {
   const [restaurantId, setRestaurantId] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutRestaurantId, setCheckoutRestaurantId] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authTab, setAuthTab] = useState('login');
   const [confirmationOrder, setConfirmationOrder] = useState(null);
@@ -40,7 +41,8 @@ export function CustomerUIProvider({ children }) {
     () => ({
       openRestaurant: setRestaurantId,
       openCart: () => setCartOpen(true),
-      openCheckout: () => {
+      openCheckout: (targetRestaurantId = null) => {
+        setCheckoutRestaurantId(typeof targetRestaurantId === 'string' ? targetRestaurantId : null);
         setCartOpen(false);
         setCheckoutOpen(true);
       },
@@ -71,10 +73,15 @@ export function CustomerUIProvider({ children }) {
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
       <CheckoutModal
         open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
+        targetRestaurantId={checkoutRestaurantId}
+        onClose={() => {
+          setCheckoutOpen(false);
+          setCheckoutRestaurantId(null);
+        }}
         onPlaced={(order) => {
           setConfirmationOrder(order);
           setCheckoutOpen(false);
+          setCheckoutRestaurantId(null);
         }}
       />
       <OrderConfirmationModal
