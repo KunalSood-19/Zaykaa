@@ -294,3 +294,5 @@ export default function AuthModal({ open, initialTab = 'login', onClose }) {
     </div>
   );
 }
+
+// End of AuthModal.jsx
