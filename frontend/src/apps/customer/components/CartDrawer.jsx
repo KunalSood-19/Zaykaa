@@ -24,7 +24,8 @@ export default function CartDrawer({ open, onClose }) {
 
   if (!open) return null;
 
-  const hasItems = cart.items.length > 0;
+  const hasItems = cart.groups.length > 0;
+  const groupCount = cart.groups.length;
 
   return (
     <div
@@ -42,7 +43,11 @@ export default function CartDrawer({ open, onClose }) {
           <div>
             <h3 className="cart-header-title">Your Cart</h3>
             <span id="cart-restaurant-name" className="cart-restaurant-subtitle">
-              {hasItems ? `from ${cart.restaurantName}` : ''}
+              {hasItems
+                ? groupCount > 1
+                  ? `${groupCount} restaurants • ${cart.itemCount} items`
+                  : `from ${cart.groups[0].restaurantName}`
+                : ''}
             </span>
           </div>
           <button
@@ -70,8 +75,8 @@ export default function CartDrawer({ open, onClose }) {
               Your Cart is Empty
             </h4>
             <p className="state-message" style={{ fontSize: '0.85rem' }}>
-              Good food is always a good idea! Add delicious dishes from any restaurant to start
-              building your order.
+              Good food is always a good idea! Add dishes from one or multiple restaurants to place
+              your orders together.
             </p>
             <button
               className="btn-primary"
@@ -87,41 +92,66 @@ export default function CartDrawer({ open, onClose }) {
         ) : (
           <div id="cart-content-view" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
             <div id="cart-items-container" className="cart-items-scroll">
-              {cart.items.map((item) => {
-                const lineTotal =
-                  (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
-                return (
-                  <div className="cart-item-row" key={item.itemId}>
-                    <div className="cart-item-info">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                        <span className={`veg-icon ${item.isVeg ? 'veg' : 'non-veg'}`} style={{ marginBottom: 0 }} />
-                        <span className="cart-item-name">{item.name}</span>
+              {cart.groups.map((group) => (
+                <div className="cart-restaurant-group" key={group.restaurantId}>
+                  <div className="cart-group-header">
+                    <span className="cart-group-title">{group.restaurantName}</span>
+                    {groupCount > 1 && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <button
+                          type="button"
+                          className="cart-group-pay"
+                          onClick={() => openCheckout(group.restaurantId)}
+                        >
+                          Pay ₹{group.total.toFixed(2)}
+                        </button>
+                        <button
+                          type="button"
+                          className="cart-group-remove"
+                          onClick={() => cart.removeRestaurant(group.restaurantId)}
+                        >
+                          Remove
+                        </button>
                       </div>
-                      <span className="cart-item-price">₹{item.price} each</span>
-                    </div>
-                    <div className="cart-stepper">
-                      <button
-                        className="stepper-btn"
-                        type="button"
-                        aria-label="Decrease quantity"
-                        onClick={() => cart.updateQuantity(item.itemId, -1)}
-                      >
-                        −
-                      </button>
-                      <span className="stepper-count">{item.quantity}</span>
-                      <button
-                        className="stepper-btn"
-                        type="button"
-                        aria-label="Increase quantity"
-                        onClick={() => cart.updateQuantity(item.itemId, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
-                    <div className="cart-item-total">₹{lineTotal.toFixed(2)}</div>
+                    )}
                   </div>
-                );
-              })}
+                  {group.items.map((item) => {
+                    const lineTotal =
+                      (Math.round((Number(item.price) || 0) * 100) * item.quantity) / 100;
+                    return (
+                      <div className="cart-item-row" key={`${group.restaurantId}-${item.itemId}`}>
+                        <div className="cart-item-info">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                            <span className={`veg-icon ${item.isVeg ? 'veg' : 'non-veg'}`} style={{ marginBottom: 0 }} />
+                            <span className="cart-item-name">{item.name}</span>
+                          </div>
+                          <span className="cart-item-price">₹{item.price} each</span>
+                        </div>
+                        <div className="cart-stepper">
+                          <button
+                            className="stepper-btn"
+                            type="button"
+                            aria-label="Decrease quantity"
+                            onClick={() => cart.updateQuantity(item.itemId, -1, group.restaurantId)}
+                          >
+                            −
+                          </button>
+                          <span className="stepper-count">{item.quantity}</span>
+                          <button
+                            className="stepper-btn"
+                            type="button"
+                            aria-label="Increase quantity"
+                            onClick={() => cart.updateQuantity(item.itemId, 1, group.restaurantId)}
+                          >
+                            +
+                          </button>
+                        </div>
+                        <div className="cart-item-total">₹{lineTotal.toFixed(2)}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
 
             <div className="bill-breakdown-card">
@@ -135,14 +165,16 @@ export default function CartDrawer({ open, onClose }) {
                   marginBottom: '0.25rem',
                 }}
               >
-                Bill Details
+                Bill Details {groupCount > 1 ? `(${groupCount} orders)` : ''}
               </div>
               <div className="bill-row">
                 <span>Item Total (Subtotal)</span>
                 <span id="cart-subtotal">₹{cart.subtotal.toFixed(2)}</span>
               </div>
               <div className="bill-row">
-                <span>Delivery Fee (Flat Rate CE-1)</span>
+                <span>
+                  Delivery Fee {groupCount > 1 ? `(₹40 × ${groupCount} kitchens)` : '(Flat Rate CE-1)'}
+                </span>
                 <span id="cart-delivery-fee">₹{cart.deliveryFee.toFixed(2)}</span>
               </div>
               <div className="bill-row">
@@ -163,9 +195,11 @@ export default function CartDrawer({ open, onClose }) {
                 className="btn-primary"
                 type="button"
                 style={{ width: '100%', padding: '0.85rem', fontSize: '1rem', justifyContent: 'center' }}
-                onClick={openCheckout}
+                onClick={() => openCheckout(null)}
               >
-                Proceed to Checkout • ₹{cart.total.toFixed(2)}
+                {groupCount > 1
+                  ? `Pay ${groupCount} Separate Orders • ₹${cart.total.toFixed(2)}`
+                  : `Proceed to Checkout • ₹${cart.total.toFixed(2)}`}
               </button>
               <button
                 type="button"
