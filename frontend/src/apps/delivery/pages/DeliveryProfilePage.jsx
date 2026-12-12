@@ -394,3 +394,5 @@ export default function DeliveryProfilePage() {
 }
 
 // Component View: Delivery courier profile settings displaying vehicle type and active status.
+
+// End of DeliveryProfilePage.jsx
