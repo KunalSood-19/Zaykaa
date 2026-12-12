@@ -235,7 +235,7 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
                 </h4>
                 <div className="menu-items-grid">
                   {row.items.map((item) => {
-                    const quantity = cart.quantityFor(item.itemId);
+                    const quantity = cart.quantityFor(item.itemId, restaurant?.id);
                     const available = item.isAvailable !== false && restaurant?.isOpen !== false;
                     return (
                       <div
@@ -262,7 +262,7 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
                                 type="button"
                                 className="stepper-btn"
                                 aria-label="Decrease quantity"
-                                onClick={() => cart.updateQuantity(item.itemId, -1)}
+                                onClick={() => cart.updateQuantity(item.itemId, -1, restaurant?.id)}
                               >
                                 −
                               </button>
@@ -271,7 +271,7 @@ export default function RestaurantModal({ restaurantId, onClose, onConflict }) {
                                 type="button"
                                 className="stepper-btn"
                                 aria-label="Increase quantity"
-                                onClick={() => cart.updateQuantity(item.itemId, 1)}
+                                onClick={() => cart.updateQuantity(item.itemId, 1, restaurant?.id)}
                               >
                                 +
                               </button>
