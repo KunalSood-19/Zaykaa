@@ -245,3 +245,5 @@ export default function ProfilePage() {
 }
 
 // Component View: Customer account profile editor managing contact info and delivery addresses.
+
+// End of ProfilePage.jsx
