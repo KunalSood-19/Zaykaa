@@ -56,7 +56,9 @@ describe('Public landing page', () => {
 describe('Customer dietary discovery UI', () => {
   test('shows prominent All, Veg and Non-Veg controls with advanced chips', async () => {
     const home = await read('frontend/src/apps/customer/pages/HomePage.jsx');
-    assert.match(home, /dietary-bar/);
+    // The prominent filters live in the inline group; the secondary chips bar
+    // appears only when a rating/cuisine filter is active.
+    assert.match(home, /dietary-(inline-group|bar)/);
     for (const label of ["'all', 'All'", "'veg', 'Veg'", "'nonveg', 'Non-Veg'"]) {
       assert.ok(home.includes(label), `expected ${label}`);
     }

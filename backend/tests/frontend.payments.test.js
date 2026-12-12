@@ -33,9 +33,11 @@ describe('Payments frontend contract', () => {
     assert.match(checkout, /openRazorpayCheckout,/);
     assert.match(checkout, /from '\.\.\/\.\.\/\.\.\/lib\/razorpay\.js'/);
     assert.match(checkout, /api\.createOrder\(/);
-    assert.match(checkout, /api\.createPaymentIntent\(createdOrder\.id\)/);
+    // Checkout may pay a single order (`createdOrder`) or loop over the
+    // per-restaurant orders (`ord`) when the cart spans multiple kitchens.
+    assert.match(checkout, /api\.createPaymentIntent\((?:createdOrder|ord)\.id\)/);
     assert.match(checkout, /openRazorpayCheckout\(\{/);
-    assert.match(checkout, /api\.verifyPayment\(createdOrder\.id, callback\)/);
+    assert.match(checkout, /api\.verifyPayment\((?:createdOrder|ord)\.id, callback\)/);
     // The order exists before payment, so a retry cannot duplicate it.
     assert.match(checkout, /cart\.clearCart\(\)/);
     // A stalled payment sheet must never trap the customer: it can be closed and
@@ -62,7 +64,7 @@ describe('Payments frontend contract', () => {
     assert.match(helper, /\/api\/payments\/callback/);
 
     const checkout = await read('frontend/src/apps/customer/components/CheckoutModal.jsx');
-    assert.match(checkout, /callbackUrl: buildPaymentCallbackUrl\(createdOrder\.id\)/);
+    assert.match(checkout, /callbackUrl: buildPaymentCallbackUrl\((?:createdOrder|ord)\.id\)/);
 
     const orders = await read('frontend/src/apps/customer/pages/OrdersPage.jsx');
     assert.match(orders, /callbackUrl: buildPaymentCallbackUrl\(order\.id\)/);
