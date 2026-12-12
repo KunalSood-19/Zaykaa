@@ -126,3 +126,5 @@ export function normalizeDietaryTags(tags) {
   }
   return [...unique];
 }
+
+// End of dietary.js
