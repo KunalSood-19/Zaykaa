@@ -750,3 +750,5 @@ const defaultPaymentService = new PaymentService();
 export default defaultPaymentService;
 
 // End of payments.service.js
+
+// Service: Reconciles Razorpay transaction states with internal order payment records.
