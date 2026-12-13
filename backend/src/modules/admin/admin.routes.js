@@ -52,3 +52,5 @@ export default defaultAdminRouter;
 // Routes: Admin-only control centre with role checked on every request.
 
 // End of admin.routes.js
+
+// Routes: Admin endpoints for platform oversight, moderation actions, and audit inspection.
