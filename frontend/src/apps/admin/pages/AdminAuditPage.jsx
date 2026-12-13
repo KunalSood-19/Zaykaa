@@ -126,3 +126,5 @@ export default function AdminAuditPage() {
 }
 
 // Page: Immutable audit trail of every administrative action.
+
+// Component View: Chronological table of recorded administrative actions and timestamps.
