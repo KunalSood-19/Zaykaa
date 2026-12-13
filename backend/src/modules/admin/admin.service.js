@@ -716,3 +716,5 @@ export default defaultAdminService;
 // Summary: Composes trust, complaint, suspension and audit services for admins.
 
 // End of admin.service.js
+
+// Service: Coordinates platform-wide moderation workflows, suspensions, and summary metrics.
