@@ -437,3 +437,5 @@ describe('Verified review service', () => {
     assert.equal(methods.includes('delete'), false);
   });
 });
+
+// Test Suite: Validates review creation eligibility and restaurant rating aggregation.
