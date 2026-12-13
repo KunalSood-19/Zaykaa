@@ -505,3 +505,5 @@ export function buildTrackingTimeline(order) {
 }
 
 // End of intelligence.js
+
+// Intelligence: Computes proximity estimates and dispatch priority metrics for active runs.
