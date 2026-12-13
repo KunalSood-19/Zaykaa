@@ -59,3 +59,5 @@ export function verifyWebhookSignature({ rawBody, signature, secret }) {
 }
 
 // End of payments.signature.js
+
+// Security: Performs constant-time HMAC SHA-256 verification for Razorpay signatures.
