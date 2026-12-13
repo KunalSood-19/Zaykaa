@@ -296,3 +296,5 @@ export default function AuthModal({ open, initialTab = 'login', onClose }) {
 }
 
 // End of AuthModal.jsx
+
+// Component: Tabbed authentication modal supporting login, signup, and password reset.
