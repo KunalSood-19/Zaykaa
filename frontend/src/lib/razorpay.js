@@ -199,3 +199,5 @@ export function closeActiveCheckout() {
 }
 
 // End of razorpay.js
+
+// Checkout: Dynamically loads and initializes the Razorpay Web Checkout SDK.
