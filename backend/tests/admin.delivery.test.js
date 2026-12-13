@@ -353,3 +353,5 @@ describe('Admin delivery dispatch', () => {
     assert.equal(notEligible.body.error.code, 'ORDER_NOT_ELIGIBLE');
   });
 });
+
+// Test Suite: Verifies administrative inspection and management of delivery partners.
