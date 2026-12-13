@@ -41,3 +41,5 @@ export default defaultReviewRouter;
 // Routes: Verified rating submission, correction, reply and public listing.
 
 // End of review.routes.js
+
+// Routes: Endpoints for submitting order ratings and querying restaurant feedback.
