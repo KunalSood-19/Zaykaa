@@ -179,3 +179,5 @@ export default function AdminOverviewPage() {
 }
 
 // Page: Trust overview with live counters and the latest audit trail.
+
+// Component View: Displays platform-wide order volume, revenue, and moderation counters.
