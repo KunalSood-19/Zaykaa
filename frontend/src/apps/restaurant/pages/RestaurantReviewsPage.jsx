@@ -256,3 +256,5 @@ export default function RestaurantReviewsPage() {
 }
 
 // End of RestaurantReviewsPage.jsx
+
+// Component View: Displays verified customer feedback and average rating breakdown.
