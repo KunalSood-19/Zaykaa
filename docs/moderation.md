@@ -111,3 +111,5 @@ The React admin portal is a fourth Vite entry served at `/admin`:
 
 `npm run test:admin:memory` drives the console end to end: sign-in, complaint
 resolution, dossier review, suspension, appeal overturn and audit verification.
+
+<!-- Reference: Documents suspension workflows, appeals lifecycle, and audit trail guarantees -->
