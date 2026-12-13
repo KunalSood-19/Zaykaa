@@ -188,3 +188,5 @@ export default function AdminAppealsPage() {
 }
 
 // Page: Appeal queue where overturning a decision restores access.
+
+// Component View: Surfaces user suspension appeals for administrative review.
