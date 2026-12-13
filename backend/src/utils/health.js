@@ -40,3 +40,5 @@ export function buildHealthReport({
 export default buildHealthReport;
 
 // End of health.js
+
+// Health: Reports runtime readiness and backing store connectivity status.
