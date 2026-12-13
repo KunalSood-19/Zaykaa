@@ -25,3 +25,5 @@ export function createSecurityHeaders({ production = process.env.NODE_ENV === 'p
 export default createSecurityHeaders;
 
 // End of securityHeaders.js
+
+// Security: Applies strict Content-Security-Policy and transport hardening headers.
