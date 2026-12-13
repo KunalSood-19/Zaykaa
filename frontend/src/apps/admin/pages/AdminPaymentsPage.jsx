@@ -337,3 +337,5 @@ export default function AdminPaymentsPage() {
     </main>
   );
 }
+
+// Component View: Lists payment transactions, statuses, and Razorpay reference IDs.
