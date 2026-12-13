@@ -150,3 +150,5 @@ export default function AdminLayout({ children }) {
 // Layout: Persistent navigation for the internal trust and safety console.
 
 // End of AdminLayout.jsx
+
+// Layout: Admin console shell providing navigation links, theme toggle, and header bar.
