@@ -217,3 +217,5 @@ describe('4. Security headers', () => {
     assert.equal(res.headers['cache-control'], undefined);
   });
 });
+
+// Test Suite: Confirms security header presence and rate limiter enforcement.
