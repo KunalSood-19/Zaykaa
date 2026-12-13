@@ -36,3 +36,5 @@ export function clearAuthDeepLink() {
 }
 
 // End of authDeepLink.js
+
+// Auth: Parses portal deep-link parameters for password reset and verification flows.
