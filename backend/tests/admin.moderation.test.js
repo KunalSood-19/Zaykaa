@@ -519,3 +519,5 @@ describe('Admin moderation workflow', () => {
     assert.equal(dossier.automaticAction, false);
   });
 });
+
+// Test Suite: Validates suspension enforcement, appeal handling, and audit logging.
