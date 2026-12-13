@@ -288,3 +288,5 @@ export default function AdminComplaintsPage() {
 }
 
 // Page: Complaint queue with audited resolution decisions.
+
+// Component View: Enables admins to inspect, filter, and resolve user complaints.
