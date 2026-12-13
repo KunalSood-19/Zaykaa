@@ -286,3 +286,5 @@ export const adminController = defaultAdminController;
 export default defaultAdminController;
 
 // End of admin.controller.js
+
+// Controller: Processes administrative governance requests and formats standardized API responses.
