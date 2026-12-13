@@ -110,3 +110,5 @@ export default function RestaurantCard({ restaurant, favourite, onToggleFavourit
     </article>
   );
 }
+
+// Component: Restaurant preview card showing rating, cuisine tags, and favorite toggle.
