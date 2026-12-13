@@ -73,3 +73,5 @@ export function getPaymentBrowserWarning(win = typeof window === 'undefined' ? n
 }
 
 export default getPaymentBrowserWarning;
+
+// Preflight: Detects restricted in-app webviews and insecure origins before checkout.
