@@ -66,3 +66,5 @@ export const complaintController = defaultComplaintController;
 export default defaultComplaintController;
 
 // End of complaint.controller.js
+
+// Controller: Handles complaint intake, status updates, and resolution responses.
