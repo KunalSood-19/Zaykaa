@@ -158,3 +158,5 @@ const defaultRazorpayClient = new RazorpayClient();
 export default defaultRazorpayClient;
 
 // End of razorpay.client.js
+
+// Client: Encapsulates authenticated HTTP requests to the Razorpay Orders API.
