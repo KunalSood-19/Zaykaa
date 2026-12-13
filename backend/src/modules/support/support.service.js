@@ -482,3 +482,5 @@ export default defaultSupportService;
 // Service: Context-grounded support with a deterministic fallback and complaint escalation.
 
 // End of support.service.js
+
+// Service: Manages support ticket threads, escalation rules, and automated replies.
