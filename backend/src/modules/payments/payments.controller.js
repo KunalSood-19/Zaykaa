@@ -139,3 +139,5 @@ const defaultPaymentController = new PaymentController();
 export default defaultPaymentController;
 
 // End of payments.controller.js
+
+// Controller: Coordinates checkout session creation and payment verification responses.
