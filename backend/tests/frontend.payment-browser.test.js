@@ -67,3 +67,5 @@ describe('Payment browser guard', () => {
     );
   });
 });
+
+// Test Suite: Verifies in-app browser and insecure origin detection before payment launch.
