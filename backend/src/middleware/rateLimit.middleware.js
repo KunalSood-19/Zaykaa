@@ -146,3 +146,5 @@ export const supportLimiter = createRateLimiter({
 export default createRateLimiter;
 
 // End of rateLimit.middleware.js
+
+// Middleware: Enforces sliding-window request throttling to protect sensitive endpoints.
