@@ -135,3 +135,5 @@ export default function PaymentCallbackPage() {
 }
 
 // End of PaymentCallbackPage.jsx
+
+// Component View: Handles post-payment redirect verification and order status sync.
