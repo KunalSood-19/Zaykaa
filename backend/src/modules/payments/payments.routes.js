@@ -65,3 +65,5 @@ const defaultPaymentRouter = createPaymentRouter();
 export default defaultPaymentRouter;
 
 // End of payments.routes.js
+
+// Routes: Razorpay order creation, callback verification, and webhook endpoints.
