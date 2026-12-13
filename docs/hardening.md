@@ -181,3 +181,5 @@ curl -i http://localhost:3000/api/health
 
 Expected: all tests pass, the build is clean, and the health response includes
 `database`, `version`, `commit` and an `X-Request-Id` header.
+
+<!-- Reference: Summarizes HTTP security headers, rate limiting, and operational safeguards -->
