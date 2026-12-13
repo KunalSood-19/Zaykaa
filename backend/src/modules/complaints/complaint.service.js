@@ -353,3 +353,5 @@ export default defaultComplaintService;
 // Summary: Order-linked complaints with resolution history and admin audit.
 
 // End of complaint.service.js
+
+// Service: Enforces complaint state transitions and links affected order references.
