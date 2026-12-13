@@ -168,3 +168,5 @@ reports success.
 - A paid order cannot be paid again; a different payment id is rejected.
 - Refund API calls are synchronous, but Razorpay may settle them asynchronously;
   the webhook keeps the order in sync.
+
+<!-- Reference: Covers Razorpay order creation, signature verification, and browser preflight checks -->
