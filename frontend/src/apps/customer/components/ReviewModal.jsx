@@ -322,3 +322,5 @@ export default function ReviewModal({ orderId, onClose }) {
 }
 
 // End of ReviewModal.jsx
+
+// Component: Interactive star-rating and comment form for completed orders.
