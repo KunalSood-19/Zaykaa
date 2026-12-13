@@ -34,3 +34,5 @@ const defaultSupportRouter = createSupportRouter();
 export default defaultSupportRouter;
 
 // End of support.routes.js
+
+// Routes: Support ticket and automated assistant conversation endpoints.
