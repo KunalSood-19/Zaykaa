@@ -99,3 +99,5 @@ cd backend
 npm test                       # includes the support API and contract suites
 npm run test:support:memory    # browser journey: sign in → ask → escalate
 ```
+
+<!-- Reference: Details support ticket lifecycle and automated assistant resolution flows -->
