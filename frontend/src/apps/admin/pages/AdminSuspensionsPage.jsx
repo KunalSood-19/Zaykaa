@@ -142,3 +142,5 @@ export default function AdminSuspensionsPage() {
 }
 
 // Page: Register of every suspension with its reason, duration and issuer.
+
+// Component View: Tracks suspended accounts and provides lift/reinstate controls.
