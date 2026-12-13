@@ -1112,3 +1112,5 @@ describe('Payments: checkout, refunds and webhooks', () => {
     assert.equal(finalOrder.payment.refunds[0].status, REFUND_STATUS.PROCESSED);
   });
 });
+
+// Test Suite: Tests payment order creation, HMAC signature verification, and callbacks.
