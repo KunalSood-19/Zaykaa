@@ -549,3 +549,5 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
     </div>
   );
 }
+
+// Component: Checkout confirmation dialog supporting Razorpay online and COD payments.
