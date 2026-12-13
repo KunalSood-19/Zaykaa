@@ -221,3 +221,5 @@ export default function CartDrawer({ open, onClose }) {
     </div>
   );
 }
+
+// Component: Slide-over cart drawer displaying line items, quantity controls, and totals.
