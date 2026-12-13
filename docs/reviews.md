@@ -73,3 +73,5 @@ reviews. Customer trust ratings come from private feedback and are never public.
 - Restaurant detail modal: verified reviews and restaurant replies.
 - Restaurant portal: **Guest Reviews** inbox with rating summary, sorting and
   one-time public replies.
+
+<!-- Reference: Outlines verified order review rules and aggregate rating calculations -->
