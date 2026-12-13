@@ -121,3 +121,5 @@ export function isModerationSubject(value) {
 }
 
 // End of complaint.validation.js
+
+// Validation: Validates complaint category, severity, and description length bounds.
