@@ -177,3 +177,5 @@ describe('Restaurant dietary discovery filters', () => {
     assert.deepEqual(restaurants.map((r) => r.id).sort(), ['a', 'd']);
   });
 });
+
+// Test Suite: Checks vegetarian/vegan dietary classification and menu filtering.
