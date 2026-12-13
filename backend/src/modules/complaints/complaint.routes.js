@@ -29,3 +29,5 @@ const defaultComplaintRouter = createComplaintRouter();
 export default defaultComplaintRouter;
 
 // End of complaint.routes.js
+
+// Routes: Endpoints for customer complaint submission and administrative triage.
