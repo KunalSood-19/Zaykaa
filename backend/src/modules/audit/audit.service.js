@@ -83,3 +83,5 @@ export default defaultAuditService;
 // Service: Central audit writer so no administrative action goes unrecorded.
 
 // End of audit.service.js
+
+// Service: Records structured actor, target, and action metadata for compliance tracking.
