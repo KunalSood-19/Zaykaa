@@ -247,7 +247,7 @@ export class PaymentService {
       throw httpError(409, 'ORDER_NOT_PAYABLE', 'This order cannot be paid in its current state');
     }
 
-    const amount = Number(order.pricing?.total);
+    const amount = Number(order.pricing?.payable ?? order.pricing?.total);
     if (!Number.isInteger(amount) || amount <= 0) {
       throw httpError(400, 'INVALID_PAYMENT_AMOUNT', 'Order total is not a valid payable amount');
     }

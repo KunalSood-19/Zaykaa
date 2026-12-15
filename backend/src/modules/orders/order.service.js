@@ -8,7 +8,9 @@ import defaultRestaurantRepository from '../restaurants/restaurant.repository.js
 import defaultDeliveryRepository from '../delivery/delivery.repository.js';
 import defaultMenuRepository from '../menus/menu.repository.js';
 import defaultCustomerRepository from '../customers/customer.repository.js';
+import defaultWalletService from '../wallet/wallet.service.js';
 import { ORDER_STATUS, CUSTOMER_CANCELLABLE_STATUSES, appendStatusHistory } from '../../constants/orderStatus.js';
+import { WALLET_REASONS } from '../../constants/rescue.js';
 import {
   PAYMENT_CURRENCY,
   PAYMENT_PROVIDER,
@@ -82,22 +84,24 @@ export class OrderService {
     restaurantRepository = defaultRestaurantRepository,
     deliveryRepository = defaultDeliveryRepository,
     menuRepository = defaultMenuRepository,
-    customerRepository = defaultCustomerRepository
+    customerRepository = defaultCustomerRepository,
+    walletService = defaultWalletService
   ) {
     this.orderRepository = orderRepository;
     this.restaurantRepository = restaurantRepository;
     this.deliveryRepository = deliveryRepository;
     this.menuRepository = menuRepository;
     this.customerRepository = customerRepository;
+    this.walletService = walletService;
   }
 
   /**
    * Creates a new customer order with authoritative server-side calculation in integer paise.
    *
-   * @param {{ customerId: string, restaurantId: string, items: Array<object>, deliveryAddress: object }} [input]
+   * @param {{ customerId: string, restaurantId: string, items: Array<object>, deliveryAddress: object, useCredits?: boolean }} [input]
    * @returns {Promise<object>}
    */
-  async createOrder({ customerId, restaurantId, items, deliveryAddress } = {}) {
+  async createOrder({ customerId, restaurantId, items, deliveryAddress, useCredits = false } = {}) {
     if (!customerId) {
       const err = new Error('Customer identity is required');
       err.statusCode = 401;
@@ -297,6 +301,11 @@ export class OrderService {
         deliveryFee,
         tax,
         total,
+        // Credits are applied after the order row exists (the ledger needs the
+        // order id for its idempotency key). These defaults keep every order
+        // shape consistent for the payment and refund code.
+        creditsApplied: 0,
+        payable: total,
       },
       // Payment starts unpaid; the payments module marks it Paid only after a
       // Razorpay signature and the provider's captured payment both check out.
@@ -340,7 +349,52 @@ export class OrderService {
 
     canonicalOrder.deliveryPromise = buildDeliveryPromise(canonicalOrder, restaurant, now);
 
-    return this.orderRepository.create(canonicalOrder);
+    const created = await this.orderRepository.create(canonicalOrder);
+
+    // Optional partial payment with Zaykaa Credits. The debit is conditional on
+    // the balance, so two tabs cannot spend the same credits twice.
+    if (useCredits === true) {
+      const balance = await this.walletService.getBalance(customer.id);
+      const creditsApplied = Math.min(Number(balance) || 0, total);
+      if (creditsApplied > 0) {
+        try {
+          await this.walletService.debit({
+            userId: customer.id,
+            amount: creditsApplied,
+            reason: WALLET_REASONS.CHECKOUT_REDEMPTION,
+            orderId: created.id,
+            idempotencyKey: `checkout:${created.id}`,
+            note: `Credits used on order ${created.id}`,
+          });
+          const payable = Math.max(0, total - creditsApplied);
+          const payment = payable === 0
+            ? {
+                ...created.payment,
+                method: 'Zaykaa Credits',
+                status: PAYMENT_STATUS.PAID,
+                amount: 0,
+                paidAt: now,
+              }
+            : { ...created.payment, amount: payable };
+          const updated = await this.orderRepository.update(created.id, {
+            pricing: {
+              ...created.pricing,
+              creditsApplied,
+              payable,
+            },
+            payment,
+          });
+          return updated || created;
+        } catch (err) {
+          // A concurrent order may have consumed the credits first. The order is
+          // still valid at full price; the customer can retry with the balance
+          // shown in the wallet.
+          if (err?.code !== 'INSUFFICIENT_CREDITS') throw err;
+        }
+      }
+    }
+
+    return created;
   }
 
   /**

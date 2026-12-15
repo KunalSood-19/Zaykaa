@@ -18,12 +18,13 @@ export class OrderController {
    */
   createOrder = async (req, res, next) => {
     try {
-      const { restaurantId, items, deliveryAddress } = req.body || {};
+      const { restaurantId, items, deliveryAddress, useCredits } = req.body || {};
       const order = await this.service.createOrder({
         customerId: req.user?.id,
         restaurantId,
         items,
         deliveryAddress,
+        useCredits: useCredits === true,
       });
       return res.status(201).json({
         success: true,

@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { MongoClient } from 'mongodb';
 
 export const generateId = (prefix = 'id') => `${prefix}_${randomUUID()}`;
-export const collections = ['users', 'customers', 'restaurants', 'menus', 'orders', 'delivery_partners'];
+export const collections = ['users', 'customers', 'restaurants', 'menus', 'orders', 'delivery_partners', 'wallet_accounts', 'wallet_transactions'];
 const projection = { _id: 0 };
 
 class MongoStore {
@@ -29,6 +29,12 @@ class MongoStore {
         unique: true, partialFilterExpression: { [field]: { $type: 'string' } },
       });
     }
+    // One credit account per customer, and an idempotency key that can only
+    // settle a ledger movement once for a given customer.
+    await this.db.collection('wallet_accounts').createIndex({ userId: 1 }, { unique: true });
+    await this.db.collection('wallet_transactions').createIndex({ userId: 1, idempotencyKey: 1 }, {
+      unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+    });
   }
 
   close() { return this.client?.close(); }
