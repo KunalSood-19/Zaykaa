@@ -115,7 +115,9 @@ succeeds. Money must never be the reason a paid customer cannot collect food.
 
 A kitchen can pause rescue participation, which withdraws its pending and live
 offers immediately, and can set the rescue price to 60%, 65% (default) or 70% of
-the original food value. Values outside that range are clamped by the server.
+the original food value. Anything outside 60-70 is rejected with a validation
+error, and an out-of-range value that somehow reached storage would still price
+at 65% rather than below the floor.
 
 ## Configuration
 
