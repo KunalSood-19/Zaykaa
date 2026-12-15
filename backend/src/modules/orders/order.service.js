@@ -10,6 +10,7 @@ import defaultMenuRepository from '../menus/menu.repository.js';
 import defaultCustomerRepository from '../customers/customer.repository.js';
 import defaultWalletService from '../wallet/wallet.service.js';
 import defaultPaymentService, { normalizePayment, refundableAmount } from '../payments/payments.service.js';
+import defaultRescueService from '../rescue/rescue.service.js';
 import { ORDER_STATUS, CUSTOMER_CANCELLABLE_STATUSES, appendStatusHistory } from '../../constants/orderStatus.js';
 import {
   CANCELLATION_POLICY,
@@ -93,7 +94,8 @@ export class OrderService {
     menuRepository = defaultMenuRepository,
     customerRepository = defaultCustomerRepository,
     walletService = null,
-    paymentService = null
+    paymentService = null,
+    rescueService = null
   ) {
     this.orderRepository = orderRepository;
     this.restaurantRepository = restaurantRepository;
@@ -102,6 +104,7 @@ export class OrderService {
     this.customerRepository = customerRepository;
     this.walletService = walletService;
     this.paymentService = paymentService;
+    this.rescueService = rescueService;
   }
 
   /**
@@ -904,11 +907,32 @@ export class OrderService {
       }
     );
 
-    if (!settlement) {
-      return JSON.parse(JSON.stringify(updatedOrder));
-    }
+    const settled = settlement
+      ? await this.settleCancellationRefund(updatedOrder.id, settlement)
+      : updatedOrder;
+    return this.attachRescueOffer(settled);
+  }
 
-    return this.settleCancellationRefund(updatedOrder.id, settlement);
+  /**
+   * Offers a prepared cancellation to the rescue queue. Failure here must never
+   * fail the cancellation itself: the refund already stands.
+   *
+   * @private
+   * @param {object} order
+   * @returns {Promise<object>}
+   */
+  async attachRescueOffer(order) {
+    if (!this.rescueService || !order?.cancellation?.rescueEligible) return order;
+    try {
+      const offer = await this.rescueService.createOfferForCancellation(order);
+      if (!offer) return order;
+      const updated = await this.orderRepository.update(order.id, {
+        cancellation: { ...order.cancellation, rescueOfferId: offer.id },
+      });
+      return updated || order;
+    } catch {
+      return order;
+    }
   }
 
   /**
@@ -1022,7 +1046,8 @@ const defaultOrderService = new OrderService(
   undefined,
   undefined,
   defaultWalletService,
-  defaultPaymentService
+  defaultPaymentService,
+  defaultRescueService
 );
 export const orderService = defaultOrderService;
 export default defaultOrderService;
