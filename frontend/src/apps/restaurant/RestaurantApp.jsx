@@ -14,6 +14,7 @@ import RestaurantOrdersPage from './pages/RestaurantOrdersPage.jsx';
 import RestaurantMenuPage from './pages/RestaurantMenuPage.jsx';
 import RestaurantReviewsPage from './pages/RestaurantReviewsPage.jsx';
 import RestaurantProfilePage from './pages/RestaurantProfilePage.jsx';
+import RestaurantRescuePage from './pages/RestaurantRescuePage.jsx';
 
 function RestaurantShell() {
   const { isAuthenticated, role, logout } = useAuth();
@@ -34,6 +35,7 @@ function RestaurantShell() {
           <Route path="/orders" element={<RestaurantOrdersPage />} />
           <Route path="/menu" element={<RestaurantMenuPage />} />
           <Route path="/reviews" element={<RestaurantReviewsPage />} />
+          <Route path="/rescue" element={<RestaurantRescuePage />} />
           <Route path="/profile" element={<RestaurantProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

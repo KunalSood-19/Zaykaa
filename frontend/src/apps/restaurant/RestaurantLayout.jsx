@@ -13,6 +13,7 @@ const navItems = [
   { to: '/orders', label: 'Incoming Orders', icon: '🛎️', badge: 'orders' },
   { to: '/menu', label: 'Menu Catalog', icon: '🍲' },
   { to: '/reviews', label: 'Guest Reviews', icon: '⭐' },
+  { to: '/rescue', label: 'Rescue Queue', icon: '♻️' },
   { to: '/profile', label: 'Restaurant Profile', icon: '🏪' },
 ];
 
@@ -21,6 +22,7 @@ const titles = {
   '/orders': 'Incoming Orders Queue',
   '/menu': 'Menu Management',
   '/reviews': 'Guest Reviews',
+  '/rescue': 'Rescue Queue',
   '/profile': 'Restaurant Profile',
 };
 
