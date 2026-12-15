@@ -183,7 +183,7 @@ export class RescueService {
           patch.status = RESCUE_STATUS.EXPIRED;
           expired += 1;
         }
-        if (offer.status === RESCUE_STATUS.RESERVED && offer.reservation) {
+        if (offer.status === RESCUE_STATUS.RESERVED && offer.reservation && !offer.paidAt) {
           if (isPast(offer.reservation.expiresAt, now)) {
             patch.reservation = null;
             patch.paidAt = null;
@@ -207,7 +207,7 @@ export class RescueService {
           }
         }
         if (Object.keys(patch).length > 0) {
-          await this.repository.update(offer.id, { ...patch, updatedAt: now });
+          await this.repository.updateUnlocked(offer.id, { ...patch, updatedAt: now });
         }
       }
 
@@ -355,7 +355,7 @@ export class RescueService {
         throw httpError(409, 'RESCUE_OFFER_NOT_PENDING', 'Only a pending offer can be listed');
       }
       const now = this.now();
-      const updated = await this.repository.update(offer.id, {
+      const updated = await this.repository.updateUnlocked(offer.id, {
         status: RESCUE_STATUS.AVAILABLE,
         freshnessConfirmedAt: now,
         expiresAt: minutesFrom(now, RESCUE_POLICY.WINDOW_MINUTES),
@@ -377,7 +377,7 @@ export class RescueService {
       if (![RESCUE_STATUS.PENDING, RESCUE_STATUS.AVAILABLE].includes(offer.status)) {
         throw httpError(409, 'RESCUE_OFFER_NOT_WITHDRAWABLE', 'This offer can no longer be withdrawn');
       }
-      const updated = await this.repository.update(offer.id, {
+      const updated = await this.repository.updateUnlocked(offer.id, {
         status: RESCUE_STATUS.WITHDRAWN,
         updatedAt: this.now(),
       });
@@ -400,12 +400,15 @@ export class RescueService {
     return this.repository.serialize(async () => {
       const offer = await this.repository.findById(offerId);
       if (!offer) throw httpError(404, 'RESCUE_OFFER_NOT_FOUND', 'Rescue offer not found');
+      if (offer.status === RESCUE_STATUS.EXPIRED) {
+        throw httpError(410, 'RESCUE_OFFER_EXPIRED', 'This rescue offer has expired');
+      }
       if (offer.status !== RESCUE_STATUS.AVAILABLE) {
         throw httpError(409, 'RESCUE_OFFER_UNAVAILABLE', 'This rescue meal is no longer available');
       }
       const now = this.now();
       if (!offer.expiresAt || isPast(offer.expiresAt, now)) {
-        await this.repository.update(offer.id, {
+        await this.repository.updateUnlocked(offer.id, {
           status: RESCUE_STATUS.EXPIRED,
           updatedAt: now,
         });
@@ -468,7 +471,7 @@ export class RescueService {
         reservedAt: now,
         expiresAt: minutesFrom(now, RESCUE_POLICY.RESERVATION_MINUTES),
       };
-      const updated = await this.repository.update(offer.id, {
+      const updated = await this.repository.updateUnlocked(offer.id, {
         status: RESCUE_STATUS.RESERVED,
         reservation,
         paidAt: null,
@@ -507,8 +510,17 @@ export class RescueService {
         throw httpError(409, 'RESCUE_NOT_PAID', 'Complete the payment before confirming pickup');
       }
 
+      // A retried confirmation keeps the original timestamp and code.
+      if (offer.paidAt) {
+        return {
+          offer: this.toOwnerOffer(offer),
+          order,
+          pickupCode: offer.reservation.code,
+        };
+      }
+
       const now = this.now();
-      const updated = await this.repository.update(offer.id, {
+      const updated = await this.repository.updateUnlocked(offer.id, {
         paidAt: now,
         // A paid reservation keeps its 30-minute pickup promise even though the
         // short payment hold is over.
@@ -561,7 +573,7 @@ export class RescueService {
         });
       }
 
-      const updated = await this.repository.update(offer.id, {
+      const updated = await this.repository.updateUnlocked(offer.id, {
         status: RESCUE_STATUS.SOLD,
         collectedAt: now,
         updatedAt: now,
