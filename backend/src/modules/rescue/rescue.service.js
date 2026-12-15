@@ -482,7 +482,7 @@ export class RescueService {
         updatedAt: now,
       });
 
-      return { offer: this.toOwnerOffer(updated), order, pickupCode };
+      return { offer: this.toBuyerOffer(updated), order, pickupCode };
     });
   }
 
@@ -517,7 +517,7 @@ export class RescueService {
       // A retried confirmation keeps the original timestamp and code.
       if (offer.paidAt) {
         return {
-          offer: this.toOwnerOffer(offer),
+          offer: this.toBuyerOffer(offer),
           order,
           pickupCode: offer.reservation.code,
         };
@@ -532,7 +532,7 @@ export class RescueService {
         updatedAt: now,
       });
       return {
-        offer: this.toOwnerOffer(updated),
+        offer: this.toBuyerOffer(updated),
         order,
         pickupCode: offer.reservation.code,
       };
@@ -656,6 +656,38 @@ export class RescueService {
       discountPercent: this.resolvePricePercent(restaurant),
       minPercent: RESCUE_POLICY.MIN_PRICE_PERCENT,
       maxPercent: RESCUE_POLICY.MAX_PRICE_PERCENT,
+    };
+  }
+
+  /**
+   * The buyer's own view of a reservation. Deliberately drops the source
+   * customer and order ids so a rescue never exposes who cancelled.
+   *
+   * @private
+   */
+  toBuyerOffer(offer) {
+    if (!offer) return null;
+    const reservation = offer.reservation || null;
+    return {
+      id: offer.id,
+      restaurantId: offer.restaurantId,
+      restaurantName: offer.restaurantName,
+      items: offer.items,
+      originalSubtotal: offer.originalSubtotal,
+      rescuePrice: offer.rescuePrice,
+      pricePercent: offer.pricePercent,
+      status: offer.status,
+      expiresAt: offer.expiresAt,
+      paidAt: offer.paidAt || null,
+      collectedAt: offer.collectedAt || null,
+      pickupCode: offer.status === RESCUE_STATUS.RESERVED ? reservation?.code || null : null,
+      reservation: reservation
+        ? {
+            orderId: reservation.orderId,
+            reservedAt: reservation.reservedAt,
+            expiresAt: reservation.expiresAt,
+          }
+        : null,
     };
   }
 

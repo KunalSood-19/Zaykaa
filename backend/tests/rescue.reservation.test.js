@@ -39,6 +39,9 @@ describe('Rescue reservations: holds, races and expiry', () => {
     assert.equal(offer.status, RESCUE_STATUS.RESERVED);
     assert.equal(offer.pickupCode, pickupCode);
     assert.match(pickupCode, /^\d{6}$/);
+    // A buyer never learns who cancelled the meal or which order it came from.
+    assert.equal(offer.sourceCustomerId, undefined);
+    assert.equal(offer.sourceOrderId, undefined);
 
     const holdMs = new Date(offer.reservation.expiresAt).getTime() - Date.now();
     assert.ok(holdMs > 9 * 60 * 1000 && holdMs <= 10 * 60 * 1000);
