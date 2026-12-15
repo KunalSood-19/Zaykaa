@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { MongoClient } from 'mongodb';
 
 export const generateId = (prefix = 'id') => `${prefix}_${randomUUID()}`;
-export const collections = ['users', 'customers', 'restaurants', 'menus', 'orders', 'delivery_partners', 'wallet_accounts', 'wallet_transactions'];
+export const collections = ['users', 'customers', 'restaurants', 'menus', 'orders', 'delivery_partners', 'wallet_accounts', 'wallet_transactions', 'rescue_offers'];
 const projection = { _id: 0 };
 
 class MongoStore {
