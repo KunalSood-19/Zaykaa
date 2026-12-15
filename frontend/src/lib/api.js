@@ -321,10 +321,10 @@ class ApiClient {
     });
   }
 
-  async cancelOrder(id, reason = '') {
+  async cancelOrder(id, reason = '', refundChoice) {
     const res = await this.request(`/api/orders/${encodeURIComponent(id)}/cancel`, {
       method: 'POST',
-      body: { reason },
+      body: { reason, ...(refundChoice ? { refundChoice } : {}) },
       rawEnvelope: true,
     });
     if (res?.data) res.data = adaptOrderForCustomer(res.data);
@@ -366,6 +366,60 @@ class ApiClient {
       `/api/payments/orders/${encodeURIComponent(orderId)}/refund`,
       payload
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Zaykaa Credits
+  // ---------------------------------------------------------------------------
+
+  /** Signed-in customer's credit balance and ledger, newest first. */
+  getWallet({ limit = 50 } = {}) {
+    const query = limit ? `?limit=${encodeURIComponent(limit)}` : '';
+    return this.get(`/api/wallet${query}`);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Zaykaa Rescue marketplace
+  // ---------------------------------------------------------------------------
+
+  getRescueOffers({ restaurantId, limit = 50 } = {}) {
+    const query = new URLSearchParams();
+    if (restaurantId) query.append('restaurantId', restaurantId);
+    if (limit) query.append('limit', limit);
+    const suffix = query.toString();
+    return this.get(`/api/rescue/offers${suffix ? `?${suffix}` : ''}`);
+  }
+
+  getRescueOffer(id) {
+    return this.get(`/api/rescue/offers/${encodeURIComponent(id)}`);
+  }
+
+  reserveRescueOffer(id) {
+    return this.post(`/api/rescue/offers/${encodeURIComponent(id)}/reserve`, {});
+  }
+
+  confirmRescuePayment(id) {
+    return this.post(`/api/rescue/offers/${encodeURIComponent(id)}/confirm`, {});
+  }
+
+  getMyRescueQueue() {
+    return this.get('/api/rescue/mine');
+  }
+
+  updateMyRescueSettings(payload) {
+    return this.patch('/api/rescue/settings', payload);
+  }
+
+  confirmRescueListing(id) {
+    return this.post(`/api/rescue/offers/${encodeURIComponent(id)}/confirm-listing`, {});
+  }
+
+  withdrawRescueOffer(id) {
+    return this.post(`/api/rescue/offers/${encodeURIComponent(id)}/withdraw`, {});
+  }
+
+  collectRescueOffer(id, code) {
+    return this.post(`/api/rescue/offers/${encodeURIComponent(id)}/collect`, { code });
   }
 
   // ---------------------------------------------------------------------------
