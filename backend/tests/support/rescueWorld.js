@@ -50,6 +50,7 @@ export async function startRescueWorld() {
     orderRepository,
     restaurantRepository,
     customerRepository,
+    walletService: wallet,
   });
 
   const paymentService = {
