@@ -106,6 +106,9 @@ export async function startRescueWorld() {
     phone: '9876500302',
     isOpen: true,
   });
+  // The repository whitelists core profile fields, so tags are set explicitly
+  // the same way the onboarding service persists them.
+  await restaurantRepository.update(restaurant.id, { dietaryTags: ['veg'] });
   const menuItem = await menuRepository.create({
     restaurantId: restaurant.id,
     name: 'Rescue Biryani',
