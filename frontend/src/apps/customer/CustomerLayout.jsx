@@ -82,6 +82,7 @@ function SidebarCulinaryArt() {
 const navItems = [
   { to: '/', label: 'Home', icon: 'home', end: true },
   { to: '/browse', label: 'Explore', icon: 'compass' },
+  { to: '/rescue', label: 'Rescue', icon: 'leaf' },
   { to: '/orders', label: 'My Orders', icon: 'orders' },
   { to: '/favourites', label: 'Favourites', icon: 'heart' },
   { to: '/wallet', label: 'Wallet & Payments', icon: 'wallet' },
