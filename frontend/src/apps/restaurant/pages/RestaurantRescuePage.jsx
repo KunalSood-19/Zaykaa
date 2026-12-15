@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../../../context/AuthContext.jsx';
 import { api } from '../../../lib/api.js';
 import { formatDateTime, formatPaise } from '../../../lib/format.js';
 import { showToast } from '../../../lib/toast.js';
@@ -20,6 +21,7 @@ function statusTone(status) {
 }
 
 export default function RestaurantRescuePage() {
+  const { isAuthenticated } = useAuth();
   const [queue, setQueue] = useState({ settings: null, offers: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,6 +30,10 @@ export default function RestaurantRescuePage() {
   const [codes, setCodes] = useState({});
 
   const load = useCallback(async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const data = await api.getMyRescueQueue();
@@ -41,7 +47,7 @@ export default function RestaurantRescuePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     load();
@@ -141,7 +147,11 @@ export default function RestaurantRescuePage() {
         <div style={{ minWidth: 220 }}>
           <strong style={{ display: 'block', marginBottom: '0.25rem' }}>Rescue participation</strong>
           <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-            {settings?.enabled ? 'Offers are created for prepared cancellations.' : 'Offers are paused for your kitchen.'}
+            {!settings
+              ? 'Loading rescue settings…'
+              : settings.enabled
+                ? 'Offers are created for prepared cancellations.'
+                : 'Offers are paused for your kitchen.'}
           </span>
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
