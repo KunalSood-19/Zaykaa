@@ -5,7 +5,7 @@ import { buildPaymentCallbackUrl, openRazorpayCheckout } from '../../../lib/razo
 import { getPaymentBrowserWarning } from '../../../lib/paymentBrowser.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useCustomerUI } from '../CustomerUI.jsx';
-import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
+import { formatDateTime, formatPaise, getStatusBadgeClass } from '../../../lib/format.js';
 import Icon from '../../../components/Icon.jsx';
 
 const filters = [
@@ -23,6 +23,27 @@ const activeStatuses = [
   'picked up',
   'out for delivery',
 ];
+
+/** One line that explains where a cancelled order's money went. */
+function refundSummary(cancellation) {
+  const amount = formatPaise(cancellation.refundAmount || 0);
+  switch (cancellation.refundStatus) {
+    case 'credited':
+      return `↩ ${amount} refunded instantly to Zaykaa Credits`;
+    case 'processed':
+      return `↩ ${amount} refunded to your original payment (5-7 days)`;
+    case 'partially_refunded':
+      return `↩ ${amount} refunded across credits and your original payment`;
+    case 'processing':
+      return `↩ ${amount} refund is processing`;
+    case 'pending':
+      return `↩ ${amount} refund pending — support is finishing it`;
+    case 'review':
+      return `↩ ${amount} refund under review`;
+    default:
+      return 'No payment was taken for this order';
+  }
+}
 
 export default function OrdersPage() {
   const { isAuthenticated, user } = useAuth();
@@ -246,6 +267,22 @@ export default function OrdersPage() {
                           ? '● Payment successful'
                           : `Payment: ${order.payment.status}`}
                       </span>
+                    )}
+                    {order.cancellation && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginTop: '0.4rem' }}>
+                        <span style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
+                          {refundSummary(order.cancellation)}
+                        </span>
+                        {order.cancellation.rescueEligible && (
+                          <span style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
+                            {order.cancellation.rescueStatus === 'rescued'
+                              ? `🍲 Meal rescued · +${formatPaise(order.cancellation.rescueBonusAmount || 0)} credits`
+                              : order.cancellation.rescueOfferId
+                                ? '🍲 Meal offered to rescuers at a discount'
+                                : '🍲 Rescue listing unavailable at this kitchen'}
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
                   <div className="order-card-footer">
