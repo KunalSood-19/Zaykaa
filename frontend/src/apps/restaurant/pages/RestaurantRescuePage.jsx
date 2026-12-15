@@ -121,7 +121,7 @@ export default function RestaurantRescuePage() {
           </p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={load} disabled={loading}>
-          {loading ? 'Refreshing…' : 'Refresh'}
+          {loading ? 'Refreshing…' : 'Refresh queue'}
         </button>
       </section>
 
