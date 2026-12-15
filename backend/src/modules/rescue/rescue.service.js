@@ -13,9 +13,11 @@ import defaultRescueRepository from './rescue.repository.js';
 import defaultOrderRepository from '../orders/order.repository.js';
 import defaultRestaurantRepository from '../restaurants/restaurant.repository.js';
 import defaultCustomerRepository from '../customers/customer.repository.js';
+import defaultWalletService from '../wallet/wallet.service.js';
 import {
   RESCUE_POLICY,
   RESCUE_STATUS,
+  WALLET_REASONS,
 } from '../../constants/rescue.js';
 import {
   PAYMENT_CURRENCY,
@@ -85,12 +87,14 @@ export class RescueService {
     orderRepository = defaultOrderRepository,
     restaurantRepository = defaultRestaurantRepository,
     customerRepository = defaultCustomerRepository,
+    walletService = null,
     now = () => new Date().toISOString(),
   } = {}) {
     this.repository = repository;
     this.orderRepository = orderRepository;
     this.restaurantRepository = restaurantRepository;
     this.customerRepository = customerRepository;
+    this.walletService = walletService;
     this.now = now;
   }
 
@@ -573,9 +577,48 @@ export class RescueService {
         });
       }
 
+      // Rescue Bonus: the customer who cancelled earns a small thank-you once
+      // somebody rescues their meal. It is funded by the rescue sale and must
+      // never block the handover.
+      let bonusAmount = 0;
+      let bonusAppliedAt = null;
+      if (this.walletService && offer.sourceCustomerId) {
+        bonusAmount = Math.min(
+          Math.round((Number(offer.originalSubtotal) * RESCUE_POLICY.BONUS_PERCENT) / 100),
+          RESCUE_POLICY.BONUS_CAP_PAISE
+        );
+        if (bonusAmount > 0) {
+          try {
+            await this.walletService.credit({
+              userId: offer.sourceCustomerId,
+              amount: bonusAmount,
+              reason: WALLET_REASONS.RESCUE_BONUS,
+              orderId: offer.sourceOrderId,
+              rescueOfferId: offer.id,
+              idempotencyKey: `rescue_bonus:${offer.id}`,
+              note: 'Your cancelled meal was rescued',
+            });
+            bonusAppliedAt = now;
+            const sourceOrder = await this.orderRepository.findById(offer.sourceOrderId);
+            if (sourceOrder?.cancellation) {
+              await this.orderRepository.update(sourceOrder.id, {
+                cancellation: {
+                  ...sourceOrder.cancellation,
+                  rescueStatus: 'rescued',
+                  rescueBonusAmount: bonusAmount,
+                },
+              });
+            }
+          } catch {
+            bonusAmount = 0;
+          }
+        }
+      }
+
       const updated = await this.repository.updateUnlocked(offer.id, {
         status: RESCUE_STATUS.SOLD,
         collectedAt: now,
+        ...(bonusAppliedAt ? { bonusAppliedAt, bonusAmount } : {}),
         updatedAt: now,
       });
       return this.toOwnerOffer(updated);
@@ -628,7 +671,7 @@ export class RescueService {
   }
 }
 
-const defaultRescueService = new RescueService();
+const defaultRescueService = new RescueService({ walletService: defaultWalletService });
 export const rescueService = defaultRescueService;
 export default defaultRescueService;
 
