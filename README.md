@@ -169,6 +169,10 @@ keep-alive setup are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Rate limits,
 structured logs, payment idempotency, refund reconciliation and the on-call
 runbook are in [docs/hardening.md](docs/hardening.md).
 
+The cancellation refund matrix, Zaykaa Credits ledger and the discounted Rescue
+pickup lifecycle are documented in
+[docs/refunds-and-rescue.md](docs/refunds-and-rescue.md).
+
 ---
 
 ## 6. Current Implementation Status (Prompt 1.0)
