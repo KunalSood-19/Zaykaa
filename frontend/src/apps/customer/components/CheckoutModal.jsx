@@ -25,6 +25,8 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
   const [submitting, setSubmitting] = useState(false);
   const [stage, setStage] = useState('');
   const [placedSummary, setPlacedSummary] = useState(null);
+  const [creditBalance, setCreditBalance] = useState(0);
+  const [useCredits, setUseCredits] = useState(false);
   const errorRef = useRef(null);
   const submittingRef = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -56,7 +58,12 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
     // Warm the Razorpay script while the customer fills the address, so the
     // payment sheet is not stuck behind a cold CDN fetch.
     loadRazorpayCheckout().catch(() => {});
+    setUseCredits(false);
     if (isAuthenticated) {
+      api
+        .getWallet({ limit: 1 })
+        .then((wallet) => setCreditBalance(Number(wallet?.balance) || 0))
+        .catch(() => setCreditBalance(0));
       api
         .getCustomerProfile()
         .then((response) => {
@@ -171,10 +178,13 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
       };
 
       for (const group of groups) {
+        // Credits are spent on the first kitchen order only; the backend
+        // applies what is available and charges the remainder.
         const response = await api.createOrder({
           restaurantId: group.restaurantId,
           items: group.items.map((item) => ({ itemId: item.itemId, quantity: item.quantity })),
           deliveryAddress,
+          ...(useCredits && createdOrders.length === 0 ? { useCredits: true } : {}),
         });
         if (!response?.success || !response.data) {
           throw new Error(response?.error?.message || `Failed to place order for ${group.restaurantName}.`);
@@ -496,6 +506,38 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
             </div>
             {geoError && <p className="form-hint location-optin-error">{geoError}</p>}
 
+            {isAuthenticated && creditBalance > 0 && (
+              <label
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.75rem',
+                  marginTop: '0.5rem',
+                  padding: '0.85rem',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface-hover)',
+                  cursor: 'pointer',
+                }}
+              >
+                <span>
+                  <span style={{ display: 'block', fontSize: 'var(--font-size-sm)', fontWeight: 700 }}>
+                    Use Zaykaa Credits
+                  </span>
+                  <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                    ₹{(creditBalance / 100).toFixed(2)} available
+                    {activeGroups.length > 1 ? ' · applied to the first kitchen order' : ''}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={useCredits}
+                  onChange={(event) => setUseCredits(event.target.checked)}
+                />
+              </label>
+            )}
+
             <div
               style={{
                 background: 'var(--color-surface-hover)',
@@ -532,7 +574,10 @@ export default function CheckoutModal({ open, targetRestaurantId = null, onClose
                     ? stage || 'Processing…'
                     : summary.groups?.length > 1
                       ? `Pay ${summary.groups.length} Separate Orders`
-                      : `Pay ₹${summary.total.toFixed(2)}`}
+                      : `Pay ₹${Math.max(
+                          0,
+                          summary.total - (useCredits ? creditBalance / 100 : 0)
+                        ).toFixed(2)}`}
                 </span>
               </button>
               {submitting && (
