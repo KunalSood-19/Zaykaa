@@ -29,11 +29,17 @@ export const TERMINAL_STATUSES = Object.freeze([
 
 /**
  * Statuses from which a customer is permitted to cancel an order.
- * According to contract: Customer cancels strictly before preparation starts (Placed or Accepted).
+ *
+ * Cancelling before the kitchen accepts is free. Once cooking has started the
+ * customer can still cancel, but only half of the food value is refunded and
+ * the meal is offered to rescuers instead of being thrown away. After pickup
+ * the food is with a courier, so cancellation moves to support.
  */
 export const CUSTOMER_CANCELLABLE_STATUSES = Object.freeze([
   ORDER_STATUS.PLACED,
-  ORDER_STATUS.ACCEPTED
+  ORDER_STATUS.ACCEPTED,
+  ORDER_STATUS.PREPARING,
+  ORDER_STATUS.READY_FOR_PICKUP
 ]);
 
 /**

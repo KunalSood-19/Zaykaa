@@ -112,14 +112,17 @@ export class OrderController {
   };
 
   /**
-   * Customer cancels an order before preparation begins (Placed or Accepted).
-   * POST /api/orders/:id/cancel
+   * Customer cancels an order. Before the kitchen accepts the food value is
+   * refunded in full; once cooking starts half comes back and the meal can be
+   * rescued. POST /api/orders/:id/cancel
    */
   cancelOrder = async (req, res, next) => {
     try {
       const { id } = req.params;
-      const { reason } = req.body || {};
-      const updatedOrder = await this.service.cancelOrder(id, req.user?.id, reason);
+      const { reason, refundChoice } = req.body || {};
+      const updatedOrder = await this.service.cancelOrder(id, req.user?.id, reason, {
+        refundChoice,
+      });
       return res.status(200).json({
         success: true,
         data: updatedOrder,

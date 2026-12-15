@@ -9,8 +9,15 @@ import defaultDeliveryRepository from '../delivery/delivery.repository.js';
 import defaultMenuRepository from '../menus/menu.repository.js';
 import defaultCustomerRepository from '../customers/customer.repository.js';
 import defaultWalletService from '../wallet/wallet.service.js';
+import defaultPaymentService, { normalizePayment, refundableAmount } from '../payments/payments.service.js';
 import { ORDER_STATUS, CUSTOMER_CANCELLABLE_STATUSES, appendStatusHistory } from '../../constants/orderStatus.js';
-import { WALLET_REASONS } from '../../constants/rescue.js';
+import {
+  CANCELLATION_POLICY,
+  REFUND_CHOICES,
+  REFUND_STATE,
+  WALLET_REASONS,
+  resolveCancellationPolicy,
+} from '../../constants/rescue.js';
 import {
   PAYMENT_CURRENCY,
   PAYMENT_PROVIDER,
@@ -85,7 +92,8 @@ export class OrderService {
     deliveryRepository = defaultDeliveryRepository,
     menuRepository = defaultMenuRepository,
     customerRepository = defaultCustomerRepository,
-    walletService = defaultWalletService
+    walletService = null,
+    paymentService = null
   ) {
     this.orderRepository = orderRepository;
     this.restaurantRepository = restaurantRepository;
@@ -93,6 +101,7 @@ export class OrderService {
     this.menuRepository = menuRepository;
     this.customerRepository = customerRepository;
     this.walletService = walletService;
+    this.paymentService = paymentService;
   }
 
   /**
@@ -353,7 +362,7 @@ export class OrderService {
 
     // Optional partial payment with Zaykaa Credits. The debit is conditional on
     // the balance, so two tabs cannot spend the same credits twice.
-    if (useCredits === true) {
+    if (useCredits === true && this.walletService) {
       const balance = await this.walletService.getBalance(customer.id);
       const creditsApplied = Math.min(Number(balance) || 0, total);
       if (creditsApplied > 0) {
@@ -698,16 +707,24 @@ export class OrderService {
   }
 
   /**
-   * Customer-initiated order cancellation.
-   * Atomically verifies ownership and cancellability (Placed or Accepted only) and
-   * releases any claimed delivery partner assignment safely.
+   * Customer-initiated order cancellation with the fair-cancel refund policy.
+   *
+   * Before the kitchen accepts, the whole food value comes back. Once cooking
+   * has started the customer still gets half of the food value (delivery and
+   * GST are never refunded) and the meal becomes eligible for rescue. Money can
+   * return to the original payment or land instantly as Zaykaa Credits.
+   *
+   * The order is marked cancelled first, then the money is moved outside the
+   * order lock so a slow Razorpay call cannot block other orders. Repeating the
+   * request is safe: the cancelled order is returned as-is.
    *
    * @param {string} orderId
    * @param {string} currentUserId
    * @param {string} [reason='']
+   * @param {{ refundChoice?: 'source'|'credits' }} [options]
    * @returns {Promise<object>}
    */
-  async cancelOrder(orderId, currentUserId, reason = '') {
+  async cancelOrder(orderId, currentUserId, reason = '', options = {}) {
     if (!orderId || typeof orderId !== 'string') {
       const err = new Error('A valid order ID is required');
       err.statusCode = 400;
@@ -715,91 +732,298 @@ export class OrderService {
       throw err;
     }
 
+    const requestedChoice = options?.refundChoice;
+    if (
+      requestedChoice !== undefined &&
+      ![REFUND_CHOICES.SOURCE, REFUND_CHOICES.CREDITS].includes(requestedChoice)
+    ) {
+      const err = new Error("refundChoice must be either 'source' or 'credits'");
+      err.statusCode = 400;
+      err.code = 'INVALID_REFUND_CHOICE';
+      throw err;
+    }
+    const refundChoice = requestedChoice || REFUND_CHOICES.CREDITS;
+
     const trimmedOrderId = orderId.trim();
     const collections = this.deliveryRepository?.collection
       ? [this.orderRepository.collection, this.deliveryRepository.collection]
       : [this.orderRepository.collection];
 
-    return this.orderRepository.store._serializeMulti(collections, async () => {
-      const orders = await this.orderRepository.store.readCollection(this.orderRepository.collection);
-      const index = orders.findIndex((o) => o.id === trimmedOrderId);
-
-      if (index === -1) {
-        const err = new Error(`Order with ID '${orderId}' was not found`);
-        err.statusCode = 404;
-        err.code = 'ORDER_NOT_FOUND';
-        throw err;
-      }
-
-      const order = orders[index];
-
-      // Ownership check
-      if (!currentUserId || String(order.customerId) !== String(currentUserId)) {
-        const err = new Error('You do not have authorization to cancel this order');
-        err.statusCode = 403;
-        err.code = 'FORBIDDEN_ORDER_ACCESS';
-        throw err;
-      }
-
-      // Lifecycle state transition guard
-      if (!CUSTOMER_CANCELLABLE_STATUSES.includes(order.status)) {
-        const err = new Error(
-          `Order cannot be cancelled in status '${order.status}'. Cancellation is only allowed before preparation begins.`
+    // Step 1: mark the order cancelled. Everything below this point is money
+    // movement that must not run while holding the order write lock.
+    const { updatedOrder, settlement } = await this.orderRepository.store._serializeMulti(
+      collections,
+      async () => {
+        const orders = await this.orderRepository.store.readCollection(
+          this.orderRepository.collection
         );
-        err.statusCode = 400;
-        err.code = 'ORDER_CANNOT_BE_CANCELLED';
-        throw err;
-      }
+        const index = orders.findIndex((o) => o.id === trimmedOrderId);
 
-      const now = new Date().toISOString();
-      const createdAt = order.timestamps?.createdAt || order.createdAt || now;
-      const pendingRefund = refundPendingPayment(order, now);
-      const updatedOrder = {
-        ...order,
-        status: ORDER_STATUS.CANCELLED,
-        statusHistory: appendStatusHistory(order, ORDER_STATUS.CANCELLED, now, 'customer'),
-        ...(pendingRefund ? { payment: pendingRefund } : {}),
-        cancellationReason:
-          typeof reason === 'string' && reason.trim() ? reason.trim() : 'Cancelled by customer',
-        createdAt,
-        updatedAt: now,
-        timestamps: {
+        if (index === -1) {
+          const err = new Error(`Order with ID '${orderId}' was not found`);
+          err.statusCode = 404;
+          err.code = 'ORDER_NOT_FOUND';
+          throw err;
+        }
+
+        const order = orders[index];
+
+        // Ownership check
+        if (!currentUserId || String(order.customerId) !== String(currentUserId)) {
+          const err = new Error('You do not have authorization to cancel this order');
+          err.statusCode = 403;
+          err.code = 'FORBIDDEN_ORDER_ACCESS';
+          throw err;
+        }
+
+        // A retried cancellation must not refund twice: return the settled order.
+        if (order.status === ORDER_STATUS.CANCELLED && order.cancellation) {
+          return { updatedOrder: order, settlement: null };
+        }
+
+        // Lifecycle state transition guard
+        if (!CUSTOMER_CANCELLABLE_STATUSES.includes(order.status)) {
+          const err = new Error(
+            `Order cannot be cancelled in status '${order.status}'. After pickup the order is with the courier, so please contact support.`
+          );
+          err.statusCode = 400;
+          err.code = 'ORDER_CANNOT_BE_CANCELLED';
+          throw err;
+        }
+
+        const now = new Date().toISOString();
+        const createdAt = order.timestamps?.createdAt || order.createdAt || now;
+        const policy = resolveCancellationPolicy(order.status, order.pricing?.subtotal);
+        const cleanReason =
+          typeof reason === 'string' && reason.trim() ? reason.trim() : 'Cancelled by customer';
+
+        const payment = normalizePayment(order);
+        const wasPaid = [PAYMENT_STATUS.PAID, PAYMENT_STATUS.PARTIALLY_REFUNDED].includes(
+          payment.status
+        );
+        const refundAmount = wasPaid ? policy.refundAmount : 0;
+        const recentRefundedCancellations = orders.filter((row) => {
+          if (row.id === order.id) return false;
+          if (String(row.customerId) !== String(order.customerId)) return false;
+          const status = row.cancellation?.refundStatus;
+          if (![REFUND_STATE.CREDITED, REFUND_STATE.PROCESSED, REFUND_STATE.PARTIAL].includes(status)) {
+            return false;
+          }
+          const at = new Date(row.cancellation?.cancelledAt || 0).getTime();
+          return (
+            Number.isFinite(at) &&
+            Date.now() - at <= CANCELLATION_POLICY.REFUND_WINDOW_DAYS * 24 * 60 * 60 * 1000
+          );
+        }).length;
+
+        let refundStatus = REFUND_STATE.NONE;
+        let refundMessage = '';
+        let settlementPlan = null;
+
+        if (refundAmount > 0) {
+          if (recentRefundedCancellations >= CANCELLATION_POLICY.MAX_REFUNDED_CANCELLATIONS_PER_30_DAYS) {
+            refundStatus = REFUND_STATE.REVIEW;
+            refundMessage =
+              'Automatic refunds pause after several cancellations in 30 days. Our team will review this one.';
+          } else {
+            const canRefundToSource = Boolean(payment.razorpayPaymentId) && this.paymentService;
+            const sourceAvailable = canRefundToSource ? refundableAmount(payment) : 0;
+            const sourcePart =
+              refundChoice === REFUND_CHOICES.SOURCE ? Math.min(refundAmount, sourceAvailable) : 0;
+            const creditsPart = refundAmount - sourcePart;
+            refundStatus = REFUND_STATE.PROCESSING;
+            settlementPlan = {
+              refundAmount,
+              sourcePart,
+              creditsPart,
+              reason: cleanReason,
+              wasPaid,
+            };
+          }
+        }
+
+        const cancellation = {
+          cancelledAt: now,
+          cancelledBy: 'customer',
+          stage: order.status,
+          reason: cleanReason,
+          refundPercent: policy.refundPercent,
+          refundBase: Number(order.pricing?.subtotal) || 0,
+          refundAmount,
+          refundChoice,
+          refundStatus,
+          ...(refundMessage ? { refundMessage } : {}),
+          rescueEligible: policy.rescueEligible,
+          rescueOfferId: null,
+        };
+
+        const pendingRefund = settlementPlan ? null : refundPendingPayment(order, now);
+        const nextOrder = {
+          ...order,
+          status: ORDER_STATUS.CANCELLED,
+          statusHistory: appendStatusHistory(order, ORDER_STATUS.CANCELLED, now, 'customer'),
+          ...(pendingRefund ? { payment: pendingRefund } : {}),
+          cancellation,
+          cancellationReason: cleanReason,
           createdAt,
           updatedAt: now,
-        },
-      };
+          timestamps: { createdAt, updatedAt: now },
+        };
 
-      orders[index] = updatedOrder;
-      await this.orderRepository.store._writeAtomic(this.orderRepository.collection, orders);
+        orders[index] = nextOrder;
+        await this.orderRepository.store._writeAtomic(this.orderRepository.collection, orders);
 
-      // Release courier slot if order was already claimed in 'Accepted' state
-      if (order.deliveryPartnerId && this.deliveryRepository?.collection) {
-        const partners = await this.deliveryRepository.store.readCollection(
-          this.deliveryRepository.collection
-        );
-        const partnerIdx = partners.findIndex(
-          (p) => p.id === order.deliveryPartnerId && p.activeOrderId === order.id
-        );
-        if (partnerIdx !== -1) {
-          partners[partnerIdx] = {
-            ...partners[partnerIdx],
-            activeOrderId: null,
-            isAvailable: true,
-            updatedAt: now,
-          };
-          await this.deliveryRepository.store._writeAtomic(
-            this.deliveryRepository.collection,
-            partners
+        // Release the courier slot if one had already been claimed.
+        if (order.deliveryPartnerId && this.deliveryRepository?.collection) {
+          const partners = await this.deliveryRepository.store.readCollection(
+            this.deliveryRepository.collection
           );
+          const partnerIdx = partners.findIndex(
+            (p) => p.id === order.deliveryPartnerId && p.activeOrderId === order.id
+          );
+          if (partnerIdx !== -1) {
+            partners[partnerIdx] = {
+              ...partners[partnerIdx],
+              activeOrderId: null,
+              isAvailable: true,
+              updatedAt: now,
+            };
+            await this.deliveryRepository.store._writeAtomic(
+              this.deliveryRepository.collection,
+              partners
+            );
+          }
+        }
+
+        return {
+          updatedOrder: nextOrder,
+          settlement: settlementPlan
+            ? { ...settlementPlan, orderId: order.id, userId: order.customerId }
+            : null,
+        };
+      }
+    );
+
+    if (!settlement) {
+      return JSON.parse(JSON.stringify(updatedOrder));
+    }
+
+    return this.settleCancellationRefund(updatedOrder.id, settlement);
+  }
+
+  /**
+   * Moves the cancellation money after the order is already cancelled.
+   *
+   * Credits settle instantly. A source refund goes through the guarded Razorpay
+   * path; if the provider rejects it (test-mode balances are net of fees, for
+   * example) the cancellation still stands and the refund is marked pending for
+   * a human instead of failing the whole request.
+   *
+   * @private
+   * @param {string} orderId
+   * @param {{ userId: string, refundAmount: number, sourcePart: number, creditsPart: number, reason: string }} plan
+   * @returns {Promise<object>}
+   */
+  async settleCancellationRefund(orderId, plan) {
+    const now = new Date().toISOString();
+    let creditsTransactionId = null;
+    let sourceRefund = null;
+    let failureMessage = '';
+
+    if (plan.creditsPart > 0 && this.walletService) {
+      try {
+        const credited = await this.walletService.credit({
+          userId: plan.userId,
+          amount: plan.creditsPart,
+          reason: WALLET_REASONS.CANCELLATION_REFUND,
+          orderId,
+          idempotencyKey: `cancel_refund:${orderId}:credits`,
+          note: plan.reason,
+        });
+        creditsTransactionId = credited.transaction.id;
+      } catch (err) {
+        failureMessage = err?.message || 'Credits could not be issued';
+      }
+    }
+
+    if (plan.sourcePart > 0) {
+      if (!this.paymentService) {
+        failureMessage =
+          failureMessage || 'Card refunds need a payment service; support will process this manually.';
+      } else {
+        try {
+          const result = await this.paymentService.refundForCancellation(orderId, {
+            amount: plan.sourcePart,
+            reason: plan.reason,
+            idempotencyKey: `cancel_refund:${orderId}`,
+          });
+          sourceRefund = result.refund;
+        } catch (err) {
+          failureMessage = err?.message || 'The card refund was rejected';
         }
       }
+    }
 
-      return JSON.parse(JSON.stringify(updatedOrder));
+    const creditsOk = plan.creditsPart === 0 || Boolean(creditsTransactionId);
+    const sourceOk = plan.sourcePart === 0 || Boolean(sourceRefund);
+    let refundStatus;
+    if (creditsOk && sourceOk) {
+      if (sourceRefund?.status === 'processing') {
+        refundStatus = REFUND_STATE.PROCESSING;
+      } else if (plan.creditsPart > 0 && plan.sourcePart > 0) {
+        refundStatus = REFUND_STATE.PARTIAL;
+      } else if (plan.creditsPart > 0) {
+        refundStatus = REFUND_STATE.CREDITED;
+      } else {
+        refundStatus = REFUND_STATE.PROCESSED;
+      }
+    } else {
+      // Money is still owed for the failed leg; a human finishes it.
+      refundStatus = REFUND_STATE.PENDING;
+    }
+
+    const order = await this.orderRepository.findById(orderId);
+    if (!order) throw new Error(`Order '${orderId}' disappeared during refund settlement`);
+
+    const payment = normalizePayment(order);
+    const refunds = Array.isArray(payment.refunds) ? payment.refunds : [];
+    const nextPayment = {
+      ...payment,
+      refunds,
+      updatedAt: now,
+    };
+    // An automatic refund that could not complete still needs a human, exactly
+    // like the legacy "refund pending" flow. A successful one leaves the payment
+    // unchanged (credits) or carries the provider refund record already written.
+    const needsHuman =
+      refundStatus === REFUND_STATE.FAILED || refundStatus === REFUND_STATE.PENDING;
+    const finalPayment = needsHuman ? refundPendingPayment(order, now) || nextPayment : nextPayment;
+
+    const cancellation = {
+      ...(order.cancellation || {}),
+      refundStatus,
+      refundedAt: creditsOk || sourceOk ? now : null,
+      ...(creditsTransactionId ? { walletTransactionId: creditsTransactionId } : {}),
+      ...(sourceRefund?.id ? { refundId: sourceRefund.id } : {}),
+      ...(failureMessage ? { refundMessage: failureMessage } : {}),
+    };
+    const updated = await this.orderRepository.update(orderId, {
+      payment: finalPayment,
+      cancellation,
     });
+    return JSON.parse(JSON.stringify(updated || { ...order, payment: finalPayment, cancellation }));
   }
 }
 
-const defaultOrderService = new OrderService();
+const defaultOrderService = new OrderService(
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  undefined,
+  defaultWalletService,
+  defaultPaymentService
+);
 export const orderService = defaultOrderService;
 export default defaultOrderService;
 

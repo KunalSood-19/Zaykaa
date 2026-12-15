@@ -75,9 +75,39 @@ export const REFUND_STATE = Object.freeze({
   NONE: 'none',
   PROCESSED: 'processed',
   PENDING: 'pending',
+  PROCESSING: 'processing',
   CREDITED: 'credited',
   PARTIAL: 'partially_refunded',
   FAILED: 'failed',
+  REVIEW: 'review',
 });
+
+/**
+ * Works out what a cancellation at a given stage is worth.
+ *
+ * The refund is a share of the food subtotal only: delivery was already
+ * dispatched and GST is a government charge, so neither comes back.
+ *
+ * @param {string} status order status at the moment of cancellation
+ * @param {number} subtotal food subtotal in integer paise
+ * @returns {{ cancellable: boolean, refundPercent: number, refundAmount: number, rescueEligible: boolean }}
+ */
+export function resolveCancellationPolicy(status, subtotal) {
+  const base = Number.isInteger(Number(subtotal)) && Number(subtotal) > 0 ? Number(subtotal) : 0;
+  if (!CANCELLATION_POLICY.CANCELLABLE_STATUSES.includes(status)) {
+    return { cancellable: false, refundPercent: 0, refundAmount: 0, rescueEligible: false };
+  }
+  const full = CANCELLATION_POLICY.FULL_REFUND_STATUSES.includes(status);
+  const refundPercent = full
+    ? CANCELLATION_POLICY.FULL_REFUND_PERCENT
+    : CANCELLATION_POLICY.PARTIAL_REFUND_PERCENT;
+  return {
+    cancellable: true,
+    refundPercent,
+    refundAmount: Math.round((base * refundPercent) / 100),
+    rescueEligible: CANCELLATION_POLICY.RESCUE_ELIGIBLE_STATUSES.includes(status),
+  };
+}
+
 
 // Summary: Fair-cancel percentages plus the rescue listing and wallet policy.

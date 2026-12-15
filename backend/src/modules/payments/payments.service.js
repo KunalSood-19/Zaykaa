@@ -84,6 +84,24 @@ function sumProcessedRefunds(refunds) {
     .reduce((total, refund) => total + Number(refund.amount || 0), 0);
 }
 
+/**
+ * How much of the captured payment can still go back to the customer.
+ *
+ * Failed refunds release their amount again; processing ones are reserved so
+ * the same money cannot be promised twice.
+ *
+ * @param {object} payment normalized or stored payment block
+ * @returns {number} integer paise
+ */
+export function refundableAmount(payment) {
+  if (!payment) return 0;
+  const refunds = Array.isArray(payment.refunds) ? payment.refunds : [];
+  const committed = refunds
+    .filter((refund) => refund.status !== REFUND_STATUS.FAILED)
+    .reduce((total, refund) => total + Number(refund.amount || 0), 0);
+  return Math.max(0, Number(payment.amount || 0) - committed);
+}
+
 function resolveRefundedStatus(payment, refunds) {
   const refunded = sumProcessedRefunds(refunds);
   const processing = refunds.some((refund) => refund.status === REFUND_STATUS.PROCESSING);
@@ -409,6 +427,30 @@ export class PaymentService {
   }
 
   /**
+   * Refund triggered by the platform itself, not an admin.
+   *
+   * Used by the cancellation policy so a customer's 50% comes back without a
+   * human in the loop. It still runs through the same guarded path as an admin
+   * refund (idempotency, remaining balance, Razorpay signature checks), only the
+   * actor is the platform rather than a person.
+   *
+   * @param {string} orderId
+   * @param {{ amount?: number, reason?: string, idempotencyKey?: string }} payload
+   * @returns {Promise<object>}
+   */
+  async refundForCancellation(orderId, payload = {}) {
+    const actor = {
+      id: 'system:cancellation',
+      name: 'Zaykaa Cancellation',
+      role: 'admin',
+    };
+    return this.refund(orderId, actor, {
+      ...payload,
+      reason: payload.reason || 'Automatic cancellation refund',
+    });
+  }
+
+  /**
    * @param {string} orderId
    * @param {{ id: string, role: string, name?: string }} actor
    * @param {{ amount?: number|string, reason?: string, idempotencyKey?: string }} payload
@@ -453,10 +495,7 @@ export class PaymentService {
       throw httpError(503, 'PAYMENTS_NOT_CONFIGURED', 'Payments are not configured on this server');
     }
 
-    const committed = payment.refunds
-      .filter((refund) => refund.status !== REFUND_STATUS.FAILED)
-      .reduce((total, refund) => total + Number(refund.amount || 0), 0);
-    const remaining = Number(payment.amount) - committed;
+    const remaining = refundableAmount(payment);
     if (remaining <= 0) {
       throw httpError(409, 'ALREADY_REFUNDED', 'This payment has already been fully refunded');
     }
