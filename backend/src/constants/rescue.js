@@ -37,6 +37,8 @@ export const CANCELLATION_POLICY = Object.freeze({
 });
 
 export const RESCUE_STATUS = Object.freeze({
+  /** Waiting for the kitchen to confirm the food is packed and still fresh. */
+  PENDING: 'pending',
   AVAILABLE: 'available',
   RESERVED: 'reserved',
   SOLD: 'sold',
