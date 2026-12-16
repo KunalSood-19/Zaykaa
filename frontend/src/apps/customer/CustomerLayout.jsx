@@ -82,6 +82,7 @@ function SidebarCulinaryArt() {
 const navItems = [
   { to: '/', label: 'Home', icon: 'home', end: true },
   { to: '/browse', label: 'Explore', icon: 'compass' },
+  { to: '/rescue', label: 'Rescue', icon: 'leaf' },
   { to: '/orders', label: 'My Orders', icon: 'orders' },
   { to: '/favourites', label: 'Favourites', icon: 'heart' },
   { to: '/wallet', label: 'Wallet & Payments', icon: 'wallet' },
@@ -111,6 +112,7 @@ export default function CustomerLayout({ children }) {
   const [suggestions, setSuggestions] = useState([]);
   const [recentSearches, setRecentSearches] = useState(() => readRecentSearches());
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+  const [rescueCount, setRescueCount] = useState(0);
 
   const menuRef = useRef(null);
   const notifRef = useRef(null);
@@ -134,6 +136,27 @@ export default function CustomerLayout({ children }) {
     };
     document.addEventListener('click', close);
     return () => document.removeEventListener('click', close);
+  }, []);
+
+  // A quiet live count tells customers there is food worth rescuing right now.
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => {
+      api
+        .getRescueOffers({ limit: 50 })
+        .then((data) => {
+          if (!cancelled) setRescueCount(Array.isArray(data?.offers) ? data.offers.length : 0);
+        })
+        .catch(() => {
+          if (!cancelled) setRescueCount(0);
+        });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, []);
 
   // Global Ctrl+K / Cmd+K shortcut to focus search
@@ -234,6 +257,14 @@ export default function CustomerLayout({ children }) {
             >
               <Icon name={item.icon} size={20} className="nav-icon" />
               <span className="nav-label">{item.label}</span>
+              {item.to === '/rescue' && rescueCount > 0 && (
+                <span
+                  className="nav-count-badge"
+                  aria-label={`${rescueCount} rescue meals available`}
+                >
+                  {rescueCount}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

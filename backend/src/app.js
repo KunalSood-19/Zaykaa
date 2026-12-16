@@ -18,6 +18,8 @@ import appealRoutes from './modules/suspensions/appeal.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import supportRoutes from './modules/support/support.routes.js';
 import paymentRoutes from './modules/payments/payments.routes.js';
+import walletRoutes from './modules/wallet/wallet.routes.js';
+import rescueRoutes from './modules/rescue/rescue.routes.js';
 import store from './utils/mongoStore.js';
 import { buildHealthReport } from './utils/health.js';
 import { createRequestLogger } from './middleware/requestLogger.js';
@@ -125,6 +127,8 @@ app.post('/api/payments/orders/:orderId/intent', paymentLimiter);
 app.post('/api/payments/orders/:orderId/verify', paymentLimiter);
 app.post('/api/payments/orders/:orderId/refund', paymentLimiter);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/wallet', walletRoutes);
+app.use('/api/rescue', rescueRoutes);
 
 // API 404 handler: matches any unhandled /api route
 app.use('/api', (req, res) => {

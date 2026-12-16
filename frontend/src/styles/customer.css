@@ -171,6 +171,20 @@ button {
   transform: scale(1.08);
 }
 
+/* Live count of rescue meals, kept quiet so it reads as a hint not a demand. */
+.nav-count-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fffefa;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .sidebar-nav-item.active {
   background-color: var(--color-primary-light);
   color: var(--color-primary-deep);

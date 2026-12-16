@@ -222,21 +222,22 @@ export default function LandingApp() {
             <span className="landing-eyebrow landing-eyebrow--light">Zaykaa Rescue</span>
             <h2 id="rescue-title">Give good food a second chance.</h2>
             <p>
-              Surplus meals from partner kitchens are listed at a discount instead of being
-              thrown away. Same kitchen, same quality, better price.
+              When a customer cancels after cooking, the kitchen confirms the food is fresh and
+              lists it for pickup at 30-40% off. Same kitchen, same quality, better price, and the
+              meal does not go to waste.
             </p>
-            <a className="landing-btn landing-btn-light" href="/customer">
+            <a className="landing-btn landing-btn-light" href="/customer/rescue">
               Explore Rescue meals
             </a>
           </div>
           <div className="landing-rescue-stats" aria-label="Rescue impact">
             <div>
-              <strong>86</strong>
-              <span>meals rescued this week</span>
+              <strong>30 min</strong>
+              <span>pickup window after listing</span>
             </div>
             <div>
-              <strong>30–50%</strong>
-              <span>off eligible food</span>
+              <strong>30–40%</strong>
+              <span>off the original food value</span>
             </div>
             <div>
               <strong>0</strong>

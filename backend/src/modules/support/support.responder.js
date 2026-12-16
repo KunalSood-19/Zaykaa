@@ -158,9 +158,9 @@ export function ruleBasedReply({ text, context = {} }) {
       if (!target) {
         return reply(`I don't see an order to cancel on your account.`);
       }
-      if (['Placed', 'Accepted'].includes(target.status)) {
+      if (['Placed', 'Accepted', 'Preparing', 'Ready for Pickup'].includes(target.status)) {
         return reply(
-          `${orderLine(target)} is still "${target.status}", so it may be cancellable from the order screen. Cancelling there is the fastest and most reliable path.`,
+          `${orderLine(target)} is still "${target.status}", so it may be cancellable from the order screen. Cancelling there is the fastest and most reliable path, and any refund due is calculated automatically.`,
           false,
           ['Where is my order?']
         );

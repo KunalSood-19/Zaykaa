@@ -3,7 +3,7 @@ import { api } from '../../../lib/api.js';
 import Icon from '../../../components/Icon.jsx';
 import LiveMap from '../../../components/LiveMap.jsx';
 import { useDialogA11y } from '../../../lib/useDialogA11y.js';
-import { formatDateTime, getStatusBadgeClass } from '../../../lib/format.js';
+import { formatDateTime, formatPaise, getStatusBadgeClass } from '../../../lib/format.js';
 
 const steps = [
   { key: 'placed', label: 'Order Placed', desc: 'Received & sent to kitchen' },
@@ -53,6 +53,8 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   const [error, setError] = useState(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
+  const [refundChoice, setRefundChoice] = useState('credits');
+  const [cancelResult, setCancelResult] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const dialogRef = useRef(null);
   const cancelDialogRef = useRef(null);
@@ -112,7 +114,11 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   if (!orderId) return null;
 
   const status = order?.status || 'Placed';
-  const terminal = isTerminal(status);
+  const cancellableStatuses = ['Placed', 'Accepted', 'Preparing', 'Ready for Pickup'];
+  const canCancel = cancellableStatuses.includes(status);
+  const isPaid = ['Paid', 'Partially Refunded'].includes(order?.payment?.status);
+  const refundPercent = status === 'Placed' ? 100 : 50;
+  const refundRupees = (Number(order?.pricing?.subtotal || 0) * refundPercent) / 100;
   const currentStep = activeIndex(status);
   const timelineSteps = tracking?.timeline?.length
     ? tracking.timeline
@@ -127,9 +133,13 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
   const cancel = async () => {
     setCancelling(true);
     try {
-      const response = await api.cancelOrder(orderId, reason.trim() || 'Cancelled by customer');
+      const response = await api.cancelOrder(
+        orderId,
+        reason.trim() || 'Cancelled by customer',
+        refundChoice
+      );
       setOrder(response.data);
-      setCancelOpen(false);
+      setCancelResult(response.data?.cancellation || null);
     } catch (err) {
       setError(err);
     } finally {
@@ -204,12 +214,15 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
               </button>
             </div>
           )}
-          {!terminal && (
+          {canCancel && (
             <div className="details-toolbar-right">
               <button
                 className="btn-details-cancel"
                 type="button"
-                onClick={() => setCancelOpen(true)}
+                onClick={() => {
+                  setCancelResult(null);
+                  setCancelOpen(true);
+                }}
               >
                 Cancel Order
               </button>
@@ -515,26 +528,123 @@ export default function OrderDetailsModal({ orderId, onClose, onRate }) {
                 </button>
               </div>
               <div style={{ padding: '1.5rem' }}>
-                <p style={{ color: 'var(--color-text-secondary)' }}>
-                  Cancellation is only guaranteed before the kitchen starts preparing your food.
-                </p>
-                <input
-                  ref={cancelReasonRef}
-                  className="form-input"
-                  style={{ marginTop: '1rem' }}
-                  placeholder="Reason (optional)"
-                  aria-label="Cancellation reason"
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-                <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
-                  <button className="btn-outline" type="button" onClick={() => setCancelOpen(false)}>
-                    Keep Order
-                  </button>
-                  <button className="btn-primary" type="button" disabled={cancelling} onClick={cancel}>
-                    {cancelling ? 'Cancelling...' : 'Confirm Cancellation'}
-                  </button>
-                </div>
+                {cancelResult ? (
+                  <div>
+                    <div className="terminal-alert-box alert-cancelled" style={{ marginBottom: '1rem' }}>
+                      <strong>Order cancelled.</strong>{' '}
+                      {cancelResult.refundAmount > 0
+                        ? `${formatPaise(cancelResult.refundAmount)} (${cancelResult.refundPercent}% of your food value) is on its way.`
+                        : 'No payment was taken, so there is nothing to refund.'}
+                    </div>
+                    {cancelResult.refundStatus === 'review' && (
+                      <p style={{ color: 'var(--color-text-secondary)', marginBottom: '0.75rem' }}>
+                        {cancelResult.refundMessage ||
+                          'Our team will review this refund because of several recent cancellations.'}
+                      </p>
+                    )}
+                    {cancelResult.refundStatus === 'pending' && (
+                      <p style={{ color: 'var(--color-text-secondary)', marginBottom: '0.75rem' }}>
+                        {cancelResult.refundMessage ||
+                          'The refund could not complete automatically. Support will finish it for you.'}
+                      </p>
+                    )}
+                    {cancelResult.refundAmount > 0 &&
+                      ['credited', 'processed', 'partially_refunded'].includes(cancelResult.refundStatus) && (
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '0.75rem' }}>
+                          {cancelResult.refundChoice === 'credits'
+                            ? 'Added instantly to your Zaykaa Credits.'
+                            : 'Sent back to your original payment method. Banks usually take 5-7 days.'}
+                        </p>
+                      )}
+                    {cancelResult.rescueEligible && (
+                      <p style={{ color: 'var(--color-text-secondary)', marginBottom: '0.75rem' }}>
+                        Your kitchen was already preparing this meal, so it has been offered to a
+                        rescuer at a discount. If someone rescues it, you earn an extra 10% in
+                        credits (up to ₹100).
+                      </p>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
+                      <button className="btn-primary" type="button" onClick={() => setCancelOpen(false)}>
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <p style={{ color: 'var(--color-text-secondary)' }}>
+                      {status === 'Placed'
+                        ? 'Nothing has been cooked yet, so your full food value comes back. Delivery and GST are not refunded.'
+                        : 'The kitchen has already started cooking. You get half of your food value back, and the meal is offered to a rescuer instead of being wasted.'}
+                    </p>
+                    <div
+                      style={{
+                        marginTop: '0.9rem',
+                        padding: '0.9rem 1rem',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: 'var(--radius-md)',
+                        background: 'var(--color-surface-hover)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                        <span>You get back</span>
+                        <span>{isPaid ? formatPaise(Math.round(refundRupees * 100)) : '₹0.00'}</span>
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-text-subtle)', marginTop: 4 }}>
+                        {refundPercent}% of the food value · delivery and GST are not refunded
+                      </div>
+                    </div>
+
+                    {isPaid && (
+                      <fieldset style={{ border: 0, padding: 0, margin: '1rem 0 0' }}>
+                        <legend style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+                          Send the refund to
+                        </legend>
+                        <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
+                          <input
+                            type="radio"
+                            name="refund-choice"
+                            value="credits"
+                            checked={refundChoice === 'credits'}
+                            onChange={() => setRefundChoice('credits')}
+                          />
+                          <span>
+                            <strong>Zaykaa Credits</strong> — instant, spend on any order
+                          </span>
+                        </label>
+                        <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                          <input
+                            type="radio"
+                            name="refund-choice"
+                            value="source"
+                            checked={refundChoice === 'source'}
+                            onChange={() => setRefundChoice('source')}
+                          />
+                          <span>
+                            <strong>Original payment</strong> — bank or UPI, 5-7 days
+                          </span>
+                        </label>
+                      </fieldset>
+                    )}
+
+                    <input
+                      ref={cancelReasonRef}
+                      className="form-input"
+                      style={{ marginTop: '1rem' }}
+                      placeholder="Reason (optional)"
+                      aria-label="Cancellation reason"
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                    />
+                    <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '1.25rem' }}>
+                      <button className="btn-outline" type="button" onClick={() => setCancelOpen(false)}>
+                        Keep Order
+                      </button>
+                      <button className="btn-primary" type="button" disabled={cancelling} onClick={cancel}>
+                        {cancelling ? 'Cancelling...' : 'Confirm Cancellation'}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

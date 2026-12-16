@@ -12,6 +12,7 @@ import PaymentCallbackPage from './pages/PaymentCallbackPage.jsx';
 import FavouritesPage from './pages/FavouritesPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import WalletPage from './pages/WalletPage.jsx';
+import RescuePage from './pages/RescuePage.jsx';
 
 function CustomerRoutes() {
   return (
@@ -23,6 +24,7 @@ function CustomerRoutes() {
         <Route path="/payment-callback" element={<PaymentCallbackPage />} />
         <Route path="/favourites" element={<FavouritesPage />} />
         <Route path="/wallet" element={<WalletPage />} />
+        <Route path="/rescue" element={<RescuePage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
